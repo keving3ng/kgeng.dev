@@ -9,7 +9,7 @@ export interface TripsEnv {
 export function getTripCorsHeaders(request: Request): Record<string, string> {
   return {
     ...getCorsHeaders(request.headers.get('Origin')),
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   }
 }

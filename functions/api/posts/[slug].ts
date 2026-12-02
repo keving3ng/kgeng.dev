@@ -11,6 +11,8 @@ interface PostDetailRow {
   tags: string
   date: string | null
   blocks: string
+  source: string
+  markdown: string | null
 }
 
 function parseJsonArray<T>(raw: string): T[] {
@@ -44,7 +46,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   try {
     const row = await DB.prepare(
-      'SELECT id, title, slug, tags, date, blocks FROM posts WHERE slug = ? AND published = 1',
+      'SELECT id, title, slug, tags, date, blocks, source, markdown FROM posts WHERE slug = ? AND published = 1',
     )
       .bind(slug)
       .first<PostDetailRow>()
@@ -60,6 +62,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       tags: parseJsonArray<string>(row.tags).filter((x) => typeof x === 'string'),
       date: row.date,
       blocks: parseJsonArray(row.blocks),
+      source: row.source,
+      markdown: row.markdown,
     }
 
     return new Response(JSON.stringify(post), {

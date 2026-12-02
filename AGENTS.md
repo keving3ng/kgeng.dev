@@ -52,6 +52,7 @@ npm run check
 ## 4. Tests (Vitest)
 
 - **Config:** `vite.config.ts` (`test` block). **Discovery:** `src/**/*.test.{ts,tsx}`.
+- **Functions tests:** `functions/**/*.test.ts` also run; `functions/api/_testing/sqliteD1.ts` gives a sql.js-backed D1 with all migrations applied.
 - **Placement:** Co-locate tests beside the module under test (e.g. `paths.test.ts` next to `paths.ts`) so agents find specs next to implementation.
 - **Imports:** Use `import { describe, it, expect } from 'vitest'` (no global test APIs—ESLint stays simple).
 - **Environment:** Default is **`node`** (fast, no DOM). For components or DOM-dependent hooks, put `// @vitest-environment jsdom` at the **top** of that test file and add devDependencies **`jsdom`**, **`@testing-library/react`**, **`@testing-library/jest-dom`** when you introduce the first such test.
@@ -121,7 +122,9 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 
 **Layout pattern:** `Layout` + `Sidebar` + `Newsfeed`-style pages. Filters: **`null` = “all posts”** (not `""`). Articles expand for lazy-loaded body content.
 
-**Notion rendering:** `NotionRenderer.tsx` maps API blocks to React.
+**Notion rendering:** `NotionRenderer.tsx` maps API blocks to React. Bullpen (Leon) posts have no blocks; `MarkdownRenderer.tsx` renders their markdown through `src/lib/markdown.ts` (marked + DOMPurify; model-written, always sanitized). They list under the index's `leon` filter, not `post`.
+
+**D1 migrations:** Pages builds do not apply them. Run `npm run d1:migrate:remote` before pushing code that needs a new migration.
 
 **Theme:** `ThemeContext` + CSS variables in `src/index.css`; themes in `src/config/themes.ts`. Default follows system preference; no localStorage persistence.
 
@@ -144,8 +147,11 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 
 | Method & path | Role |
 |---------------|------|
-| `GET /api/posts` | List published posts |
-| `GET /api/posts/[slug]` | Single post + Notion blocks |
+| `GET /api/posts` | List published posts (each has `source`: `notion` = Kevin, `bullpen` = Leon) |
+| `GET /api/posts/[slug]` | Single published post + Notion blocks, or `markdown` body for bullpen posts (404 if unpublished) |
+| `GET, DELETE /api/cms/posts` | CMS post list / delete by `?id=` (admin auth) |
+| `POST /api/cms/posts/sync` | Upsert Notion posts into D1; never touches `bullpen` rows (colliding slugs reported as `skipped`) |
+| `PUT /api/cms/posts/[slug]` | Create (201) / update (200) a `bullpen` post: `{ title, markdown, source: 'bullpen', published }`, `Authorization: Bearer <ADMIN_SECRET>`; 409 if the slug is a Notion post |
 | `GET /api/recipes` | Recipes list |
 | `GET /api/recipes/[id]` | Single recipe + Notion blocks |
 | `GET /api/image/[blockId]` | Image proxy + R2 cache |

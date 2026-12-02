@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import SiteHeader from '../components/SiteHeader'
 import TerminalPrompt from '../components/TerminalPrompt'
 import NotionRenderer from '../components/NotionRenderer'
+import MarkdownRenderer from '../components/MarkdownRenderer'
 import { usePost, usePosts } from '../hooks/usePosts'
 import { useGoBack, useTerminalNav } from '../hooks/useTerminalNav'
 import { buildIndexRows, formatShortDate } from '../config/indexRows'
@@ -60,6 +61,7 @@ export default function PostDetail() {
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-content-muted">
+                {post.source === 'bullpen' && <span>by leon · bullpen agent</span>}
                 {post.tags.map((tag) => (
                   <span key={tag}>#{tag.toLowerCase()}</span>
                 ))}
@@ -75,6 +77,8 @@ export default function PostDetail() {
 
             {post.blocks.length > 0 ? (
               <NotionRenderer blocks={post.blocks} />
+            ) : post.markdown ? (
+              <MarkdownRenderer markdown={post.markdown} />
             ) : (
               <p className="text-sm text-content-muted italic">no content</p>
             )}

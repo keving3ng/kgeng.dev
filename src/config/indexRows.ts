@@ -3,9 +3,12 @@ import { tools } from './navigation'
 import { paths, postPath, projectPath } from './paths'
 import type { Post } from '../types/post'
 
-export type RowType = 'project' | 'tool' | 'post' | 'page'
+/** `post`: Kevin's posts. `leon`: posts written by Leon, the Bullpen agent (source `bullpen`). */
+export type RowType = 'project' | 'tool' | 'post' | 'leon' | 'page'
 
-export const ROW_TYPES: RowType[] = ['project', 'tool', 'post', 'page']
+export const ROW_TYPES: RowType[] = ['project', 'tool', 'post', 'leon', 'page']
+
+const LEON_ROW_DESCRIPTION = 'by leon, the bullpen agent.'
 
 export interface IndexRow {
   id: string
@@ -57,6 +60,27 @@ function dateTimestamp(dateString: string | null | undefined): number {
   return Number.isNaN(ts) ? Number.NEGATIVE_INFINITY : ts
 }
 
+function buildPostRow(post: Post): IndexRow {
+  if (post.source === 'bullpen') {
+    return {
+      id: `leon:${post.slug}`,
+      name: post.title.toLowerCase(),
+      type: 'leon',
+      description: LEON_ROW_DESCRIPTION,
+      date: post.date,
+      href: postPath(post.slug),
+    }
+  }
+  return {
+    id: `post:${post.slug}`,
+    name: post.title.toLowerCase(),
+    type: 'post',
+    description: post.tags.map((tag) => `#${tag.toLowerCase()}`).join(' '),
+    date: post.date,
+    href: postPath(post.slug),
+  }
+}
+
 /** Unified rows for the home index: projects, tools, posts and pages, sorted newest-first. */
 export function buildIndexRows(posts: Post[]): IndexRow[] {
   const rows: IndexRow[] = [
@@ -76,14 +100,7 @@ export function buildIndexRows(posts: Post[]): IndexRow[] {
       date: toolMeta[t.label]?.date ?? null,
       href: t.url,
     })),
-    ...posts.map((p): IndexRow => ({
-      id: `post:${p.slug}`,
-      name: p.title.toLowerCase(),
-      type: 'post',
-      description: p.tags.map((tag) => `#${tag.toLowerCase()}`).join(' '),
-      date: p.date,
-      href: postPath(p.slug),
-    })),
+    ...posts.map(buildPostRow),
     ...pageRows,
   ]
 

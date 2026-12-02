@@ -1,13 +1,19 @@
+/** `notion`: Kevin's posts synced from Notion. `bullpen`: Leon's posts written by Bullpen. */
+export type PostSource = 'notion' | 'bullpen'
+
 export interface Post {
   id: string
   title: string
   slug: string
   tags: string[]
   date: string | null
+  source: PostSource
 }
 
 export interface PostWithContent extends Post {
   blocks: NotionBlock[]
+  /** Markdown body for posts with no Notion blocks (bullpen posts). Model-written: sanitize before rendering. */
+  markdown: string | null
 }
 
 export interface CmsPostSummary extends Post {
@@ -23,6 +29,8 @@ export interface SyncPostsResult {
   synced: number
   created: number
   updated: number
+  /** Notion slugs not written because a bullpen post owns that slug. */
+  skipped: string[]
 }
 
 // Notion block types we support

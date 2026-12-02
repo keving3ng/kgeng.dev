@@ -5,6 +5,7 @@ import {
   fetchNotionPostPages,
   fetchNotionPostWithBlocks,
 } from '../../posts/_notion'
+import { upsertNotionPosts } from '../../posts/_store'
 import {
   TripsEnv,
   guardRequest,
@@ -53,53 +54,13 @@ export const onRequestPost: PagesFunction<SyncEnv> = async ({ request, env }) =>
       syncedPosts.push(...results)
     }
 
-    const { results: existingRows } = await env.DB!.prepare(
-      'SELECT notion_page_id FROM posts WHERE notion_page_id IS NOT NULL',
-    ).all<{ notion_page_id: string }>()
-    const existingSet = new Set((existingRows ?? []).map((r) => r.notion_page_id))
-
-    let created = 0
-    let updated = 0
-    for (const post of syncedPosts) {
-      if (existingSet.has(post.notionPageId)) updated++
-      else created++
-    }
-
-    const statements = syncedPosts.map((post) =>
-      env.DB!.prepare(`
-        INSERT INTO posts (id, notion_page_id, title, slug, tags, date, published, blocks, synced_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-        ON CONFLICT(notion_page_id) DO UPDATE SET
-          title = excluded.title,
-          slug = excluded.slug,
-          tags = excluded.tags,
-          date = excluded.date,
-          published = excluded.published,
-          blocks = excluded.blocks,
-          synced_at = datetime('now'),
-          updated_at = datetime('now')
-      `).bind(
-        post.id,
-        post.notionPageId,
-        post.title,
-        post.slug,
-        JSON.stringify(post.tags),
-        post.date,
-        post.published ? 1 : 0,
-        JSON.stringify(post.blocks),
-      ),
-    )
-
-    if (statements.length > 0) {
-      await env.DB!.batch(statements)
+    const result = await upsertNotionPosts(env.DB!, syncedPosts)
+    if (result.skipped.length > 0) {
+      logger.warn('Skipped notion posts whose slug belongs to a bullpen post', { skipped: result.skipped })
     }
 
     return jsonResponse(
-      {
-        synced: syncedPosts.length,
-        created,
-        updated,
-      },
+      result,
       200,
       corsHeaders,
     )

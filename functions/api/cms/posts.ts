@@ -14,6 +14,7 @@ interface CmsPostRow {
   tags: string
   date: string | null
   published: number
+  source: string
   block_count: number
   synced_at: string
   created_at: string
@@ -39,7 +40,7 @@ export const onRequestGet: PagesFunction<TripsEnv> = async ({ request, env }) =>
 
   try {
     const { results } = await env.DB!.prepare(`
-      SELECT id, notion_page_id, title, slug, tags, date, published,
+      SELECT id, notion_page_id, title, slug, tags, date, published, source,
              json_array_length(blocks) AS block_count,
              synced_at, created_at, updated_at
       FROM posts
@@ -54,6 +55,7 @@ export const onRequestGet: PagesFunction<TripsEnv> = async ({ request, env }) =>
       tags: parseTags(row.tags),
       date: row.date,
       published: Boolean(row.published),
+      source: row.source,
       blockCount: Number(row.block_count ?? 0),
       syncedAt: row.synced_at,
       createdAt: row.created_at,

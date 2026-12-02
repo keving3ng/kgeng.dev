@@ -10,6 +10,7 @@ interface PostRow {
   slug: string
   tags: string
   date: string | null
+  source: string
 }
 
 function parseTags(raw: string): string[] {
@@ -43,7 +44,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   try {
     const { results } = await DB.prepare(
-      'SELECT id, title, slug, tags, date FROM posts WHERE published = 1 ORDER BY COALESCE(date, created_at) DESC, created_at DESC',
+      'SELECT id, title, slug, tags, date, source FROM posts WHERE published = 1 ORDER BY COALESCE(date, created_at) DESC, created_at DESC',
     ).all<PostRow>()
 
     const posts = (results ?? []).map((row) => ({
@@ -52,6 +53,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       slug: row.slug,
       tags: parseTags(row.tags),
       date: row.date,
+      source: row.source,
     }))
 
     return new Response(JSON.stringify(posts), {
