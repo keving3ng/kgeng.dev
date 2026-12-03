@@ -43,7 +43,7 @@ npm run check
 | `npm run test:watch` | Vitest watch mode. |
 | `npm run preview` | Preview production `dist` with Wrangler Pages. |
 
-**Local secrets:** add a root **`.dev.vars`** (gitignored) with `NOTION_API_KEY`, `NOTION_DATABASE_ID`, and `NOTION_RECIPES_DATABASE_ID` from your Notion integration — no committed template file.
+**Local secrets:** add a root **`.dev.vars`** (gitignored) with `NOTION_API_KEY`, `NOTION_DATABASE_ID`, and `NOTION_RECIPES_DATABASE_ID` from your Notion integration, plus `ADMIN_SECRET` (Kevin's CMS passcode) and `BULLPEN_PUBLISH_SECRET` (Bullpen-only publish secret; must differ from `ADMIN_SECRET`) — no committed template file. In production both are Pages secrets.
 
 **CI:** `.github/workflows/ci.yml` runs **`npm run check`** on pushes to **`main`**, on pull requests, and via **workflow dispatch** (manual). Concurrency cancels superseded runs on the same PR/branch; the job uses a **15m** timeout and **`contents: read`** permission only.
 
@@ -151,7 +151,7 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 | `GET /api/posts/[slug]` | Single published post + Notion blocks, or `markdown` body for bullpen posts (404 if unpublished) |
 | `GET, DELETE /api/cms/posts` | CMS post list / delete by `?id=` (admin auth) |
 | `POST /api/cms/posts/sync` | Upsert Notion posts into D1; never touches `bullpen` rows (colliding slugs reported as `skipped`) |
-| `PUT /api/cms/posts/[slug]` | Create (201) / update (200) a `bullpen` post: `{ title, markdown, source: 'bullpen', published }`, `Authorization: Bearer <ADMIN_SECRET>`; 409 if the slug is a Notion post |
+| `PUT /api/cms/posts/[slug]` | Create (201) / update (200) a `bullpen` post: `{ title, markdown, source: 'bullpen', published }`, `Authorization: Bearer <BULLPEN_PUBLISH_SECRET>` (Bullpen-only; ADMIN_SECRET rejected, own rate-limit bucket); 409 if the slug is a Notion post; 503 if the secret is unset or equals ADMIN_SECRET |
 | `GET /api/recipes` | Recipes list |
 | `GET /api/recipes/[id]` | Single recipe + Notion blocks |
 | `GET /api/image/[blockId]` | Image proxy + R2 cache |

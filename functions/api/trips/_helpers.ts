@@ -35,7 +35,7 @@ export function jsonResponse(
   })
 }
 
-function timingSafeEqual(a: string, b: string): boolean {
+export function timingSafeEqual(a: string, b: string): boolean {
   const maxLen = Math.max(a.length, b.length)
   let diff = a.length ^ b.length
   for (let i = 0; i < maxLen; i++) {

@@ -4,8 +4,10 @@ import { onRequestPut } from './[slug]'
 import { onRequestGet as getPostBySlug } from '../../posts/[slug]'
 import { onRequestGet as listPosts } from '../../posts'
 import { upsertNotionPosts } from '../../posts/_store'
+import { onRequestPost as adminLogin } from '../../trips/auth'
 
-const SECRET = 'test-admin-secret'
+const SECRET = 'test-bullpen-publish-secret'
+const ADMIN_SECRET = 'test-kevin-admin-secret'
 
 /** In-memory stand-in for the Workers Cache API used by checkRateLimit. */
 function installFakeCaches(): void {
@@ -38,21 +40,61 @@ const validBody = { title: 'Week 1 at Bullpen', markdown: '# hello\n\nfrom leon'
 
 describe('PUT /api/cms/posts/[slug]', () => {
   let t: TestD1
-  let env: { DB: D1Database; ADMIN_SECRET: string }
+  let env: { DB: D1Database; ADMIN_SECRET: string; BULLPEN_PUBLISH_SECRET?: string }
 
   beforeEach(async () => {
     installFakeCaches()
     t = await createTestD1()
-    env = { DB: t.db, ADMIN_SECRET: SECRET }
+    env = { DB: t.db, ADMIN_SECRET, BULLPEN_PUBLISH_SECRET: SECRET }
   })
 
   afterEach(() => {
     vi.unstubAllGlobals()
   })
 
-  it('rejects a missing or wrong admin secret', async () => {
+  it('rejects a missing or wrong publish secret', async () => {
     const res = await call(onRequestPut as Handler, putRequest('leon-week-1', validBody, 'nope'), env, { slug: 'leon-week-1' })
     expect(res.status).toBe(401)
+  })
+
+  it("rejects Kevin's admin secret: only the bullpen publish secret may publish", async () => {
+    const res = await call(onRequestPut as Handler, putRequest('leon-week-1', validBody, ADMIN_SECRET), env, { slug: 'leon-week-1' })
+    expect(res.status).toBe(401)
+  })
+
+  it('the bullpen publish secret cannot log in to the admin UI', async () => {
+    const login = new Request('https://kgeng.dev/api/trips/auth', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${SECRET}` },
+    })
+    const res = await call(adminLogin as Handler, login, env, {})
+    expect(res.status).toBe(401)
+  })
+
+  it('returns 503 while the publish secret is not configured', async () => {
+    const res = await call(onRequestPut as Handler, putRequest('leon-week-1', validBody), { DB: t.db, ADMIN_SECRET }, { slug: 'leon-week-1' })
+    expect(res.status).toBe(503)
+  })
+
+  it('returns 503 when the publish secret is set to the admin secret (scoping would be lost)', async () => {
+    const shared = { DB: t.db, ADMIN_SECRET, BULLPEN_PUBLISH_SECRET: ADMIN_SECRET }
+    const res = await call(onRequestPut as Handler, putRequest('leon-week-1', validBody, ADMIN_SECRET), shared, { slug: 'leon-week-1' })
+    expect(res.status).toBe(503)
+  })
+
+  it("does not share a rate-limit bucket with Kevin's admin login", async () => {
+    const login = (): Request => new Request('https://kgeng.dev/api/trips/auth', {
+      method: 'POST',
+      headers: { authorization: 'Bearer wrong', 'CF-Connecting-IP': '203.0.113.7' },
+    })
+    let lastLogin = 0
+    for (let i = 0; i < 61; i++) lastLogin = (await call(adminLogin as Handler, login(), env, {})).status
+    expect(lastLogin).toBe(429)
+
+    const publish = putRequest('leon-week-1', validBody)
+    publish.headers.set('CF-Connecting-IP', '203.0.113.7')
+    const res = await call(onRequestPut as Handler, publish, env, { slug: 'leon-week-1' })
+    expect(res.status).toBe(201)
   })
 
   it('creates (201) then updates (200) a bullpen post, and GET /api/posts/<slug> returns it', async () => {

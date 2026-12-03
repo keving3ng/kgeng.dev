@@ -1,17 +1,15 @@
 import { errorResponse, logger } from '../../_shared'
 import { BULLPEN_SOURCE, upsertBullpenPost } from '../../posts/_store'
-import {
-  TripsEnv,
-  guardRequest,
-  handleOptions,
-  jsonResponse,
-} from '../../trips/_helpers'
+import { handleOptions, jsonResponse } from '../../trips/_helpers'
+import { CmsPublishEnv, guardPublishRequest } from './_publishAuth'
 
 /**
  * PUT /api/cms/posts/<slug> — create or update a bullpen-source post (Leon's blog).
- * Auth: `Authorization: Bearer <ADMIN_SECRET>` (Bullpen holds it as `kgeng-cms-admin-secret`).
+ * Auth: `Authorization: Bearer <BULLPEN_PUBLISH_SECRET>` (Bullpen holds it as `kgeng-cms-admin-secret`).
+ * Kevin's ADMIN_SECRET is not accepted here; see _publishAuth.ts.
  * Body: `{ title, markdown, source: 'bullpen', published }`.
- * 201 created, 200 updated, 400 invalid input, 401 bad secret, 409 slug owned by a Notion post.
+ * 201 created, 200 updated, 400 invalid input, 401 bad secret, 409 slug owned by a Notion post,
+ * 503 publish secret unset (or equal to ADMIN_SECRET).
  */
 
 /** Same shape Bullpen enforces (BLOG_SLUG_PATTERN). */
@@ -57,13 +55,14 @@ function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
-export const onRequestOptions: PagesFunction<TripsEnv> = async ({ request }) => {
+export const onRequestOptions: PagesFunction<CmsPublishEnv> = async ({ request }) => {
   return handleOptions(request)
 }
 
-export const onRequestPut: PagesFunction<TripsEnv> = async ({ request, env, params }) => {
-  const { corsHeaders, error } = await guardRequest(request, env, { requireAuth: true })
-  if (error) return error
+export const onRequestPut: PagesFunction<CmsPublishEnv> = async ({ request, env, params }) => {
+  const guard = await guardPublishRequest(request, env)
+  if (guard.error) return guard.error
+  const { corsHeaders, db } = guard
 
   const slug = String(params.slug ?? '')
   if (!SLUG_PATTERN.test(slug) || RESERVED_SLUGS.has(slug)) {
@@ -81,7 +80,7 @@ export const onRequestPut: PagesFunction<TripsEnv> = async ({ request, env, para
   if (!parsed.ok) return errorResponse(400, parsed.message, corsHeaders)
 
   try {
-    const result = await upsertBullpenPost(env.DB!, { slug, ...parsed.body, today: todayIsoDate() })
+    const result = await upsertBullpenPost(db, { slug, ...parsed.body, today: todayIsoDate() })
     if (result.kind === 'conflict') {
       return errorResponse(409, 'slug belongs to a notion post', corsHeaders)
     }
