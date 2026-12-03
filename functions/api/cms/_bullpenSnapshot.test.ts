@@ -7,9 +7,11 @@ const SECRET = 'test-bullpen-publish-secret'
 const ADMIN_SECRET = 'test-kevin-admin-secret'
 
 const validSnapshot = {
-  generatedAt: '2026-12-03T05:00:00.000Z',
-  workers: [{ id: 'leon', name: 'Leon', state: 'working', project: 'kgeng.dev' }],
-  today: { ticketsDone: 3, deploys: 1 },
+  version: 1,
+  generated_at: '2026-12-03T06:30:00Z',
+  agents: [{ id: 'coord-1', role: 'coordinator', state: 'working', project: 'vivisualizer', since: '2026-12-03T06:00:00Z' }],
+  projects: [{ key: 'vivisualizer', label: 'Vivisualizer', ready: 8, running: true, last_shipped_at: null }],
+  totals: { shipped_24h: 1, runs_24h: 3, triaged_24h: 25 },
 }
 
 function installFakeCaches(): void {
@@ -72,7 +74,7 @@ describe('bullpen snapshot routes', () => {
 
   it('a later PUT replaces the earlier snapshot', async () => {
     await call(onRequestPut as Handler, putSnapshot(validSnapshot), env)
-    const next = { ...validSnapshot, workers: [], today: { ticketsDone: 9, deploys: 0 } }
+    const next = { ...validSnapshot, agents: [], totals: { shipped_24h: 9, runs_24h: 0, triaged_24h: 0 } }
     await call(onRequestPut as Handler, putSnapshot(next), env)
     expect((await getSnapshot(env)).body).toMatchObject({ snapshot: next })
   })
@@ -86,7 +88,7 @@ describe('bullpen snapshot routes', () => {
   })
 
   it('rejects private fields with 400 and stores nothing', async () => {
-    const leaky = { ...validSnapshot, workers: [{ ...validSnapshot.workers[0], ticketText: 'private' }] }
+    const leaky = { ...validSnapshot, agents: [{ ...validSnapshot.agents[0], ticketText: 'private' }] }
     const res = await call(onRequestPut as Handler, putSnapshot(leaky), env)
     expect(res.status).toBe(400)
     expect((await getSnapshot(env)).body).toEqual({ snapshot: null, receivedAt: null })
@@ -94,7 +96,7 @@ describe('bullpen snapshot routes', () => {
 
   it('rejects invalid json with 400 and an oversized body with 413', async () => {
     expect((await call(onRequestPut as Handler, putSnapshot('{nope'), env)).status).toBe(400)
-    const huge = { ...validSnapshot, padding: 'x'.repeat(40_000) }
+    const huge = { ...validSnapshot, padding: 'x'.repeat(17_000) }
     expect((await call(onRequestPut as Handler, putSnapshot(huge), env)).status).toBe(413)
   })
 

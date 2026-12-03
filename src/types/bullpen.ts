@@ -1,18 +1,31 @@
-/** Public Bullpen office snapshot served by GET /api/bullpen-snapshot (schema: functions/api/bullpen/_snapshotSchema.ts). */
+/** Public Bullpen office snapshot v1 served by GET /api/bullpen-snapshot (schema: functions/api/bullpen/_snapshotSchema.ts). */
 
-export type BullpenWorkerState = 'idle' | 'working' | 'blocked'
+export type BullpenAgentRole = 'chief_of_staff' | 'triage' | 'coordinator'
+export type BullpenAgentState = 'idle' | 'working' | 'blocked' | 'paused'
 
-export interface BullpenWorker {
+export interface BullpenAgent {
   id: string
-  name: string
-  state: BullpenWorkerState
-  project?: string
+  role: BullpenAgentRole
+  state: BullpenAgentState
+  /** A `projects[].key`, or null. */
+  project: string | null
+  since: string
+}
+
+export interface BullpenProject {
+  key: string
+  label: string
+  ready: number
+  running: boolean
+  last_shipped_at: string | null
 }
 
 export interface BullpenSnapshot {
-  generatedAt: string
-  workers: BullpenWorker[]
-  today: { ticketsDone: number; deploys: number }
+  version: 1
+  generated_at: string
+  agents: BullpenAgent[]
+  projects: BullpenProject[]
+  totals: { shipped_24h: number; runs_24h: number; triaged_24h: number }
 }
 
 export interface BullpenSnapshotResponse {

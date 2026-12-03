@@ -39,7 +39,7 @@ function Bullpen() {
 
         <section aria-labelledby="bullpen-map" className="space-y-3">
           <h2 id="bullpen-map" className="text-content font-medium">map</h2>
-          <BullpenMap snapshot={data?.snapshot ?? null} receivedAt={data?.receivedAt ?? null} loading={snapshotLoading} />
+          <BullpenMap snapshot={data?.snapshot ?? null} loading={snapshotLoading} />
         </section>
 
         <section aria-labelledby="bullpen-blog" className="space-y-3">

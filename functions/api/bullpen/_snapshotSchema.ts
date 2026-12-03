@@ -1,49 +1,69 @@
 /**
- * Allowlist schema for the public Bullpen office snapshot (BULLPEN-29), shown on /bullpen.
+ * Allowlist schema (version 1) for the public Bullpen office snapshot (BULLPEN-29), shown on
+ * /bullpen. Agreed with Bullpen's side; Bullpen also filters private data before sending.
  *
- * The snapshot is public, so every level rejects unknown fields instead of dropping them: a
- * Bullpen bug that adds ticket text, prompts, repo paths or secrets fails loudly (400) rather
- * than leaking. Names are restricted to a plain character set and short lengths.
+ * The snapshot is public, so every level rejects unknown keys instead of dropping them: a
+ * Bullpen bug that adds ticket text, prompts, hostnames or error text fails loudly (400) rather
+ * than leaking. There are no free-text fields: only enums, ids, short labels and counts.
  */
 
-export const WORKER_STATES = ['idle', 'working', 'blocked'] as const
-export type WorkerState = (typeof WORKER_STATES)[number]
+export const SNAPSHOT_VERSION = 1
 
-export interface BullpenWorker {
+export const AGENT_ROLES = ['chief_of_staff', 'triage', 'coordinator'] as const
+export type AgentRole = (typeof AGENT_ROLES)[number]
+
+export const AGENT_STATES = ['idle', 'working', 'blocked', 'paused'] as const
+export type AgentState = (typeof AGENT_STATES)[number]
+
+export interface BullpenAgent {
   id: string
-  name: string
-  state: WorkerState
-  /** Public project name; Bullpen omits it for private projects. */
-  project?: string
+  role: AgentRole
+  state: AgentState
+  /** A `projects[].key`, or null (also null for projects not on Bullpen's public allowlist). */
+  project: string | null
+  since: string
 }
 
-export interface BullpenDailyCounts {
-  ticketsDone: number
-  deploys: number
+export interface BullpenProject {
+  key: string
+  label: string
+  ready: number
+  running: boolean
+  last_shipped_at: string | null
+}
+
+export interface BullpenTotals {
+  shipped_24h: number
+  runs_24h: number
+  triaged_24h: number
 }
 
 export interface BullpenSnapshot {
-  /** ISO 8601 time Bullpen built the snapshot. */
-  generatedAt: string
-  workers: BullpenWorker[]
-  today: BullpenDailyCounts
+  version: typeof SNAPSHOT_VERSION
+  generated_at: string
+  agents: BullpenAgent[]
+  projects: BullpenProject[]
+  totals: BullpenTotals
 }
 
 export type SnapshotParseResult = { ok: true; snapshot: BullpenSnapshot } | { ok: false; message: string }
 
-const MAX_WORKERS = 50
-const MAX_NAME_LENGTH = 40
-const MAX_PROJECT_LENGTH = 60
-const MAX_DAILY_COUNT = 10_000
-const WORKER_ID_PATTERN = /^[a-z0-9-]{1,40}$/
-/** Letters, digits, spaces and . _ ' - only: no markup, slashes or control characters. */
-const PLAIN_TEXT_PATTERN = /^[\p{L}\p{N} ._'-]+$/u
-/** Full ISO 8601 UTC timestamp, as `Date.prototype.toISOString` produces. */
-const ISO_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/
+const MAX_AGENTS = 12
+const MAX_PROJECTS = 20
+const MAX_READY = 999
+const MAX_TOTAL = 9999
+const MAX_LABEL_LENGTH = 40
+const AGENT_ID_PATTERN = /^(leon|tess|coord-[0-9]{1,2})$/
+const PROJECT_KEY_PATTERN = /^[a-z0-9-]{2,40}$/
+/** Letters, digits, space, `.` and `-` only. */
+const LABEL_PATTERN = /^[\p{L}\p{N} .-]+$/u
+/** ISO 8601 UTC ending in Z, with optional milliseconds. */
+const ISO_UTC_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/
 
-const SNAPSHOT_KEYS = ['generatedAt', 'workers', 'today']
-const WORKER_KEYS = ['id', 'name', 'state', 'project']
-const COUNT_KEYS = ['ticketsDone', 'deploys']
+const SNAPSHOT_KEYS = ['version', 'generated_at', 'agents', 'projects', 'totals']
+const AGENT_KEYS = ['id', 'role', 'state', 'project', 'since']
+const PROJECT_KEYS = ['key', 'label', 'ready', 'running', 'last_shipped_at']
+const TOTALS_KEYS = ['shipped_24h', 'runs_24h', 'triaged_24h']
 
 class SnapshotError extends Error {}
 
@@ -51,90 +71,117 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function requireRecord(value: unknown, label: string, allowedKeys: string[]): Record<string, unknown> {
+/** Requires an object with exactly `keys` (every key present, no others). */
+function requireExactRecord(value: unknown, label: string, keys: string[]): Record<string, unknown> {
   if (!isRecord(value)) throw new SnapshotError(`${label} must be an object`)
-  const unknownKey = Object.keys(value).find((key) => !allowedKeys.includes(key))
+  const unknownKey = Object.keys(value).find((key) => !keys.includes(key))
   if (unknownKey !== undefined) throw new SnapshotError(`${label} has unknown field '${unknownKey}'`)
+  const missingKey = keys.find((key) => !(key in value))
+  if (missingKey !== undefined) throw new SnapshotError(`${label} is missing '${missingKey}'`)
   return value
 }
 
-function requirePlainText(value: unknown, label: string, maxLength: number): string {
-  if (typeof value !== 'string' || value.length === 0 || value.length > maxLength || !PLAIN_TEXT_PATTERN.test(value)) {
-    throw new SnapshotError(`${label} must be 1-${maxLength} letters, digits, spaces or . _ ' -`)
-  }
+function requireArray(value: unknown, label: string, maxLength: number): unknown[] {
+  if (!Array.isArray(value)) throw new SnapshotError(`${label} must be an array`)
+  if (value.length > maxLength) throw new SnapshotError(`${label} must have at most ${maxLength} entries`)
   return value
 }
 
-function requireCount(value: unknown, label: string): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > MAX_DAILY_COUNT) {
-    throw new SnapshotError(`${label} must be an integer from 0 to ${MAX_DAILY_COUNT}`)
-  }
-  return value
-}
-
-function requireTimestamp(value: unknown): string {
-  if (typeof value !== 'string' || !ISO_TIMESTAMP_PATTERN.test(value) || Number.isNaN(Date.parse(value))) {
-    throw new SnapshotError('generatedAt must be an ISO 8601 UTC timestamp')
+function requireTimestamp(value: unknown, label: string): string {
+  if (typeof value !== 'string' || !ISO_UTC_PATTERN.test(value) || Number.isNaN(Date.parse(value))) {
+    throw new SnapshotError(`${label} must be an ISO 8601 UTC timestamp ending in Z`)
   }
   return value
 }
 
-function isWorkerState(value: unknown): value is WorkerState {
-  return WORKER_STATES.some((state) => state === value)
+function requireInteger(value: unknown, label: string, max: number): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > max) {
+    throw new SnapshotError(`${label} must be an integer from 0 to ${max}`)
+  }
+  return value
 }
 
-function parseWorker(raw: unknown, index: number): BullpenWorker {
-  const label = `workers[${index}]`
-  const record = requireRecord(raw, label, WORKER_KEYS)
-
-  if (typeof record.id !== 'string' || !WORKER_ID_PATTERN.test(record.id)) {
-    throw new SnapshotError(`${label}.id must match [a-z0-9-]{1,40}`)
-  }
-  if (!isWorkerState(record.state)) {
-    throw new SnapshotError(`${label}.state must be one of ${WORKER_STATES.join(', ')}`)
-  }
-
-  const worker: BullpenWorker = {
-    id: record.id,
-    name: requirePlainText(record.name, `${label}.name`, MAX_NAME_LENGTH),
-    state: record.state,
-  }
-  if ('project' in record) {
-    worker.project = requirePlainText(record.project, `${label}.project`, MAX_PROJECT_LENGTH)
-  }
-  return worker
+function requireMatch(value: unknown, label: string, pattern: RegExp): string {
+  if (typeof value !== 'string' || !pattern.test(value)) throw new SnapshotError(`${label} must match ${pattern.source}`)
+  return value
 }
 
-function parseWorkers(raw: unknown): BullpenWorker[] {
-  if (!Array.isArray(raw)) throw new SnapshotError('workers must be an array')
-  if (raw.length > MAX_WORKERS) throw new SnapshotError(`workers must have at most ${MAX_WORKERS} entries`)
-
-  const workers = raw.map(parseWorker)
-  const ids = new Set(workers.map((worker) => worker.id))
-  if (ids.size !== workers.length) throw new SnapshotError('worker ids must be unique')
-  return workers
+function requireEnum<T extends string>(value: unknown, label: string, allowed: readonly T[]): T {
+  const match = allowed.find((option) => option === value)
+  if (match === undefined) throw new SnapshotError(`${label} must be one of ${allowed.join(', ')}`)
+  return match
 }
 
-function parseCounts(raw: unknown): BullpenDailyCounts {
-  const record = requireRecord(raw, 'today', COUNT_KEYS)
+function requireUnique(values: string[], label: string): void {
+  if (new Set(values).size !== values.length) throw new SnapshotError(`${label} must be unique`)
+}
+
+function parseProject(raw: unknown, index: number): BullpenProject {
+  const label = `projects[${index}]`
+  const record = requireExactRecord(raw, label, PROJECT_KEYS)
+  if (typeof record.running !== 'boolean') throw new SnapshotError(`${label}.running must be a boolean`)
+  const projectLabel = record.label
+  if (typeof projectLabel !== 'string' || projectLabel.length > MAX_LABEL_LENGTH || !LABEL_PATTERN.test(projectLabel)) {
+    throw new SnapshotError(`${label}.label must be 1-${MAX_LABEL_LENGTH} letters, digits, spaces, . or -`)
+  }
   return {
-    ticketsDone: requireCount(record.ticketsDone, 'today.ticketsDone'),
-    deploys: requireCount(record.deploys, 'today.deploys'),
+    key: requireMatch(record.key, `${label}.key`, PROJECT_KEY_PATTERN),
+    label: projectLabel,
+    ready: requireInteger(record.ready, `${label}.ready`, MAX_READY),
+    running: record.running,
+    last_shipped_at: record.last_shipped_at === null ? null : requireTimestamp(record.last_shipped_at, `${label}.last_shipped_at`),
+  }
+}
+
+function parseAgent(raw: unknown, index: number, projectKeys: Set<string>): BullpenAgent {
+  const label = `agents[${index}]`
+  const record = requireExactRecord(raw, label, AGENT_KEYS)
+  const project = record.project === null ? null : requireMatch(record.project, `${label}.project`, PROJECT_KEY_PATTERN)
+  if (project !== null && !projectKeys.has(project)) {
+    throw new SnapshotError(`${label}.project must be null or a projects[].key`)
+  }
+  return {
+    id: requireMatch(record.id, `${label}.id`, AGENT_ID_PATTERN),
+    role: requireEnum(record.role, `${label}.role`, AGENT_ROLES),
+    state: requireEnum(record.state, `${label}.state`, AGENT_STATES),
+    project,
+    since: requireTimestamp(record.since, `${label}.since`),
+  }
+}
+
+function parseTotals(raw: unknown): BullpenTotals {
+  const record = requireExactRecord(raw, 'totals', TOTALS_KEYS)
+  return {
+    shipped_24h: requireInteger(record.shipped_24h, 'totals.shipped_24h', MAX_TOTAL),
+    runs_24h: requireInteger(record.runs_24h, 'totals.runs_24h', MAX_TOTAL),
+    triaged_24h: requireInteger(record.triaged_24h, 'totals.triaged_24h', MAX_TOTAL),
+  }
+}
+
+function parseSnapshot(raw: unknown): BullpenSnapshot {
+  const record = requireExactRecord(raw, 'snapshot', SNAPSHOT_KEYS)
+  if (record.version !== SNAPSHOT_VERSION) throw new SnapshotError(`version must be ${SNAPSHOT_VERSION}`)
+
+  const projects = requireArray(record.projects, 'projects', MAX_PROJECTS).map(parseProject)
+  requireUnique(projects.map((p) => p.key), 'projects[].key')
+  const projectKeys = new Set(projects.map((p) => p.key))
+
+  const agents = requireArray(record.agents, 'agents', MAX_AGENTS).map((a, i) => parseAgent(a, i, projectKeys))
+  requireUnique(agents.map((a) => a.id), 'agents[].id')
+
+  return {
+    version: SNAPSHOT_VERSION,
+    generated_at: requireTimestamp(record.generated_at, 'generated_at'),
+    agents,
+    projects,
+    totals: parseTotals(record.totals),
   }
 }
 
 /** Validates a raw snapshot and rebuilds it from allowlisted fields only. */
 export function parseBullpenSnapshot(raw: unknown): SnapshotParseResult {
   try {
-    const record = requireRecord(raw, 'snapshot', SNAPSHOT_KEYS)
-    return {
-      ok: true,
-      snapshot: {
-        generatedAt: requireTimestamp(record.generatedAt),
-        workers: parseWorkers(record.workers),
-        today: parseCounts(record.today),
-      },
-    }
+    return { ok: true, snapshot: parseSnapshot(raw) }
   } catch (err) {
     if (err instanceof SnapshotError) return { ok: false, message: err.message }
     throw err
