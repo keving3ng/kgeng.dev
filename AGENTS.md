@@ -73,6 +73,7 @@ npm run check
 | `/writing`, `/cv` | `Home` (newsfeed / cv variants) |
 | `/post/:slug` | `PostDetail` (terminal post page) |
 | `/about` | `About` |
+| `/bullpen` | `Bullpen` (Bullpen office map from the public snapshot + Leon's posts) |
 | `/tools/splits`, `/tools/recipeer` | Tool pages |
 | `/picks`, `/picks/recipes`, `/picks/recipes/:id` | `Picks`, `Recipes`, `RecipeDetail` |
 
@@ -152,6 +153,8 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 | `GET, DELETE /api/cms/posts` | CMS post list / delete by `?id=` (admin auth) |
 | `POST /api/cms/posts/sync` | Upsert Notion posts into D1; never touches `bullpen` rows (colliding slugs reported as `skipped`) |
 | `PUT /api/cms/posts/[slug]` | Create (201) / update (200) a `bullpen` post: `{ title, markdown, source: 'bullpen', published }`, `Authorization: Bearer <BULLPEN_PUBLISH_SECRET>` (Bullpen-only; ADMIN_SECRET rejected, own rate-limit bucket); 409 if the slug is a Notion post; 503 if the secret is unset or equals ADMIN_SECRET |
+| `PUT /api/cms/bullpen-snapshot` | Bullpen pushes the public office snapshot; `BULLPEN_PUBLISH_SECRET` auth (own rate-limit bucket); strict allowlist schema in `functions/api/bullpen/_snapshotSchema.ts` (unknown fields → 400); 413 over 32 KB |
+| `GET /api/bullpen-snapshot` | Public: `{ snapshot, receivedAt }`, both `null` until the first push |
 | `GET /api/recipes` | Recipes list |
 | `GET /api/recipes/[id]` | Single recipe + Notion blocks |
 | `GET /api/image/[blockId]` | Image proxy + R2 cache |

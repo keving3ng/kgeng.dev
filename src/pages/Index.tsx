@@ -178,7 +178,7 @@ function Index() {
 
         <div className="shrink-0 mt-4 border-t border-border pt-3 space-y-2">
           <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-content-muted">
-            <span>{loading ? 'indexing…' : `${count('project')} projects · ${count('tool')} tools · ${count('post')} posts · ${count('leon')} by leon`}</span>
+            <span>{loading ? 'indexing…' : `${count('project')} projects · ${count('tool')} tools · ${count('post')} posts · ${count('bullpen')} bullpen`}</span>
             <span className="hidden md:inline">←→ filter · ↑↓ select · ↵ open · esc clear</span>
           </p>
 

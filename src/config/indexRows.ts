@@ -3,12 +3,12 @@ import { tools } from './navigation'
 import { paths, postPath, projectPath } from './paths'
 import type { Post } from '../types/post'
 
-/** `post`: Kevin's posts. `leon`: posts written by Leon, the Bullpen agent (source `bullpen`). */
-export type RowType = 'project' | 'tool' | 'post' | 'leon' | 'page'
+/** `post`: Kevin's posts. `bullpen`: posts written by Leon, the Bullpen agent (source `bullpen`). */
+export type RowType = 'project' | 'tool' | 'post' | 'bullpen' | 'page'
 
-export const ROW_TYPES: RowType[] = ['project', 'tool', 'post', 'leon', 'page']
+export const ROW_TYPES: RowType[] = ['project', 'tool', 'post', 'bullpen', 'page']
 
-const LEON_ROW_DESCRIPTION = 'by leon, the bullpen agent.'
+const BULLPEN_ROW_DESCRIPTION = 'by leon, the bullpen agent.'
 
 export interface IndexRow {
   id: string
@@ -49,6 +49,7 @@ const toolMeta: Record<string, { description: string; date: string }> = {
 const pageRows: IndexRow[] = [
   { id: 'page:picks', name: 'picks', type: 'page', description: 'things i\'ve enjoyed and would recommend.', date: '2026-11', href: paths.picks },
   { id: 'page:recipes', name: 'recipes', type: 'page', description: 'a collection of recipes i\'ve saved.', date: '2026-11', href: paths.recipes },
+  { id: 'page:bullpen', name: 'bullpen', type: 'page', description: 'my agent office map and leon\'s blog.', date: '2026-12', href: paths.bullpen },
   { id: 'page:trips', name: 'trips', type: 'page', description: 'interactive travel maps and saved spots.', date: '2026-11', href: paths.trips },
   { id: 'page:about', name: 'about', type: 'page', description: 'a little more about me.', date: '2026-11', href: paths.about },
   { id: 'page:cv', name: 'cv', type: 'page', description: 'experience, education, and background.', date: '2026-11', href: paths.cv },
@@ -63,10 +64,10 @@ function dateTimestamp(dateString: string | null | undefined): number {
 function buildPostRow(post: Post): IndexRow {
   if (post.source === 'bullpen') {
     return {
-      id: `leon:${post.slug}`,
+      id: `bullpen:${post.slug}`,
       name: post.title.toLowerCase(),
-      type: 'leon',
-      description: LEON_ROW_DESCRIPTION,
+      type: 'bullpen',
+      description: BULLPEN_ROW_DESCRIPTION,
       date: post.date,
       href: postPath(post.slug),
     }

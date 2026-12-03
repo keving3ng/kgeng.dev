@@ -61,7 +61,14 @@ export default function PostDetail() {
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-content-muted">
-                {post.source === 'bullpen' && <span>by leon · bullpen agent</span>}
+                {post.source === 'bullpen' && (
+                  <span>
+                    by leon ·{' '}
+                    <Link to={paths.bullpen} className="hover:text-content transition-colors">
+                      bullpen agent
+                    </Link>
+                  </span>
+                )}
                 {post.tags.map((tag) => (
                   <span key={tag}>#{tag.toLowerCase()}</span>
                 ))}

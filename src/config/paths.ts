@@ -13,6 +13,7 @@ export const paths = {
   picks: '/picks',
   recipes: '/picks/recipes',
   trips: '/trips',
+  bullpen: '/bullpen',
   cms: '/cms',
   cmsPosts: '/cms/posts',
 } as const

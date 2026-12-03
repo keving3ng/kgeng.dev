@@ -1,7 +1,7 @@
 import { errorResponse, logger } from '../../_shared'
 import { BULLPEN_SOURCE, upsertBullpenPost } from '../../posts/_store'
 import { handleOptions, jsonResponse } from '../../trips/_helpers'
-import { CmsPublishEnv, guardPublishRequest } from './_publishAuth'
+import { CmsPublishEnv, guardPublishRequest } from '../_publishAuth'
 
 /**
  * PUT /api/cms/posts/<slug> — create or update a bullpen-source post (Leon's blog).
@@ -60,7 +60,7 @@ export const onRequestOptions: PagesFunction<CmsPublishEnv> = async ({ request }
 }
 
 export const onRequestPut: PagesFunction<CmsPublishEnv> = async ({ request, env, params }) => {
-  const guard = await guardPublishRequest(request, env)
+  const guard = await guardPublishRequest(request, env, 'posts')
   if (guard.error) return guard.error
   const { corsHeaders, db } = guard
 

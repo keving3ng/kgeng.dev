@@ -11,6 +11,7 @@ import Recipes from '../pages/Recipes'
 import RecipeDetail from '../pages/RecipeDetail'
 import Trips from '../pages/Trips'
 import TripDetail from '../pages/TripDetail'
+import Bullpen from '../pages/Bullpen'
 import CmsLogin from '../pages/CmsLogin'
 import CmsPosts from '../pages/CmsPosts'
 import NotFound from '../pages/NotFound'
@@ -35,6 +36,7 @@ export const appRoutes: AppRoute[] = [
   { path: '/picks/recipes/:id', Component: RecipeDetail },
   { path: paths.trips, Component: Trips },
   { path: '/trips/:slug', Component: TripDetail },
+  { path: paths.bullpen, Component: Bullpen },
   { path: paths.cms, Component: CmsLogin },
   { path: paths.cmsPosts, Component: CmsPosts },
   /** Catch-all; must stay last. */

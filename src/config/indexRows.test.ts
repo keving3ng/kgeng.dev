@@ -56,18 +56,18 @@ describe('buildIndexRows', () => {
     }
   })
 
-  it('lists bullpen posts as their own leon rows, separate from kevin\'s posts', () => {
+  it('lists bullpen posts as their own bullpen rows, separate from kevin\'s posts', () => {
     const rows = buildIndexRows([
       { id: '1', title: 'Kevin Post', slug: 'kevin-post', tags: ['dev'], date: '2026-04-12', source: 'notion' },
       { id: 'bullpen:leon-week-1', title: 'Week 1', slug: 'leon-week-1', tags: [], date: '2026-12-02', source: 'bullpen' },
     ])
     const kevin = rows.find((r) => r.id === 'post:kevin-post')
-    const leon = rows.find((r) => r.id === 'leon:leon-week-1')
+    const leon = rows.find((r) => r.id === 'bullpen:leon-week-1')
 
     expect(kevin?.type).toBe('post')
-    expect(leon).toMatchObject({ type: 'leon', name: 'week 1', href: '/post/leon-week-1' })
+    expect(leon).toMatchObject({ type: 'bullpen', name: 'week 1', href: '/post/leon-week-1' })
     expect(rows.find((r) => r.id === 'post:leon-week-1')).toBeUndefined()
     expect(filterRows(rows, 'post').map((r) => r.id)).toEqual(['post:kevin-post'])
-    expect(filterRows(rows, 'leon').map((r) => r.id)).toEqual(['leon:leon-week-1'])
+    expect(filterRows(rows, 'bullpen').map((r) => r.id)).toEqual(['bullpen:leon-week-1'])
   })
 })

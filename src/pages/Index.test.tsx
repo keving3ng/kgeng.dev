@@ -49,6 +49,22 @@ describe('Index', () => {
     expect(screen.getByRole('link', { name: 'hello world' })).toHaveAttribute('href', '/post/hello-world')
   })
 
+  it('links the bullpen page and labels leon\'s posts as bullpen', () => {
+    mockUsePosts.mockReturnValueOnce({
+      posts: [
+        { id: '1', title: 'Hello World', slug: 'hello-world', tags: ['dev'], date: null },
+        { id: 'bullpen:week-1', title: 'Week 1', slug: 'week-1', tags: [], date: '2026-12-02', source: 'bullpen' },
+      ],
+      loading: false,
+      error: null,
+    } as never)
+    renderIndex()
+    expect(screen.getByRole('link', { name: 'bullpen' })).toHaveAttribute('href', '/bullpen')
+    expect(screen.getByRole('button', { name: 'bullpen' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'leon' })).toBeNull()
+    expect(screen.getByText(/1 bullpen/)).toBeInTheDocument()
+  })
+
   it('filters by type from the url and via the filter buttons', () => {
     renderIndex('/?type=tool')
     expect(screen.queryByRole('link', { name: 'matchamap' })).toBeNull()
