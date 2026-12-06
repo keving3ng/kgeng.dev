@@ -21,9 +21,7 @@ function extForMime(mime: string): string {
   return map[mime] ?? 'bin'
 }
 
-export const onRequestOptions: PagesFunction<TripsEnv> = async ({ request }) => {
-  return handleOptions(request)
-}
+export const onRequestOptions = handleOptions
 
 export const onRequestPost: PagesFunction<TripsEnv> = async ({ request, env }) => {
   const { corsHeaders, error } = await guardRequest(request, env, { requireAuth: true })

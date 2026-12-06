@@ -13,9 +13,7 @@ interface SyncEnv extends TripsEnv {
   NOTION_DATABASE_ID?: string
 }
 
-export const onRequestOptions: PagesFunction<SyncEnv> = async ({ request }) => {
-  return handleOptions(request)
-}
+export const onRequestOptions = handleOptions
 
 export const onRequestPost: PagesFunction<SyncEnv> = async ({ request, env }) => {
   const { corsHeaders, error } = await guardRequest(request, env, { requireAuth: true })

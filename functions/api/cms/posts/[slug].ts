@@ -55,9 +55,7 @@ function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
-export const onRequestOptions: PagesFunction<CmsPublishEnv> = async ({ request }) => {
-  return handleOptions(request)
-}
+export const onRequestOptions = handleOptions
 
 export const onRequestPut: PagesFunction<CmsPublishEnv> = async ({ request, env, params }) => {
   const guard = await guardPublishRequest(request, env, 'posts')

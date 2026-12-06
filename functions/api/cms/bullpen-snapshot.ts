@@ -13,9 +13,7 @@ import { CmsPublishEnv, guardPublishRequest } from './_publishAuth'
 
 const MAX_BODY_BYTES = 16_384
 
-export const onRequestOptions: PagesFunction<CmsPublishEnv> = async ({ request }) => {
-  return handleOptions(request)
-}
+export const onRequestOptions = handleOptions
 
 export const onRequestPut: PagesFunction<CmsPublishEnv> = async ({ request, env }) => {
   const guard = await guardPublishRequest(request, env, 'snapshot')

@@ -18,9 +18,7 @@ interface TripRow {
   spot_count?: number
 }
 
-export const onRequestOptions: PagesFunction<TripsEnv> = async ({ request }) => {
-  return handleOptions(request)
-}
+export const onRequestOptions = handleOptions
 
 export const onRequestGet: PagesFunction<TripsEnv> = async ({ request, env }) => {
   const { corsHeaders, error } = await guardRequest(request, env)

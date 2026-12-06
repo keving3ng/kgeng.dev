@@ -48,9 +48,7 @@ interface SpotImageRow {
   created_at: string
 }
 
-export const onRequestOptions: PagesFunction<TripsEnv> = async ({ request }) => {
-  return handleOptions(request)
-}
+export const onRequestOptions = handleOptions
 
 export const onRequestGet: PagesFunction<TripsEnv> = async ({ request, env, params }) => {
   const { corsHeaders, error } = await guardRequest(request, env)

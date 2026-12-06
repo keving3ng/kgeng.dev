@@ -16,9 +16,7 @@ const FETCH_HEADERS = {
   'Accept-Language': 'en-US,en;q=0.9',
 }
 
-export const onRequestOptions: PagesFunction<TripsEnv> = async ({ request }) => {
-  return handleOptions(request)
-}
+export const onRequestOptions = handleOptions
 
 export const onRequestPost: PagesFunction<TripsEnv> = async ({ request, env }) => {
   const { corsHeaders, error } = await guardRequest(request, env, {
