@@ -7,20 +7,14 @@ import { useRecipes } from '../hooks/useRecipes'
 import { useInitialMinLoading } from '../hooks/useInitialMinLoading'
 import { useTerminalNav, useGoBack } from '../hooks/useTerminalNav'
 import { usePromptRows } from '../hooks/usePromptRows'
-import { staticRecipesAsList } from '../config/recipes'
 import { paths, recipePath } from '../config/paths'
 
 function Recipes() {
   const navigate = useNavigate()
-  const { recipes: notionRecipes, loading: recipesLoading, error } = useRecipes()
+  const { recipes, loading: recipesLoading, error } = useRecipes()
   const loading = useInitialMinLoading(recipesLoading, 'recipes')
   const [activeTag, setActiveTag] = useState<string>('all')
   const [query, setQuery] = useState('')
-
-  const recipes = useMemo(
-    () => [...staticRecipesAsList(), ...notionRecipes],
-    [notionRecipes],
-  )
 
   const tagOptions = useMemo(() => {
     const tagSet = new Set<string>()

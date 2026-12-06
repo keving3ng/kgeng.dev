@@ -143,6 +143,22 @@ export default function TripDetail() {
     [data, setSearchParams],
   )
 
+  /** Apply `update` to the spot list of one region (local state only). */
+  const updateRegionSpots = (regionId: string, update: (spots: TripSpot[]) => TripSpot[]) => {
+    setData((prev) =>
+      prev && {
+        ...prev,
+        regions: prev.regions.map((r) => (r.id === regionId ? { ...r, spots: update(r.spots) } : r)),
+      },
+    )
+  }
+
+  /** Apply `update` to one spot of the selected region (local state only). */
+  const updateSelectedSpot = (spotId: string, update: (spot: TripSpot) => TripSpot) => {
+    if (!selectedRegion) return
+    updateRegionSpots(selectedRegion.id, (spots) => spots.map((s) => (s.id === spotId ? update(s) : s)))
+  }
+
   const handleToggleMapCounty = async (regionId: string, countyKey: string) => {
     if (!token || !data) return
     const region = data.regions.find((r) => r.id === regionId)
@@ -307,13 +323,9 @@ export default function TripDetail() {
         createdByRegion.set(item.regionId, list)
       }
 
-      setData({
-        ...data,
-        regions: data.regions.map((r) => {
-          const added = createdByRegion.get(r.id)
-          return added ? { ...r, spots: [...r.spots, ...added] } : r
-        }),
-      })
+      for (const [regionId, added] of createdByRegion) {
+        updateRegionSpots(regionId, (spots) => [...spots, ...added])
+      }
       setMapsListUrl('')
       setMapsListTitle(null)
       setMapsListSpots([])
@@ -340,12 +352,7 @@ export default function TripDetail() {
       lng: newSpotLng,
     })
 
-    setData({
-      ...data,
-      regions: data.regions.map((r) =>
-        r.id === selectedRegion.id ? { ...r, spots: [...r.spots, created] } : r,
-      ),
-    })
+    updateRegionSpots(selectedRegion.id, (spots) => [...spots, created])
     setNewSpotMapsUrl('')
     setNewSpotName('')
     setNewSpotRecommended(false)
@@ -387,12 +394,7 @@ export default function TripDetail() {
       return { ...s, sortOrder: order }
     })
 
-    setData({
-      ...data,
-      regions: data.regions.map((r) =>
-        r.id === selectedRegion.id ? { ...r, spots: normalized } : r,
-      ),
-    })
+    updateRegionSpots(selectedRegion.id, () => normalized)
     setDraggedSpot(null)
     setDropBucket(null)
 
@@ -415,69 +417,26 @@ export default function TripDetail() {
       lng?: number | null
     },
   ) => {
-    if (!token || !selectedRegion || !data) return
-    setData({
-      ...data,
-      regions: data.regions.map((r) =>
-        r.id === selectedRegion.id
-          ? {
-              ...r,
-              spots: r.spots.map((s) => (s.id === spotId ? { ...s, ...patch } : s)),
-            }
-          : r,
-      ),
-    })
+    if (!token || !selectedRegion) return
+    updateSelectedSpot(spotId, (s) => ({ ...s, ...patch }))
     await updateSpot(token, slug, { id: spotId, ...patch })
   }
 
   const handleDeleteSpot = async (spotId: string) => {
-    if (!token || !selectedRegion || !data) return
-    setData({
-      ...data,
-      regions: data.regions.map((r) =>
-        r.id === selectedRegion.id
-          ? { ...r, spots: r.spots.filter((s) => s.id !== spotId) }
-          : r,
-      ),
-    })
+    if (!token || !selectedRegion) return
+    updateRegionSpots(selectedRegion.id, (spots) => spots.filter((s) => s.id !== spotId))
     await deleteSpot(token, slug, spotId)
   }
 
   const handleUploadImage = async (spotId: string, file: File, caption?: string) => {
-    if (!token || !selectedRegion || !data) return
+    if (!token || !selectedRegion) return
     const uploaded = await uploadSpotImage(token, spotId, file, caption)
-    setData({
-      ...data,
-      regions: data.regions.map((r) =>
-        r.id === selectedRegion.id
-          ? {
-              ...r,
-              spots: r.spots.map((s) =>
-                s.id === spotId ? { ...s, images: [...s.images, uploaded] } : s,
-              ),
-            }
-          : r,
-      ),
-    })
+    updateSelectedSpot(spotId, (s) => ({ ...s, images: [...s.images, uploaded] }))
   }
 
   const handleDeleteImage = async (spotId: string, imageId: string) => {
-    if (!token || !selectedRegion || !data) return
-    setData({
-      ...data,
-      regions: data.regions.map((r) =>
-        r.id === selectedRegion.id
-          ? {
-              ...r,
-              spots: r.spots.map((s) =>
-                s.id === spotId
-                  ? { ...s, images: s.images.filter((img) => img.id !== imageId) }
-                  : s,
-              ),
-            }
-          : r,
-      ),
-    })
+    if (!token || !selectedRegion) return
+    updateSelectedSpot(spotId, (s) => ({ ...s, images: s.images.filter((img) => img.id !== imageId) }))
     await deleteSpotImage(token, imageId)
   }
 

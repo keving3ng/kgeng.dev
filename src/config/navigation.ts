@@ -17,12 +17,6 @@ export const tools: NavLink[] = [
   { label: 'recipeer', url: paths.tools.recipeer },
 ]
 
-export const lists: NavLink[] = [
-  { label: 'picks', url: paths.picks },
-  { label: 'recipes', url: paths.recipes },
-  { label: 'trips', url: paths.trips },
-]
-
 /** Top-level "directories" shown as header tabs (desktop) and in the mobile menu. */
 export const mainNav: NavLink[] = [
   { label: 'work', url: projectsIndexPath },

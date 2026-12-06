@@ -5,30 +5,27 @@ import TerminalPrompt from '../components/TerminalPrompt'
 import NotionRenderer from '../components/NotionRenderer'
 import { useGoBack, useTerminalNav } from '../hooks/useTerminalNav'
 import { usePromptRows } from '../hooks/usePromptRows'
-import { findStaticRecipe } from '../config/recipes'
 import { getRecipe, type RecipeWithContent } from '../services/recipes'
 import { paths } from '../config/paths'
 
 export default function RecipeDetail() {
   const { id } = useParams<{ id: string }>()
-  const staticRecipe = findStaticRecipe(id)
-
-  const [notionRecipe, setNotionRecipe] = useState<RecipeWithContent | null>(null)
-  const [loading, setLoading] = useState(!staticRecipe)
+  const [recipe, setRecipe] = useState<RecipeWithContent | null>(null)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (staticRecipe || !id) {
+    if (!id) {
       setLoading(false)
       return
     }
     setLoading(true)
     setError(null)
     getRecipe(id)
-      .then(setNotionRecipe)
+      .then(setRecipe)
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
-  }, [id, staticRecipe])
+  }, [id])
 
   const goBack = useGoBack(paths.recipes)
 
@@ -42,10 +39,10 @@ export default function RecipeDetail() {
   })
 
   const promptRows = usePromptRows()
-  const title = staticRecipe?.name ?? notionRecipe?.name
-  const notes = staticRecipe?.notes ?? notionRecipe?.notes
-  const url = staticRecipe?.url ?? notionRecipe?.url
-  const tags = staticRecipe?.tags ?? notionRecipe?.tags ?? []
+  const title = recipe?.name
+  const notes = recipe?.notes
+  const url = recipe?.url
+  const tags = recipe?.tags ?? []
 
   return (
     <div className="font-mono pb-12">
@@ -61,7 +58,7 @@ export default function RecipeDetail() {
               ← back to recipes
             </Link>
           </div>
-        ) : !staticRecipe && !notionRecipe ? (
+        ) : !recipe ? (
           <p className="text-sm text-content-muted">recipe not found.</p>
         ) : (
           <article className="space-y-6">
@@ -87,40 +84,8 @@ export default function RecipeDetail() {
               )}
             </header>
 
-            {staticRecipe ? (
-              <div className="space-y-6 text-sm text-content-secondary leading-relaxed">
-                {staticRecipe.body?.map((p, i) => (
-                  <p key={i}>{p}</p>
-                ))}
-                {staticRecipe.ingredients && staticRecipe.ingredients.length > 0 && (
-                  <section className="space-y-2">
-                    <h3 className="text-xs text-content-muted">ingredients</h3>
-                    <ul className="space-y-1">
-                      {staticRecipe.ingredients.map((item, i) => (
-                        <li key={i} className="flex gap-2">
-                          <span className="text-content-muted">-</span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-                {staticRecipe.steps && staticRecipe.steps.length > 0 && (
-                  <section className="space-y-2">
-                    <h3 className="text-xs text-content-muted">steps</h3>
-                    <ol className="space-y-2">
-                      {staticRecipe.steps.map((step, i) => (
-                        <li key={i} className="flex gap-3">
-                          <span className="text-content-muted shrink-0">{i + 1}.</span>
-                          <span>{step}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </section>
-                )}
-              </div>
-            ) : notionRecipe && notionRecipe.blocks.length > 0 ? (
-              <NotionRenderer blocks={notionRecipe.blocks} />
+            {recipe.blocks.length > 0 ? (
+              <NotionRenderer blocks={recipe.blocks} />
             ) : (
               <p className="text-sm text-content-muted italic">no recipe body yet.</p>
             )}

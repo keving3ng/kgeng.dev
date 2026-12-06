@@ -91,7 +91,7 @@ npm run check
 
 Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects` in `paths.ts`). The games section was removed.
 
-- **Nav config:** `src/config/navigation.ts` (`tools`, `lists`, social links)—URLs must match `paths.ts`.
+- **Nav config:** `src/config/navigation.ts` (`mainNav`, `tools`, social links)—URLs must match `paths.ts`.
 
 ---
 
@@ -122,7 +122,7 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 
 1. Implement under `functions/api/` (follow existing file layout).
 2. Types in `functions/api/types/notion.ts` if Notion-related.
-3. Use `_shared.ts`: `getCorsHeaders`, `checkRateLimit`, `errorResponse`, `logger`; match caching pattern (dev vs Cache API in prod — mirror siblings).
+3. Use `_shared.ts`: `guardPublicRead` (or `getCorsHeaders` + `checkRateLimit`), `jsonResponse`/`errorResponse`, `logger`; cache public reads with `withEdgeCache` (bypassed on localhost).
 4. Allowed origins live in `_shared.ts` (kgeng.dev, www, localhost ports).
 5. Document the new route in **this file** (§8).
 6. Run **`npm run check`**.
@@ -148,7 +148,7 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 | Pages Functions | `functions/api/` |
 | Shared API helpers | `functions/api/_shared.ts` |
 | API constants (TTL, limits, Notion version) | `functions/api/config.ts` |
-| Client API wrappers | `src/services/` |
+| Client API wrappers | `src/services/` (built on `apiFetch`/`apiJson` in `api.ts`) |
 | Hooks | `src/hooks/` |
 | Static config (nav, cv, themes, paths, routes) | `src/config/` |
 | Presentational components | `src/components/` (no direct Notion/API calls) |
@@ -180,7 +180,7 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 
 **Cross-cutting:** CORS to allowed origins, rate limit ~60/min/IP, image URL allowlist (Notion S3, Unsplash), sanitized client errors + structured server logs.
 
-**Useful `_shared` exports:** `getCorsHeaders`, `errorResponse`, `checkRateLimit`, `logger`, `fetchNotionBlockChildren`, `isAllowedImageUrl`, `enrichBlocksWithChildren`, `isLocalDevelopment`.
+**Useful `_shared` exports:** `getCorsHeaders`, `jsonResponse`, `errorResponse`, `checkRateLimit`, `guardPublicRead` (CORS + rate limit for public GETs), `withEdgeCache`, `notionFetch`, `fetchNotionPageBlocks`, `parseStringArray`, `logger`, `isAllowedImageUrl`, `isLocalDevelopment`.
 
 ---
 
