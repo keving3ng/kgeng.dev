@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestD1, type TestD1 } from '../../_testing/sqliteD1'
+import { installFakeCaches } from '../../_testing/fakeCaches'
 import { onRequestPut } from './[slug]'
 import { onRequestGet as getPostBySlug } from '../../posts/[slug]'
 import { onRequestGet as listPosts } from '../../posts'
@@ -8,19 +9,6 @@ import { onRequestPost as adminLogin } from '../../trips/auth'
 
 const SECRET = 'test-bullpen-publish-secret'
 const ADMIN_SECRET = 'test-kevin-admin-secret'
-
-/** In-memory stand-in for the Workers Cache API used by checkRateLimit. */
-function installFakeCaches(): void {
-  const store = new Map<string, Response>()
-  vi.stubGlobal('caches', {
-    default: {
-      match: async (key: string) => store.get(key)?.clone(),
-      put: async (key: string, res: Response) => {
-        store.set(key, res)
-      },
-    },
-  })
-}
 
 type Handler = (ctx: never) => Promise<Response>
 
@@ -52,13 +40,11 @@ describe('PUT /api/cms/posts/[slug]', () => {
     vi.unstubAllGlobals()
   })
 
-  it('rejects a missing or wrong publish secret', async () => {
-    const res = await call(onRequestPut as Handler, putRequest('leon-week-1', validBody, 'nope'), env, { slug: 'leon-week-1' })
-    expect(res.status).toBe(401)
-  })
-
-  it("rejects Kevin's admin secret: only the bullpen publish secret may publish", async () => {
-    const res = await call(onRequestPut as Handler, putRequest('leon-week-1', validBody, ADMIN_SECRET), env, { slug: 'leon-week-1' })
+  it.each([
+    ['a wrong secret', 'nope'],
+    ["Kevin's admin secret (only the bullpen publish secret may publish)", ADMIN_SECRET],
+  ])('rejects %s with 401', async (_label, token) => {
+    const res = await call(onRequestPut as Handler, putRequest('leon-week-1', validBody, token), env, { slug: 'leon-week-1' })
     expect(res.status).toBe(401)
   })
 
@@ -71,14 +57,12 @@ describe('PUT /api/cms/posts/[slug]', () => {
     expect(res.status).toBe(401)
   })
 
-  it('returns 503 while the publish secret is not configured', async () => {
-    const res = await call(onRequestPut as Handler, putRequest('leon-week-1', validBody), { DB: t.db, ADMIN_SECRET }, { slug: 'leon-week-1' })
-    expect(res.status).toBe(503)
-  })
-
-  it('returns 503 when the publish secret is set to the admin secret (scoping would be lost)', async () => {
-    const shared = { DB: t.db, ADMIN_SECRET, BULLPEN_PUBLISH_SECRET: ADMIN_SECRET }
-    const res = await call(onRequestPut as Handler, putRequest('leon-week-1', validBody, ADMIN_SECRET), shared, { slug: 'leon-week-1' })
+  it.each([
+    ['the publish secret is not configured', undefined],
+    ['the publish secret equals the admin secret (scoping would be lost)', ADMIN_SECRET],
+  ])('returns 503 when %s', async (_label, publishSecret) => {
+    const misconfigured = { DB: t.db, ADMIN_SECRET, BULLPEN_PUBLISH_SECRET: publishSecret }
+    const res = await call(onRequestPut as Handler, putRequest('leon-week-1', validBody, publishSecret ?? SECRET), misconfigured, { slug: 'leon-week-1' })
     expect(res.status).toBe(503)
   })
 

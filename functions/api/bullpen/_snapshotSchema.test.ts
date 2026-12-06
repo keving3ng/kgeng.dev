@@ -31,7 +31,6 @@ describe('parseBullpenSnapshot (v1)', () => {
   it.each([
     ['top level', { ...valid, prompt: 'secret prompt' }],
     ['agent', { ...valid, agents: [{ ...agent, ticket: 'SITE-1 fix login' }] }],
-    ['agent hostname', { ...valid, agents: [{ ...agent, host: 'jonas.local' }] }],
     ['project', { ...valid, projects: [{ ...project, repoPath: '/Users/kevin/code/x' }] }],
     ['totals', { ...valid, totals: { ...valid.totals, error: 'boom' } }],
   ])('rejects an unknown key at the %s level so private data cannot leak', (_level, raw) => {

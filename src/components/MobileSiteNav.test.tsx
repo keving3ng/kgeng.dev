@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import Layout from './Layout'
 import ThemeToggle from './ThemeToggle'
@@ -20,20 +19,9 @@ beforeAll(() => {
     this.open = false
     this.dispatchEvent(new Event('close'))
   }
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  }))
 })
 
 afterEach(() => {
-  cleanup()
   vi.unstubAllGlobals()
 })
 
@@ -42,8 +30,8 @@ function CurrentRoute() {
 }
 
 describe('mobile site navigation', () => {
-  it.each([paths.home, paths.cv, paths.tools.splits])('is available independently on %s', (route) => {
-    render(<MemoryRouter initialEntries={[route]}><Layout><CurrentRoute /></Layout></MemoryRouter>)
+  it('opens a dialog with every site, tool and social link', () => {
+    render(<MemoryRouter><Layout><CurrentRoute /></Layout></MemoryRouter>)
     const trigger = screen.getByRole('button', { name: 'menu' })
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

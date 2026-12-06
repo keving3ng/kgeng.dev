@@ -12,5 +12,6 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}', 'functions/**/*.test.ts'],
     passWithNoTests: false,
+    setupFiles: ['src/test/setup.ts'],
   },
 })

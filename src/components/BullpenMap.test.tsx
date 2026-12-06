@@ -1,11 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
+import { describe, expect, it } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
 import BullpenMap, { STALE_AFTER_MS } from './BullpenMap'
 import type { BullpenSnapshot } from '../types/bullpen'
-
-afterEach(() => cleanup())
 
 const NOW = Date.parse('2026-12-03T06:32:00Z')
 const snapshot: BullpenSnapshot = {

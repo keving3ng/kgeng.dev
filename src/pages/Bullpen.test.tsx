@@ -1,25 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../contexts/ThemeContext'
 import Bullpen from './Bullpen'
-import { selectBullpenPosts } from '../lib/bullpenPosts'
 import type { Post } from '../types/post'
-
-beforeAll(() => {
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  }))
-})
 
 const posts: Post[] = [
   { id: 'n1', title: 'Kevin Post', slug: 'kevin-post', tags: [], date: '2026-12-03', source: 'notion' },
@@ -35,14 +20,8 @@ vi.mock('../hooks/useBullpenSnapshot', () => ({
   useBullpenSnapshot: () => ({ data: { snapshot: null, receivedAt: null }, loading: false, error: null }),
 }))
 
-afterEach(() => cleanup())
-
 describe('Bullpen page', () => {
-  it("keeps only leon's posts, newest first", () => {
-    expect(selectBullpenPosts(posts).map((p) => p.slug)).toEqual(['week-2', 'week-1'])
-  })
-
-  it("shows the map placeholder and leon's posts", () => {
+  it("shows the map placeholder and only leon's posts, newest first", () => {
     render(
       <ThemeProvider>
         <MemoryRouter initialEntries={['/bullpen']}>

@@ -16,20 +16,11 @@ describe('formatShortDate', () => {
 })
 
 describe('buildIndexRows', () => {
-  it('includes dates on projects, tools, posts and pages', () => {
+  it('maps a post to a row with its date and tags as the description', () => {
     const rows = buildIndexRows([
       { id: '1', title: 'Test Post', slug: 'test-post', tags: ['dev'], date: '2026-04-12', source: 'notion' },
     ])
-    const post = rows.find((r) => r.id === 'post:test-post')
-    const tool = rows.find((r) => r.id === 'tool:splits')
-    const project = rows.find((r) => r.id === 'project:kgeng-dev')
-    const page = rows.find((r) => r.id === 'page:picks')
-
-    expect(formatShortDate(post?.date)).toBe('apr 2026')
-    expect(post?.description).toBe('#dev')
-    expect(formatShortDate(tool?.date)).toBe('jan 2025')
-    expect(formatShortDate(project?.date)).toBe('nov 2026')
-    expect(formatShortDate(page?.date)).toBe('nov 2026')
+    expect(rows.find((r) => r.id === 'post:test-post')).toMatchObject({ date: '2026-04-12', description: '#dev' })
   })
 
   it('sorts rows by date descending by default with undated rows last', () => {

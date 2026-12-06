@@ -39,7 +39,7 @@ npm run check
 | `npm run check` | **build** + **lint** + **test** — run this before finishing substantive work. |
 | `npm run build` | TypeScript + Vite production build. |
 | `npm run lint` | ESLint, zero warnings. |
-| `npm run test` | Vitest, single run (CI-style). |
+| `npm run test` | Test budget guard, then Vitest single run (CI-style). |
 | `npm run test:watch` | Vitest watch mode. |
 | `npm run preview` | Preview production `dist` with Wrangler Pages. |
 
@@ -51,12 +51,24 @@ npm run check
 
 ## 4. Tests (Vitest)
 
-- **Config:** `vite.config.ts` (`test` block). **Discovery:** `src/**/*.test.{ts,tsx}`.
-- **Functions tests:** `functions/**/*.test.ts` also run; `functions/api/_testing/sqliteD1.ts` gives a sql.js-backed D1 with all migrations applied.
-- **Placement:** Co-locate tests beside the module under test (e.g. `paths.test.ts` next to `paths.ts`) so agents find specs next to implementation.
+- **Config:** `vite.config.ts` (`test` block). **Discovery:** `src/**/*.test.{ts,tsx}` and `functions/**/*.test.ts`.
+- **Shared setup:** `src/test/setup.ts` (jsdom files only) loads jest-dom matchers, runs Testing Library `cleanup`, and stubs `matchMedia`; don't repeat these per file.
+- **Functions helpers:** `functions/api/_testing/sqliteD1.ts` (sql.js-backed D1 with all migrations applied) and `fakeCaches.ts` (Workers Cache API stand-in for rate limiting).
+- **Placement:** Co-locate tests beside the module under test (e.g. `_mapsParser.test.ts` next to `_mapsParser.ts`).
 - **Imports:** Use `import { describe, it, expect } from 'vitest'` (no global test APIs—ESLint stays simple).
-- **Environment:** Default is **`node`** (fast, no DOM). For components or DOM-dependent hooks, put `// @vitest-environment jsdom` at the **top** of that test file and add devDependencies **`jsdom`**, **`@testing-library/react`**, **`@testing-library/jest-dom`** when you introduce the first such test.
-- **Workers / E2E:** Cloudflare Pages Functions and browser E2E are **not** wired yet; add `@cloudflare/vitest-pool-workers` or Playwright only when you need them—don’t block simple unit tests on that.
+- **Environment:** Default is **`node`** (fast, no DOM). For components or DOM-dependent hooks, put `// @vitest-environment jsdom` at the **top** of that test file.
+- **Workers / E2E:** not wired; add `@cloudflare/vitest-pool-workers` or Playwright only when you need them.
+
+### Testing rules (keep the suite small and useful)
+
+1. **Test behaviour through public interfaces**: rendered output, HTTP responses, exported functions. Don't assert on mocks' call arguments, private helpers or copied string literals.
+2. **One test per behaviour or branch.** Before adding a test, check that no existing test already fails for the same bug.
+3. **Table-driven over copy-paste**: variants of one behaviour go in `it.each`.
+4. **No tests for trivial or framework code**: constants, path literals, thin `fetch` wrappers, static copy, React/library behaviour.
+5. **Regression tests name their bug** in the test title (ticket id or a one-line description of what broke).
+6. **A new test must fail without the change it covers.** Revert or break the code once and watch it go red.
+7. **Review suite size when adding many tests.** `npm test` first runs `scripts/check-test-budget.mjs`, which fails on `.only`/`.skip`/`.todo`, snapshot assertions, and test code over the line budget (`MAX_TEST_LINES`). Raise the budget only on purpose, and say why in the commit.
+8. Keep any test that is the **only guard** on a real behaviour, a regression, a security control (auth, schema allowlists, sanitising) or an API contract.
 
 ---
 
@@ -103,7 +115,7 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 ### Add or extend **unit tests**
 
 1. Co-locate **`*.test.ts`** / **`*.test.tsx`** next to the module (see §4).
-2. Prefer testing pure functions, derived data, and config over full-page snapshots unless you have jsdom + Testing Library set up.
+2. Follow the **Testing rules** in §4: behaviour through public interfaces, `it.each` for variants, no tests for trivial code.
 3. Run **`npm run test`** (or **`npm run test:watch`**) and finish with **`npm run check`**.
 
 ### Add a **Pages Function / API** endpoint
@@ -140,7 +152,7 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 | Hooks | `src/hooks/` |
 | Static config (nav, cv, themes, paths, routes) | `src/config/` |
 | Presentational components | `src/components/` (no direct Notion/API calls) |
-| Unit tests | `src/**/*.test.{ts,tsx}` (Vitest) |
+| Unit tests | `src/**/*.test.{ts,tsx}`, `functions/**/*.test.ts` (Vitest) |
 
 ---
 

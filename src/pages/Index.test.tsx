@@ -1,23 +1,9 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../contexts/ThemeContext'
 import Index from './Index'
-
-beforeAll(() => {
-  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  }))
-})
 
 const mockUsePosts = vi.fn(() => ({
   posts: [{ id: '1', title: 'Hello World', slug: 'hello-world', tags: ['dev'], date: null }],
@@ -28,8 +14,6 @@ const mockUsePosts = vi.fn(() => ({
 vi.mock('../hooks/usePosts', () => ({
   usePosts: () => mockUsePosts(),
 }))
-
-afterEach(() => cleanup())
 
 function renderIndex(route = '/') {
   return render(

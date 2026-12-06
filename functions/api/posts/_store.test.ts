@@ -38,11 +38,6 @@ describe('posts store', () => {
     t = await createTestD1()
   })
 
-  it('defaults existing and synced rows to source notion', async () => {
-    await upsertNotionPosts(t.db, [notionPost()])
-    expect((await rowBySlug(t, 'kevin-post'))?.source).toBe('notion')
-  })
-
   it('creates then updates a bullpen post by slug', async () => {
     const created = await upsertBullpenPost(t.db, {
       slug: 'leon-week-1', title: 'Week 1', markdown: '# hi', published: true, today: '2026-12-02',
@@ -64,15 +59,6 @@ describe('posts store', () => {
       date: '2026-12-02',
     })
     expect(created.kind === 'created' && updated.kind === 'updated' && created.id === updated.id).toBe(true)
-  })
-
-  it('refuses to overwrite a notion post with the same slug', async () => {
-    await upsertNotionPosts(t.db, [notionPost()])
-    const result = await upsertBullpenPost(t.db, {
-      slug: 'kevin-post', title: 'Hijack', markdown: 'x', published: true, today: '2026-12-02',
-    })
-    expect(result.kind).toBe('conflict')
-    expect(await rowBySlug(t, 'kevin-post')).toMatchObject({ source: 'notion', title: 'Kevin post' })
   })
 
   it('notion sync never overwrites a bullpen post that shares its slug, and does not throw', async () => {

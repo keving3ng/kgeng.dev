@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestD1, type TestD1 } from '../_testing/sqliteD1'
+import { installFakeCaches } from '../_testing/fakeCaches'
 import { onRequestPut } from './bullpen-snapshot'
 import { onRequestGet } from '../bullpen-snapshot'
 
@@ -12,18 +13,6 @@ const validSnapshot = {
   agents: [{ id: 'coord-1', role: 'coordinator', state: 'working', project: 'vivisualizer', since: '2026-12-03T06:00:00Z' }],
   projects: [{ key: 'vivisualizer', label: 'Vivisualizer', ready: 8, running: true, last_shipped_at: null }],
   totals: { shipped_24h: 1, runs_24h: 3, triaged_24h: 25 },
-}
-
-function installFakeCaches(): void {
-  const store = new Map<string, Response>()
-  vi.stubGlobal('caches', {
-    default: {
-      match: async (key: string) => store.get(key)?.clone(),
-      put: async (key: string, res: Response) => {
-        store.set(key, res)
-      },
-    },
-  })
 }
 
 type Handler = (ctx: never) => Promise<Response>
