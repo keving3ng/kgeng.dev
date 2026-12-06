@@ -1,66 +1,33 @@
 import type { CmsPostSummary, Post, PostWithContent, SyncPostsResult } from '../types/post'
+import { apiFetch, apiJson } from './api'
 
-const API_BASE = '/api'
-
-async function parseError(response: Response, fallback: string): Promise<never> {
-  try {
-    const data = (await response.json()) as { error?: string }
-    if (data?.error) throw new Error(data.error)
-  } catch (err) {
-    if (err instanceof Error && err.message !== fallback && !err.message.includes('JSON')) {
-      throw err
-    }
-  }
-  throw new Error(fallback)
-}
-
-export async function getPosts(): Promise<Post[]> {
-  const response = await fetch(`${API_BASE}/posts`)
-  if (!response.ok) {
-    throw new Error('Failed to fetch posts')
-  }
-  return response.json()
+export function getPosts(): Promise<Post[]> {
+  return apiJson('/posts', 'Failed to fetch posts')
 }
 
 export async function getPost(slug: string): Promise<PostWithContent> {
-  const response = await fetch(`${API_BASE}/posts/${slug}`)
+  const response = await fetch(`/api/posts/${slug}`)
   if (!response.ok) {
-    if (response.status === 404) {
-      throw new Error('Post not found')
-    }
-    throw new Error('Failed to fetch post')
+    throw new Error(response.status === 404 ? 'Post not found' : 'Failed to fetch post')
   }
   return response.json()
 }
 
-export async function getCmsPosts(token: string): Promise<CmsPostSummary[]> {
-  const response = await fetch(`${API_BASE}/cms/posts`, {
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  if (!response.ok) await parseError(response, 'failed to fetch cms posts')
-  return response.json()
+export function getCmsPosts(token: string): Promise<CmsPostSummary[]> {
+  return apiJson('/cms/posts', 'failed to fetch cms posts', { token })
 }
 
-export async function syncPostsFromNotion(
-  token: string,
-  notionPageId?: string,
-): Promise<SyncPostsResult> {
-  const response = await fetch(`${API_BASE}/cms/posts/sync`, {
+export function syncPostsFromNotion(token: string, notionPageId?: string): Promise<SyncPostsResult> {
+  return apiJson('/cms/posts/sync', 'failed to sync posts from notion', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(notionPageId ? { notionPageId } : {}),
+    token,
+    json: notionPageId ? { notionPageId } : {},
   })
-  if (!response.ok) await parseError(response, 'failed to sync posts from notion')
-  return response.json()
 }
 
 export async function deleteCmsPost(token: string, id: string): Promise<void> {
-  const response = await fetch(`${API_BASE}/cms/posts?id=${encodeURIComponent(id)}`, {
+  await apiFetch(`/cms/posts?id=${encodeURIComponent(id)}`, 'failed to delete post', {
     method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
+    token,
   })
-  if (!response.ok) await parseError(response, 'failed to delete post')
 }

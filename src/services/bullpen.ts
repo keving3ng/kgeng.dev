@@ -1,9 +1,6 @@
 import type { BullpenSnapshotResponse } from '../types/bullpen'
+import { apiJson } from './api'
 
-export async function getBullpenSnapshot(): Promise<BullpenSnapshotResponse> {
-  const response = await fetch('/api/bullpen-snapshot')
-  if (!response.ok) {
-    throw new Error('Failed to fetch bullpen snapshot')
-  }
-  return response.json()
+export function getBullpenSnapshot(): Promise<BullpenSnapshotResponse> {
+  return apiJson('/bullpen-snapshot', 'Failed to fetch bullpen snapshot')
 }

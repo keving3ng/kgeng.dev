@@ -1,4 +1,5 @@
 import type { NotionBlock } from '../types/post'
+import { apiJson } from './api'
 
 export interface Recipe {
   id: string
@@ -13,20 +14,10 @@ export interface RecipeWithContent extends Recipe {
   blocks: NotionBlock[]
 }
 
-const API_BASE = '/api'
-
-export async function getRecipes(): Promise<Recipe[]> {
-  const response = await fetch(`${API_BASE}/recipes`)
-  if (!response.ok) {
-    throw new Error('Failed to fetch recipes')
-  }
-  return response.json()
+export function getRecipes(): Promise<Recipe[]> {
+  return apiJson('/recipes', 'Failed to fetch recipes')
 }
 
-export async function getRecipe(id: string): Promise<RecipeWithContent> {
-  const response = await fetch(`${API_BASE}/recipes/${id}`)
-  if (!response.ok) {
-    throw new Error('Failed to fetch recipe')
-  }
-  return response.json()
+export function getRecipe(id: string): Promise<RecipeWithContent> {
+  return apiJson(`/recipes/${id}`, 'Failed to fetch recipe')
 }

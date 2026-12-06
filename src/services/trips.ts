@@ -1,170 +1,105 @@
 import type { SpotBucket, SpotImage, TripDetailData, TripRegion, TripSpot, TripSummary } from '../types/trip'
+import { apiFetch, apiJson } from './api'
 
-const API_BASE = '/api/trips'
+const tripPath = (slug: string) => `/trips/${encodeURIComponent(slug)}`
 
-function authHeaders(token: string): Record<string, string> {
-  return {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
-  }
+interface RegionFields {
+  name: string
+  summary?: string | null
+  color: string
+  mapRegionKeys?: string[]
+  centerLat?: number | null
+  centerLng?: number | null
 }
 
-async function parseError(response: Response, fallback: string): Promise<never> {
-  try {
-    const data = (await response.json()) as { error?: string }
-    if (data?.error) throw new Error(data.error)
-  } catch (err) {
-    if (err instanceof Error && err.message !== fallback && !err.message.includes('JSON')) {
-      throw err
-    }
-  }
-  throw new Error(fallback)
+interface SpotFields {
+  regionId: string
+  name: string
+  bucket: SpotBucket
+  recommended?: boolean
+  category?: string | null
+  note?: string | null
+  url?: string | null
+  lat?: number | null
+  lng?: number | null
 }
 
 export async function verifyTripAdmin(token: string): Promise<boolean> {
-  const response = await fetch(`${API_BASE}/auth`, {
+  const response = await fetch('/api/trips/auth', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
   })
   return response.ok
 }
 
-export async function getTrips(): Promise<TripSummary[]> {
-  const response = await fetch(API_BASE)
-  if (!response.ok) await parseError(response, 'failed to fetch trips')
-  return response.json()
+export function getTrips(): Promise<TripSummary[]> {
+  return apiJson('/trips', 'failed to fetch trips')
 }
 
-export async function createTrip(
+export function createTrip(
   token: string,
   payload: { title: string; subtitle?: string; country?: string },
 ): Promise<{ id: string; slug: string; title: string }> {
-  const response = await fetch(API_BASE, {
-    method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify(payload),
-  })
-  if (!response.ok) await parseError(response, 'failed to create trip')
-  return response.json()
+  return apiJson('/trips', 'failed to create trip', { method: 'POST', token, json: payload })
 }
 
-export async function getTrip(slug: string): Promise<TripDetailData> {
-  const response = await fetch(`${API_BASE}/${encodeURIComponent(slug)}`)
-  if (!response.ok) await parseError(response, 'failed to fetch trip')
-  return response.json()
+export function getTrip(slug: string): Promise<TripDetailData> {
+  return apiJson(tripPath(slug), 'failed to fetch trip')
 }
 
-export async function createRegion(
-  token: string,
-  tripSlug: string,
-  payload: {
-    name: string
-    summary?: string
-    color: string
-    mapRegionKeys?: string[]
-    centerLat?: number | null
-    centerLng?: number | null
-  },
-): Promise<TripRegion> {
-  const response = await fetch(`${API_BASE}/${encodeURIComponent(tripSlug)}/regions`, {
+export function createRegion(token: string, tripSlug: string, payload: RegionFields): Promise<TripRegion> {
+  return apiJson(`${tripPath(tripSlug)}/regions`, 'failed to create region', {
     method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify(payload),
+    token,
+    json: payload,
   })
-  if (!response.ok) await parseError(response, 'failed to create region')
-  return response.json()
 }
 
 export async function updateRegion(
   token: string,
   tripSlug: string,
-  payload: {
-    id: string
-    name?: string
-    summary?: string | null
-    color?: string
-    mapRegionKeys?: string[]
-    centerLat?: number | null
-    centerLng?: number | null
-  },
+  payload: { id: string } & Partial<RegionFields>,
 ): Promise<void> {
-  const response = await fetch(`${API_BASE}/${encodeURIComponent(tripSlug)}/regions`, {
+  await apiFetch(`${tripPath(tripSlug)}/regions`, 'failed to update region', {
     method: 'PATCH',
-    headers: authHeaders(token),
-    body: JSON.stringify(payload),
+    token,
+    json: payload,
   })
-  if (!response.ok) await parseError(response, 'failed to update region')
 }
 
-export async function reorderRegions(
-  token: string,
-  tripSlug: string,
-  orderedIds: string[],
-): Promise<void> {
-  const response = await fetch(`${API_BASE}/${encodeURIComponent(tripSlug)}/regions`, {
+export async function reorderRegions(token: string, tripSlug: string, orderedIds: string[]): Promise<void> {
+  await apiFetch(`${tripPath(tripSlug)}/regions`, 'failed to reorder regions', {
     method: 'PATCH',
-    headers: authHeaders(token),
-    body: JSON.stringify({ orderedIds }),
+    token,
+    json: { orderedIds },
   })
-  if (!response.ok) await parseError(response, 'failed to reorder regions')
 }
 
 export async function deleteRegion(token: string, tripSlug: string, id: string): Promise<void> {
-  const response = await fetch(
-    `${API_BASE}/${encodeURIComponent(tripSlug)}/regions?id=${encodeURIComponent(id)}`,
-    {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    },
-  )
-  if (!response.ok) await parseError(response, 'failed to delete region')
+  await apiFetch(`${tripPath(tripSlug)}/regions?id=${encodeURIComponent(id)}`, 'failed to delete region', {
+    method: 'DELETE',
+    token,
+  })
 }
 
-export async function createSpot(
-  token: string,
-  tripSlug: string,
-  payload: {
-    regionId: string
-    name: string
-    bucket: SpotBucket
-    recommended?: boolean
-    category?: string
-    note?: string
-    url?: string
-    lat?: number | null
-    lng?: number | null
-  },
-): Promise<TripSpot> {
-  const response = await fetch(`${API_BASE}/${encodeURIComponent(tripSlug)}/spots`, {
+export function createSpot(token: string, tripSlug: string, payload: SpotFields): Promise<TripSpot> {
+  return apiJson(`${tripPath(tripSlug)}/spots`, 'failed to create spot', {
     method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify(payload),
+    token,
+    json: payload,
   })
-  if (!response.ok) await parseError(response, 'failed to create spot')
-  return response.json()
 }
 
 export async function updateSpot(
   token: string,
   tripSlug: string,
-  payload: {
-    id: string
-    name?: string
-    bucket?: SpotBucket
-    recommended?: boolean
-    category?: string | null
-    note?: string | null
-    url?: string | null
-    lat?: number | null
-    lng?: number | null
-  },
+  payload: { id: string } & Partial<SpotFields>,
 ): Promise<void> {
-  const response = await fetch(`${API_BASE}/${encodeURIComponent(tripSlug)}/spots`, {
+  await apiFetch(`${tripPath(tripSlug)}/spots`, 'failed to update spot', {
     method: 'PATCH',
-    headers: authHeaders(token),
-    body: JSON.stringify(payload),
+    token,
+    json: payload,
   })
-  if (!response.ok) await parseError(response, 'failed to update spot')
 }
 
 export async function reorderSpots(
@@ -172,23 +107,18 @@ export async function reorderSpots(
   tripSlug: string,
   reorder: Array<{ id: string; bucket: SpotBucket; sortOrder: number }>,
 ): Promise<void> {
-  const response = await fetch(`${API_BASE}/${encodeURIComponent(tripSlug)}/spots`, {
+  await apiFetch(`${tripPath(tripSlug)}/spots`, 'failed to reorder spots', {
     method: 'PATCH',
-    headers: authHeaders(token),
-    body: JSON.stringify({ reorder }),
+    token,
+    json: { reorder },
   })
-  if (!response.ok) await parseError(response, 'failed to reorder spots')
 }
 
 export async function deleteSpot(token: string, tripSlug: string, id: string): Promise<void> {
-  const response = await fetch(
-    `${API_BASE}/${encodeURIComponent(tripSlug)}/spots?id=${encodeURIComponent(id)}`,
-    {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    },
-  )
-  if (!response.ok) await parseError(response, 'failed to delete spot')
+  await apiFetch(`${tripPath(tripSlug)}/spots?id=${encodeURIComponent(id)}`, 'failed to delete spot', {
+    method: 'DELETE',
+    token,
+  })
 }
 
 export interface ImportedMapsSpot {
@@ -206,43 +136,25 @@ export interface MapsImportResult {
   spots: ImportedMapsSpot[]
 }
 
-export async function importGoogleMapsUrl(
-  token: string,
-  url: string,
-): Promise<MapsImportResult> {
-  const response = await fetch(`${API_BASE}/maps-import`, {
+export function importGoogleMapsUrl(token: string, url: string): Promise<MapsImportResult> {
+  return apiJson('/trips/maps-import', 'failed to import google maps link', {
     method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify({ url }),
+    token,
+    json: { url },
   })
-  if (!response.ok) await parseError(response, 'failed to import google maps link')
-  return response.json()
 }
 
-export async function uploadSpotImage(
-  token: string,
-  spotId: string,
-  file: File,
-  caption?: string,
-): Promise<SpotImage> {
+export function uploadSpotImage(token: string, spotId: string, file: File, caption?: string): Promise<SpotImage> {
   const form = new FormData()
   form.append('spotId', spotId)
   form.append('file', file)
   if (caption?.trim()) form.append('caption', caption.trim())
-
-  const response = await fetch(`${API_BASE}/images`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  })
-  if (!response.ok) await parseError(response, 'failed to upload image')
-  return response.json()
+  return apiJson('/trips/images', 'failed to upload image', { method: 'POST', token, form })
 }
 
 export async function deleteSpotImage(token: string, imageId: string): Promise<void> {
-  const response = await fetch(`${API_BASE}/images?id=${encodeURIComponent(imageId)}`, {
+  await apiFetch(`/trips/images?id=${encodeURIComponent(imageId)}`, 'failed to delete image', {
     method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
+    token,
   })
-  if (!response.ok) await parseError(response, 'failed to delete image')
 }
