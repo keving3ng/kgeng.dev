@@ -21,20 +21,6 @@ export function handleOptions(request: Request): Response {
   })
 }
 
-export function jsonResponse(
-  data: unknown,
-  status: number,
-  corsHeaders: Record<string, string>,
-): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json',
-      ...corsHeaders,
-    },
-  })
-}
-
 export function timingSafeEqual(a: string, b: string): boolean {
   const maxLen = Math.max(a.length, b.length)
   let diff = a.length ^ b.length

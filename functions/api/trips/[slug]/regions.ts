@@ -1,9 +1,8 @@
-import { errorResponse, logger } from '../../_shared'
+import { errorResponse, jsonResponse, logger } from '../../_shared'
 import {
   TripsEnv,
   guardRequest,
   handleOptions,
-  jsonResponse,
   slugify,
 } from '../_helpers'
 

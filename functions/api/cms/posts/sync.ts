@@ -1,4 +1,4 @@
-import { errorResponse, logger } from '../../_shared'
+import { errorResponse, jsonResponse, logger } from '../../_shared'
 import {
   SyncedNotionPost,
   fetchNotionPageById,
@@ -6,12 +6,7 @@ import {
   fetchNotionPostWithBlocks,
 } from '../../posts/_notion'
 import { upsertNotionPosts } from '../../posts/_store'
-import {
-  TripsEnv,
-  guardRequest,
-  handleOptions,
-  jsonResponse,
-} from '../../trips/_helpers'
+import { TripsEnv, guardRequest, handleOptions } from '../../trips/_helpers'
 
 interface SyncEnv extends TripsEnv {
   NOTION_API_KEY?: string

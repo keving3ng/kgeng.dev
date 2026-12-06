@@ -1,4 +1,4 @@
-import { isAllowedImageUrl, checkRateLimit, logger } from '../_shared'
+import { isAllowedImageUrl, checkRateLimit, isLocalDevelopment, logger, notionFetch } from '../_shared'
 
 interface Env {
   NOTION_API_KEY: string
@@ -8,8 +8,7 @@ interface Env {
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const blockId = context.params.blockId as string
   const { NOTION_API_KEY, IMAGES } = context.env
-  const url = new URL(context.request.url)
-  const isLocalDev = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
+  const isLocalDev = isLocalDevelopment(new URL(context.request.url))
 
   if (!NOTION_API_KEY) {
     return new Response('Server configuration error', { status: 500 })
@@ -40,15 +39,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }
 
   // 2. Fetch block from Notion to get fresh image URL
-  const blockResponse = await fetch(
-    `https://api.notion.com/v1/blocks/${blockId}`,
-    {
-      headers: {
-        Authorization: `Bearer ${NOTION_API_KEY}`,
-        'Notion-Version': '2022-06-28',
-      },
-    }
-  )
+  const blockResponse = await notionFetch(NOTION_API_KEY, `blocks/${blockId}`)
 
   if (!blockResponse.ok) {
     const errorText = await blockResponse.text()

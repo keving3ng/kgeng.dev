@@ -1,10 +1,5 @@
-import { errorResponse, logger } from '../_shared'
-import {
-  TripsEnv,
-  guardRequest,
-  handleOptions,
-  jsonResponse,
-} from './_helpers'
+import { errorResponse, jsonResponse, logger, parseStringArray } from '../_shared'
+import { TripsEnv, guardRequest, handleOptions } from './_helpers'
 
 interface TripRow {
   id: string
@@ -51,15 +46,6 @@ interface SpotImageRow {
   caption: string | null
   sort_order: number
   created_at: string
-}
-
-function parseKeys(raw: string): string[] {
-  try {
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
-  } catch {
-    return []
-  }
 }
 
 export const onRequestOptions: PagesFunction<TripsEnv> = async ({ request }) => {
@@ -178,7 +164,7 @@ export const onRequestGet: PagesFunction<TripsEnv> = async ({ request, env, para
       name: r.name,
       summary: r.summary,
       color: r.color,
-      mapRegionKeys: parseKeys(r.map_region_keys),
+      mapRegionKeys: parseStringArray(r.map_region_keys),
       centerLat: r.center_lat,
       centerLng: r.center_lng,
       sortOrder: r.sort_order,

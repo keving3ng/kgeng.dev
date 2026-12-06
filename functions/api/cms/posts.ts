@@ -1,10 +1,5 @@
-import { errorResponse, logger } from '../_shared'
-import {
-  TripsEnv,
-  guardRequest,
-  handleOptions,
-  jsonResponse,
-} from '../trips/_helpers'
+import { errorResponse, jsonResponse, logger, parseStringArray } from '../_shared'
+import { TripsEnv, guardRequest, handleOptions } from '../trips/_helpers'
 
 interface CmsPostRow {
   id: string
@@ -19,15 +14,6 @@ interface CmsPostRow {
   synced_at: string
   created_at: string
   updated_at: string
-}
-
-function parseTags(raw: string): string[] {
-  try {
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
-  } catch {
-    return []
-  }
 }
 
 export const onRequestOptions: PagesFunction<TripsEnv> = async ({ request }) => {
@@ -52,7 +38,7 @@ export const onRequestGet: PagesFunction<TripsEnv> = async ({ request, env }) =>
       notionPageId: row.notion_page_id,
       title: row.title,
       slug: row.slug,
-      tags: parseTags(row.tags),
+      tags: parseStringArray(row.tags),
       date: row.date,
       published: Boolean(row.published),
       source: row.source,

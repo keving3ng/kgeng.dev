@@ -89,6 +89,23 @@ export function isAllowedImageUrl(imageUrl: string): boolean {
 }
 
 /**
+ * JSON response with the given status and headers (CORS, Cache-Control, ...).
+ */
+export function jsonResponse(
+  data: unknown,
+  status: number,
+  headers: Record<string, string> = {}
+): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      ...headers,
+    },
+  })
+}
+
+/**
  * Create a JSON error response with sanitized message
  */
 export function errorResponse(
@@ -96,24 +113,19 @@ export function errorResponse(
   publicMessage: string,
   headers: Record<string, string> = {}
 ): Response {
-  return new Response(
-    JSON.stringify({ error: publicMessage }),
-    {
-      status,
-      headers: {
-        'Content-Type': 'application/json',
-        ...headers,
-      },
-    }
-  )
+  return jsonResponse({ error: publicMessage }, status, headers)
 }
 
 /**
- * Rate limiting configuration (from centralized config)
+ * Parse a JSON-encoded string array column (tags, map keys); anything else becomes [].
  */
-const RATE_LIMIT = {
-  maxRequests: API_CONFIG.RATE_LIMIT.MAX_REQUESTS,
-  windowSeconds: API_CONFIG.RATE_LIMIT.WINDOW_SECONDS,
+export function parseStringArray(raw: string): string[] {
+  try {
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
 }
 
 /**
@@ -124,6 +136,7 @@ export async function checkRateLimit(
   request: Request,
   endpoint: string
 ): Promise<{ allowed: boolean; remaining: number }> {
+  const { MAX_REQUESTS, WINDOW_SECONDS } = API_CONFIG.RATE_LIMIT
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown'
   const cacheKey = `https://rate-limit.internal/${endpoint}/${ip}`
   const cache = caches.default
@@ -137,22 +150,19 @@ export async function checkRateLimit(
       count = data.count + 1
     }
 
-    const remaining = Math.max(0, RATE_LIMIT.maxRequests - count)
-    const allowed = count <= RATE_LIMIT.maxRequests
-
     // Update the cache with new count
     const response = new Response(JSON.stringify({ count }), {
       headers: {
-        'Cache-Control': `max-age=${RATE_LIMIT.windowSeconds}`,
+        'Cache-Control': `max-age=${WINDOW_SECONDS}`,
         'Content-Type': 'application/json',
       },
     })
     await cache.put(cacheKey, response)
 
-    return { allowed, remaining }
+    return { allowed: count <= MAX_REQUESTS, remaining: Math.max(0, MAX_REQUESTS - count) }
   } catch {
     // On cache error, allow the request
-    return { allowed: true, remaining: RATE_LIMIT.maxRequests }
+    return { allowed: true, remaining: MAX_REQUESTS }
   }
 }
 
@@ -160,17 +170,73 @@ export async function checkRateLimit(
  * Create a 429 rate limit response
  */
 export function rateLimitResponse(headers: Record<string, string> = {}): Response {
-  return new Response(
-    JSON.stringify({ error: 'Too many requests. Please try again later.' }),
-    {
-      status: 429,
-      headers: {
-        'Content-Type': 'application/json',
-        'Retry-After': String(RATE_LIMIT.windowSeconds),
-        ...headers,
-      },
-    }
-  )
+  return errorResponse(429, 'Too many requests. Please try again later.', {
+    'Retry-After': String(API_CONFIG.RATE_LIMIT.WINDOW_SECONDS),
+    ...headers,
+  })
+}
+
+/**
+ * Common preamble for public GET endpoints: CORS headers, then the per-IP rate limit
+ * (skipped in local development). Returns `error` when the request must be refused.
+ */
+export async function guardPublicRead(
+  request: Request,
+  rateLimitBucket: string
+): Promise<{ corsHeaders: Record<string, string>; isLocalDev: boolean; error?: Response }> {
+  const corsHeaders = getCorsHeaders(request.headers.get('Origin'))
+  const isLocalDev = isLocalDevelopment(new URL(request.url))
+  if (!isLocalDev) {
+    const { allowed } = await checkRateLimit(request, rateLimitBucket)
+    if (!allowed) return { corsHeaders, isLocalDev, error: rateLimitResponse(corsHeaders) }
+  }
+  return { corsHeaders, isLocalDev }
+}
+
+/** `Cache-Control` value for a public JSON response: no caching in local development. */
+export function publicCacheControl(isLocalDev: boolean, maxAgeSeconds: number): string {
+  return isLocalDev ? 'no-store' : `public, max-age=${maxAgeSeconds}`
+}
+
+/**
+ * Serve a GET from the Workers edge cache when present; otherwise build the response and
+ * cache it (successful responses only). Bypassed entirely in local development.
+ */
+export async function withEdgeCache(
+  context: { request: Request; waitUntil(promise: Promise<unknown>): void },
+  isLocalDev: boolean,
+  build: () => Promise<Response>
+): Promise<Response> {
+  if (isLocalDev) return build()
+
+  const cacheKey = new Request(context.request.url)
+  const cached = await caches.default.match(cacheKey)
+  if (cached) return cached
+
+  const response = await build()
+  if (response.ok) context.waitUntil(caches.default.put(cacheKey, response.clone()))
+  return response
+}
+
+/**
+ * Call the Notion REST API (`path` is relative to https://api.notion.com/v1).
+ */
+export function notionFetch(
+  apiKey: string,
+  path: string,
+  init: { method?: string; body?: unknown } = {}
+): Promise<Response> {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${apiKey}`,
+    'Notion-Version': API_CONFIG.NOTION_API_VERSION,
+  }
+  if (init.body !== undefined) headers['Content-Type'] = 'application/json'
+
+  return fetch(`https://api.notion.com/v1/${path}`, {
+    method: init.method ?? 'GET',
+    headers,
+    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+  })
 }
 
 /**
@@ -203,16 +269,8 @@ export async function fetchNotionBlockChildren<T = unknown>(
   let cursor: string | undefined = undefined
 
   do {
-    const url = cursor
-      ? `https://api.notion.com/v1/blocks/${blockId}/children?page_size=${API_CONFIG.NOTION_PAGE_SIZE}&start_cursor=${cursor}`
-      : `https://api.notion.com/v1/blocks/${blockId}/children?page_size=${API_CONFIG.NOTION_PAGE_SIZE}`
-
-    const response = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Notion-Version': API_CONFIG.NOTION_API_VERSION,
-      },
-    })
+    const query = `page_size=${API_CONFIG.NOTION_PAGE_SIZE}${cursor ? `&start_cursor=${cursor}` : ''}`
+    const response = await notionFetch(apiKey, `blocks/${blockId}/children?${query}`)
 
     if (!response.ok) {
       const errorText = await response.text()
@@ -229,37 +287,51 @@ export async function fetchNotionBlockChildren<T = unknown>(
 }
 
 /**
- * Options for enriching blocks with children
+ * Recursively fetch and attach children for all blocks that have them.
  */
-interface EnrichBlocksOptions {
-  apiKey: string
-  onError?: (status: number, blockId: string, error: string) => void
+async function enrichBlocksWithChildren(
+  blocks: NotionBlock[],
+  apiKey: string,
+  onError: (status: number, blockId: string, error: string) => void
+): Promise<NotionBlock[]> {
+  return Promise.all(
+    blocks.map(async (block) => {
+      if (!block.has_children) return block
+      const children = await fetchNotionBlockChildren<NotionBlock>({
+        blockId: block.id,
+        apiKey,
+        onError: (status, detail) => onError(status, block.id, detail),
+      })
+      return { ...block, children: await enrichBlocksWithChildren(children, apiKey, onError) }
+    })
+  )
 }
 
 /**
- * Recursively fetch and attach children for all blocks that have them.
- * This is used by detail endpoints (posts/[slug], recipes/[id]).
+ * Fetch a page's full block tree (all pages of top-level blocks, children nested recursively).
+ * Throws when the top-level fetch fails before returning any block; child fetch failures are
+ * logged and leave that block without children. `logContext` is added to every log line.
  */
-export async function enrichBlocksWithChildren(
-  blocks: NotionBlock[],
-  options: EnrichBlocksOptions
+export async function fetchNotionPageBlocks(
+  apiKey: string,
+  pageId: string,
+  logContext: LogContext
 ): Promise<NotionBlock[]> {
-  const { apiKey, onError } = options
+  let failed = false
+  const blocks = await fetchNotionBlockChildren<NotionBlock>({
+    blockId: pageId,
+    apiKey,
+    onError: (status, detail) => {
+      failed = true
+      logger.error('Failed to fetch blocks', { ...logContext, status, pageId, detail })
+    },
+  })
 
-  return Promise.all(
-    blocks.map(async (block) => {
-      if (block.has_children) {
-        const children = await fetchNotionBlockChildren<NotionBlock>({
-          blockId: block.id,
-          apiKey,
-          onError: (status, detail) => {
-            onError?.(status, block.id, detail)
-          },
-        })
-        const enrichedChildren = await enrichBlocksWithChildren(children, options)
-        return { ...block, children: enrichedChildren }
-      }
-      return block
-    })
-  )
+  if (failed && blocks.length === 0) {
+    throw new Error(`Failed to fetch blocks for page ${pageId}`)
+  }
+
+  return enrichBlocksWithChildren(blocks, apiKey, (status, blockId, detail) => {
+    logger.warn('Failed to fetch block children', { ...logContext, status, blockId, detail })
+  })
 }

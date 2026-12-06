@@ -1,5 +1,4 @@
-import { enrichBlocksWithChildren, fetchNotionBlockChildren, logger } from '../_shared'
-import { API_CONFIG } from '../config'
+import { fetchNotionPageBlocks, notionFetch } from '../_shared'
 import {
   NotionBlock,
   NotionDatabaseQueryResponse,
@@ -45,15 +44,7 @@ export async function fetchNotionPostPages(
       body.start_cursor = startCursor
     }
 
-    const response = await fetch(`https://api.notion.com/v1/databases/${databaseId}/query`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Notion-Version': API_CONFIG.NOTION_API_VERSION,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-    })
+    const response = await notionFetch(apiKey, `databases/${databaseId}/query`, { method: 'POST', body })
 
     if (!response.ok) {
       const errorText = await response.text()
@@ -69,12 +60,7 @@ export async function fetchNotionPostPages(
 }
 
 export async function fetchNotionPageById(apiKey: string, pageId: string): Promise<NotionPage> {
-  const response = await fetch(`https://api.notion.com/v1/pages/${pageId}`, {
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Notion-Version': API_CONFIG.NOTION_API_VERSION,
-    },
-  })
+  const response = await notionFetch(apiKey, `pages/${pageId}`)
 
   if (!response.ok) {
     const errorText = await response.text()
@@ -88,26 +74,7 @@ export async function fetchNotionPostWithBlocks(
   apiKey: string,
   page: NotionPage,
 ): Promise<SyncedNotionPost> {
-  let fetchError: { status: number; detail: string } | null = null
-  const allBlocks = await fetchNotionBlockChildren({
-    blockId: page.id,
-    apiKey,
-    onError: (status, detail) => {
-      fetchError = { status, detail }
-      logger.error('Failed to fetch blocks', { endpoint: 'posts/sync', status, pageId: page.id, detail })
-    },
-  })
-
-  if (fetchError && allBlocks.length === 0) {
-    throw new Error(`Failed to fetch blocks for page ${page.id}`)
-  }
-
-  const enrichedBlocks = await enrichBlocksWithChildren(allBlocks, {
-    apiKey,
-    onError: (status, blockId, detail) => {
-      logger.warn('Failed to fetch block children', { endpoint: 'posts/sync', status, blockId, detail })
-    },
-  })
+  const blocks = await fetchNotionPageBlocks(apiKey, page.id, { endpoint: 'posts/sync' })
 
   return {
     id: page.id,
@@ -117,6 +84,6 @@ export async function fetchNotionPostWithBlocks(
     tags: getTags(page),
     date: getDate(page),
     published: getPublished(page),
-    blocks: enrichedBlocks,
+    blocks,
   }
 }
