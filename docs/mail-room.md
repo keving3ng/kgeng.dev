@@ -1,7 +1,8 @@
 # Mail room — proposal (SITE-42)
 
 **Status:** approved by Kevin as proposed, with the recommended picks (2026-12-08). Build ticket 1
-(inbox API + storage) is built (SITE-47); the rest are not built yet.
+(inbox API + storage) is built (SITE-47); build ticket 2 (Bullpen mail pickup API) is built (SITE-48);
+the rest are not built yet.
 
 **Pitch:** a visitor writes a short note on the site, drops it in the mail room, and someone (Leon, the
 Bullpen agent) carries it to Kevin's desk. The `/bullpen` office map can show the trip: a little envelope

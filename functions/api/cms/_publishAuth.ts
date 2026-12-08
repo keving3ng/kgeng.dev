@@ -1,54 +1,76 @@
 /**
- * Auth for the routes Bullpen (Leon) may call: PUT /api/cms/posts/<slug> and
- * PUT /api/cms/bullpen-snapshot.
+ * Auth for the routes Bullpen (Leon) may call: PUT /api/cms/posts/<slug>,
+ * PUT /api/cms/bullpen-snapshot (both BULLPEN_PUBLISH_SECRET) and the mail pickup routes
+ * GET /api/cms/mail, POST /api/cms/mail/<id>/ack (BULLPEN_MAIL_SECRET).
  *
- * Bullpen holds BULLPEN_PUBLISH_SECRET, not Kevin's ADMIN_SECRET. The two are deliberately
- * separate: the publish secret is accepted nowhere else (no admin UI login), Kevin's admin
- * secret is not accepted here, and this route has its own rate-limit bucket so Bullpen traffic
- * and Kevin's login attempts never throttle each other.
+ * Bullpen holds these secrets, not Kevin's ADMIN_SECRET. They are deliberately separate:
+ * each Bullpen secret is accepted only on its own routes (no admin UI login), Kevin's admin
+ * secret is not accepted here, publishing and reading private mail are separate permissions,
+ * and each route has its own rate-limit bucket so Bullpen traffic and Kevin's login attempts
+ * never throttle each other.
  */
 import { checkRateLimit, errorResponse, logger } from '../_shared'
 import { TripsEnv, getTripCorsHeaders, timingSafeEqual } from '../trips/_helpers'
 
 export interface CmsPublishEnv extends TripsEnv {
   BULLPEN_PUBLISH_SECRET?: string
+  BULLPEN_MAIL_SECRET?: string
 }
 
-/**
- * Rate-limit bucket names for the Bullpen routes; distinct from the per-URL buckets the admin
- * routes use, so Bullpen traffic never throttles Kevin's login (or the other way round).
- */
-export const PUBLISH_RATE_LIMIT_BUCKETS = {
-  posts: 'cms-bullpen-publish',
-  snapshot: 'cms-bullpen-snapshot',
-} as const
+type BullpenSecretName = 'BULLPEN_PUBLISH_SECRET' | 'BULLPEN_MAIL_SECRET'
 
-export type PublishRoute = keyof typeof PUBLISH_RATE_LIMIT_BUCKETS
+interface BullpenRouteConfig {
+  /** Rate-limit bucket, distinct from the per-URL buckets the admin routes use. */
+  bucket: string
+  /** The one secret this route accepts. */
+  secret: BullpenSecretName
+  /** Secrets that must differ from it; if equal, the route refuses to run (503). */
+  mustDiffer: readonly (keyof CmsPublishEnv)[]
+  /** Feature name used in 503 messages. */
+  feature: string
+}
+
+export const BULLPEN_ROUTES = {
+  posts: { bucket: 'cms-bullpen-publish', secret: 'BULLPEN_PUBLISH_SECRET', mustDiffer: ['ADMIN_SECRET'], feature: 'publishing' },
+  snapshot: { bucket: 'cms-bullpen-snapshot', secret: 'BULLPEN_PUBLISH_SECRET', mustDiffer: ['ADMIN_SECRET'], feature: 'publishing' },
+  mail: {
+    bucket: 'cms-bullpen-mail',
+    secret: 'BULLPEN_MAIL_SECRET',
+    mustDiffer: ['ADMIN_SECRET', 'BULLPEN_PUBLISH_SECRET'],
+    feature: 'mail pickup',
+  },
+} as const satisfies Record<string, BullpenRouteConfig>
+
+export type PublishRoute = keyof typeof BULLPEN_ROUTES
 
 function readBearerToken(request: Request): string {
   const authHeader = request.headers.get('Authorization') ?? ''
   return authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
 }
 
-function verifyPublishSecret(
+function verifyBullpenSecret(
   request: Request,
   env: CmsPublishEnv,
+  route: BullpenRouteConfig,
   corsHeaders: Record<string, string>,
   endpoint: string,
 ): Response | null {
-  const secret = env.BULLPEN_PUBLISH_SECRET
+  const secret = env[route.secret]
   if (!secret) {
-    logger.warn('BULLPEN_PUBLISH_SECRET not configured', { endpoint })
-    return errorResponse(503, 'publishing is not configured', corsHeaders)
+    logger.warn(`${route.secret} not configured`, { endpoint })
+    return errorResponse(503, `${route.feature} is not configured`, corsHeaders)
   }
-  if (env.ADMIN_SECRET && timingSafeEqual(secret, env.ADMIN_SECRET)) {
-    logger.error('BULLPEN_PUBLISH_SECRET equals ADMIN_SECRET; refusing to publish', { endpoint })
-    return errorResponse(503, 'publishing is misconfigured', corsHeaders)
+  for (const other of route.mustDiffer) {
+    const otherValue = env[other]
+    if (typeof otherValue === 'string' && otherValue && timingSafeEqual(secret, otherValue)) {
+      logger.error(`${route.secret} equals ${other}; refusing`, { endpoint })
+      return errorResponse(503, `${route.feature} is misconfigured`, corsHeaders)
+    }
   }
 
   const token = readBearerToken(request)
   if (!token || !timingSafeEqual(token, secret)) {
-    return errorResponse(401, 'invalid publish secret', corsHeaders)
+    return errorResponse(401, route.secret === 'BULLPEN_MAIL_SECRET' ? 'invalid mail secret' : 'invalid publish secret', corsHeaders)
   }
   return null
 }
@@ -57,21 +79,22 @@ type PublishGuardResult =
   | { corsHeaders: Record<string, string>; error: Response }
   | { corsHeaders: Record<string, string>; error?: undefined; db: D1Database }
 
-/** Rate limit, publish-secret auth and DB check for a Bullpen route. */
+/** Rate limit, Bullpen-secret auth and DB check for a Bullpen route. */
 export async function guardPublishRequest(
   request: Request,
   env: CmsPublishEnv,
-  route: PublishRoute,
+  routeName: PublishRoute,
 ): Promise<PublishGuardResult> {
+  const route: BullpenRouteConfig = BULLPEN_ROUTES[routeName]
   const corsHeaders = getTripCorsHeaders(request)
   const endpoint = new URL(request.url).pathname
 
-  const rateLimit = await checkRateLimit(request, PUBLISH_RATE_LIMIT_BUCKETS[route])
+  const rateLimit = await checkRateLimit(request, route.bucket)
   if (!rateLimit.allowed) {
     return { corsHeaders, error: errorResponse(429, 'rate limit exceeded', corsHeaders) }
   }
 
-  const authError = verifyPublishSecret(request, env, corsHeaders, endpoint)
+  const authError = verifyBullpenSecret(request, env, route, corsHeaders, endpoint)
   if (authError) return { corsHeaders, error: authError }
 
   const db = env.DB
