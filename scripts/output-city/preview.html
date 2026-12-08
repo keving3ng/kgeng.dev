@@ -268,7 +268,7 @@ function renderSide(today) {
   } else {
     html += `<h2>click a building</h2><p class="note">${state.mode === 'private' ? 'private view: what shipped, why, who built it.' : 'public view: counts only, no ticket text.'}</p>`;
   }
-  html += `<h2>public project names (proposed)</h2><div class="names">` +
+  html += `<h2>public project names (approved 2026-12-08)</h2><div class="names">` +
     CITY.projects.map((p) => `<label><input type="checkbox" data-key="${esc(p.key)}" ${state.allow.has(p.key) ? 'checked' : ''}> ${esc(p.label)}</label>`).join('') +
     `</div><p><button id="copyAllow">copy approved list</button></p>` +
     `<p class="note">unticked projects show as “unnamed project” in the public city.</p>`;

@@ -24,6 +24,7 @@ import {
   type GitCommit,
   type ProjectHistory,
 } from '../../src/lib/outputCity/history.ts'
+import { PUBLIC_PROJECT_NAMES } from '../../src/lib/outputCity/publicNames.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..', '..')
@@ -90,12 +91,14 @@ const projects: ProjectHistory[] = [
     })),
 ]
 
-// Proposed public names: projects Bullpen already shows publicly on /bullpen. Kevin approves.
-const proposedAllowlist = [THIS_PROJECT, ...feed.map((p) => p.key)]
+// Public names Kevin approved (2026-12-08). Projects added to Bullpen since stay unnamed until listed.
+const proposedAllowlist = [...PUBLIC_PROJECT_NAMES]
+const unapproved = projects.map((p) => p.key).filter((key) => !PUBLIC_PROJECT_NAMES.has(key))
+if (unapproved.length) console.warn(`not on the approved public-name list (shown unnamed): ${unapproved.join(', ')}`)
 
 const privateCity = {
   generatedAt: new Date().toISOString(),
-  proposedAllowlist: [...new Set(proposedAllowlist)],
+  proposedAllowlist,
   projects: projects.map((p) => ({ key: p.key, label: p.label, complete: p.complete, buildings: buildingsFor(p.changes) })),
 }
 
