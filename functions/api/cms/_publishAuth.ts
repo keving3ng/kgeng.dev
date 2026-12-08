@@ -21,6 +21,7 @@ export interface CmsPublishEnv extends TripsEnv {
 export const PUBLISH_RATE_LIMIT_BUCKETS = {
   posts: 'cms-bullpen-publish',
   snapshot: 'cms-bullpen-snapshot',
+  world: 'cms-output-world',
 } as const
 
 export type PublishRoute = keyof typeof PUBLISH_RATE_LIMIT_BUCKETS

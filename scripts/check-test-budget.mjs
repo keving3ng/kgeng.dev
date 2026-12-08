@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const MAX_TEST_LINES = 1150 // non-blank lines across all *.test.ts(x); 946 after the SITE-35 audit, raised for the mail room API tests (SITE-47)
+const MAX_TEST_LINES = 1400 // non-blank lines across all *.test.ts(x); raised from 1150 for the output world (feed schema, saved-map layout, API routes) while the old city preview tests are deleted
 const ROOTS = ['src', 'functions']
 const TEST_FILE = /\.test\.tsx?$/
 const BANNED = [
