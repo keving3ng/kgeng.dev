@@ -14,6 +14,7 @@ export const paths = {
   recipes: '/picks/recipes',
   trips: '/trips',
   bullpen: '/bullpen',
+  mail: '/mail',
   cms: '/cms',
   cmsPosts: '/cms/posts',
 } as const

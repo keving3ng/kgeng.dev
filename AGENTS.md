@@ -44,7 +44,7 @@ npm run check
 | `npm run preview` | Preview production `dist` with Wrangler Pages. |
 | `node scripts/output-city/build-preview.ts` | Output city local preview (SITE-36) from real history: writes gitignored `output-city-preview.html` (private detail, keep local) and `output-city-public.json`. Not deployed; logic in `src/lib/outputCity/`, approved public names in `publicNames.ts`, design and build plan in `docs/output-city.md`. |
 
-**Local secrets:** add a root **`.dev.vars`** (gitignored) with `NOTION_API_KEY`, `NOTION_DATABASE_ID`, and `NOTION_RECIPES_DATABASE_ID` from your Notion integration, plus `ADMIN_SECRET` (Kevin's CMS passcode), `BULLPEN_PUBLISH_SECRET` (Bullpen-only publish secret; must differ from `ADMIN_SECRET`) and, for the mail room, `BULLPEN_MAIL_SECRET` (Bullpen-only mail pickup secret; must differ from both), `TURNSTILE_SECRET_KEY` and `MAIL_IP_SALT` — no committed template file. In production these are Pages secrets.
+**Local secrets:** add a root **`.dev.vars`** (gitignored) with `NOTION_API_KEY`, `NOTION_DATABASE_ID`, and `NOTION_RECIPES_DATABASE_ID` from your Notion integration, plus `ADMIN_SECRET` (Kevin's CMS passcode), `BULLPEN_PUBLISH_SECRET` (Bullpen-only publish secret; must differ from `ADMIN_SECRET`) and, for the mail room, `BULLPEN_MAIL_SECRET` (Bullpen-only mail pickup secret; must differ from both), `TURNSTILE_SECRET_KEY` and `MAIL_IP_SALT` — no committed template file. The mail room page also needs the public Turnstile site key at build time as `VITE_TURNSTILE_SITE_KEY` (a Pages build environment variable, not a secret; `.env.local` locally). In production these are Pages secrets.
 
 **CI:** `.github/workflows/ci.yml` runs **`npm run check`** on pushes to **`main`**, on pull requests, and via **workflow dispatch** (manual). Concurrency cancels superseded runs on the same PR/branch; the job uses a **15m** timeout and **`contents: read`** permission only.
 
@@ -86,7 +86,8 @@ npm run check
 | `/writing`, `/cv` | `Home` (newsfeed / cv variants) |
 | `/post/:slug` | `PostDetail` (terminal post page) |
 | `/about` | `About` |
-| `/bullpen` | `Bullpen` (Bullpen office map from the public snapshot + Leon's posts) |
+| `/bullpen` | `Bullpen` (Bullpen office map from the public snapshot + Leon's posts; mail slot links to `/mail`) |
+| `/mail` | `Mail` (mail room: visitors leave Kevin a private note via `POST /api/mail`; receipt only, no note text is ever shown. Needs the build env var `VITE_TURNSTILE_SITE_KEY`, else shows "not open yet") |
 | `/tools/splits`, `/tools/recipeer` | Tool pages |
 | `/picks`, `/picks/recipes`, `/picks/recipes/:id` | `Picks`, `Recipes`, `RecipeDetail` |
 

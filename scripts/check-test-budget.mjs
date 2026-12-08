@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const MAX_TEST_LINES = 1225 // non-blank lines across all *.test.ts(x); 946 after the SITE-35 audit, raised for the mail room API tests (SITE-47), and for the Bullpen mail pickup API auth and ack tests (SITE-48)
+const MAX_TEST_LINES = 1275 // non-blank lines across all *.test.ts(x); 946 after the SITE-35 audit, raised for the mail room API tests (SITE-47), for the Bullpen mail pickup API auth and ack tests (SITE-48), and for the mail room page send/error/closed tests (SITE-49)
 const ROOTS = ['src', 'functions']
 const TEST_FILE = /\.test\.tsx?$/
 const BANNED = [

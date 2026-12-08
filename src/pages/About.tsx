@@ -33,6 +33,11 @@ function About() {
               cv →
             </Link>
           </p>
+          <p>
+            <Link to={paths.mail} className="text-content hover:text-content-secondary transition-colors">
+              write to kevin →
+            </Link>
+          </p>
         </div>
 
         <div className="shrink-0 mt-4 border-t border-border pt-3 space-y-2">
