@@ -42,6 +42,7 @@ npm run check
 | `npm run test` | Test budget guard, then Vitest single run (CI-style). |
 | `npm run test:watch` | Vitest watch mode. |
 | `npm run preview` | Preview production `dist` with Wrangler Pages. |
+| `node scripts/output-city/build-preview.ts` | Output city local preview (SITE-36) from real history: writes gitignored `output-city-preview.html` (private detail, keep local) and `output-city-public.json`. Not deployed; logic in `src/lib/outputCity/`. |
 
 **Local secrets:** add a root **`.dev.vars`** (gitignored) with `NOTION_API_KEY`, `NOTION_DATABASE_ID`, and `NOTION_RECIPES_DATABASE_ID` from your Notion integration, plus `ADMIN_SECRET` (Kevin's CMS passcode) and `BULLPEN_PUBLISH_SECRET` (Bullpen-only publish secret; must differ from `ADMIN_SECRET`) — no committed template file. In production both are Pages secrets.
 

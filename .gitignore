@@ -31,3 +31,7 @@ dist-ssr
 *.sw?
 
 
+
+# Output city local preview (SITE-36): holds private commit detail, keep local
+output-city-preview.html
+output-city-public.json
