@@ -5,6 +5,9 @@
  * The snapshot is public, so every level rejects unknown keys instead of dropping them: a
  * Bullpen bug that adds ticket text, prompts, hostnames or error text fails loudly (400) rather
  * than leaking. There are no free-text fields: only enums, ids, short labels and counts.
+ *
+ * `mail` (mail room build ticket 5, docs/mail-room.md) is optional so snapshots from a Bullpen that
+ * does not send it yet stay valid. It is a single count: no note text, names or receipt codes.
  */
 
 export const SNAPSHOT_VERSION = 1
@@ -38,12 +41,18 @@ export interface BullpenTotals {
   triaged_24h: number
 }
 
+export interface BullpenMail {
+  /** Mail room notes Leon delivered to Kevin today (count only). */
+  delivered_today: number
+}
+
 export interface BullpenSnapshot {
   version: typeof SNAPSHOT_VERSION
   generated_at: string
   agents: BullpenAgent[]
   projects: BullpenProject[]
   totals: BullpenTotals
+  mail?: BullpenMail
 }
 
 export type SnapshotParseResult = { ok: true; snapshot: BullpenSnapshot } | { ok: false; message: string }
@@ -60,7 +69,10 @@ const LABEL_PATTERN = /^[\p{L}\p{N} .-]+$/u
 /** ISO 8601 UTC ending in Z, with optional milliseconds. */
 const ISO_UTC_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/
 
+const MAX_MAIL_TODAY = 999
 const SNAPSHOT_KEYS = ['version', 'generated_at', 'agents', 'projects', 'totals']
+const OPTIONAL_SNAPSHOT_KEYS = ['mail']
+const MAIL_KEYS = ['delivered_today']
 const AGENT_KEYS = ['id', 'role', 'state', 'project', 'since']
 const PROJECT_KEYS = ['key', 'label', 'ready', 'running', 'last_shipped_at']
 const TOTALS_KEYS = ['shipped_24h', 'runs_24h', 'triaged_24h']
@@ -71,10 +83,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-/** Requires an object with exactly `keys` (every key present, no others). */
-function requireExactRecord(value: unknown, label: string, keys: string[]): Record<string, unknown> {
+/** Requires an object with every key in `keys`, optionally some of `optionalKeys`, and no others. */
+function requireExactRecord(value: unknown, label: string, keys: string[], optionalKeys: string[] = []): Record<string, unknown> {
   if (!isRecord(value)) throw new SnapshotError(`${label} must be an object`)
-  const unknownKey = Object.keys(value).find((key) => !keys.includes(key))
+  const unknownKey = Object.keys(value).find((key) => !keys.includes(key) && !optionalKeys.includes(key))
   if (unknownKey !== undefined) throw new SnapshotError(`${label} has unknown field '${unknownKey}'`)
   const missingKey = keys.find((key) => !(key in value))
   if (missingKey !== undefined) throw new SnapshotError(`${label} is missing '${missingKey}'`)
@@ -158,8 +170,13 @@ function parseTotals(raw: unknown): BullpenTotals {
   }
 }
 
+function parseMail(raw: unknown): BullpenMail {
+  const record = requireExactRecord(raw, 'mail', MAIL_KEYS)
+  return { delivered_today: requireInteger(record.delivered_today, 'mail.delivered_today', MAX_MAIL_TODAY) }
+}
+
 function parseSnapshot(raw: unknown): BullpenSnapshot {
-  const record = requireExactRecord(raw, 'snapshot', SNAPSHOT_KEYS)
+  const record = requireExactRecord(raw, 'snapshot', SNAPSHOT_KEYS, OPTIONAL_SNAPSHOT_KEYS)
   if (record.version !== SNAPSHOT_VERSION) throw new SnapshotError(`version must be ${SNAPSHOT_VERSION}`)
 
   const projects = requireArray(record.projects, 'projects', MAX_PROJECTS).map(parseProject)
@@ -175,6 +192,7 @@ function parseSnapshot(raw: unknown): BullpenSnapshot {
     agents,
     projects,
     totals: parseTotals(record.totals),
+    ...(record.mail === undefined ? {} : { mail: parseMail(record.mail) }),
   }
 }
 
