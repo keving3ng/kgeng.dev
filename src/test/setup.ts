@@ -7,7 +7,7 @@ if (typeof window !== 'undefined') {
   const { cleanup } = await import('@testing-library/react')
   afterEach(() => cleanup())
 
-  // jsdom has no matchMedia; ThemeContext and MobileSiteNav need one.
+  // jsdom has no matchMedia; ThemeContext and useStill need one.
   window.matchMedia = (query: string) => ({
     matches: false,
     media: query,

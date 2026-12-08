@@ -26,3 +26,10 @@ describe('old links', () => {
     expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
   })
 })
+
+it('holds still when the visitor asks for reduced motion', async () => {
+  const { matchMedia } = window
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ ...matchMedia(query), matches: query.includes('reduced-motion') }))
+  render(<App />)
+  expect(await screen.findByRole('button', { name: 'move again' })).toBeInTheDocument()
+})

@@ -24,6 +24,8 @@
     --color-accent: #6b2b57;
     --color-on-accent: #ffffff;
     --color-hill: #6a1d3f;
+    --color-eye: #ffffff;
+    --color-pupil: #2a1636;
     --color-on-hill: #ffffff;
   }
 
@@ -88,7 +90,8 @@
   }
   .page-panel {
     @apply absolute inset-x-2 bottom-0 overflow-y-auto overflow-x-hidden rounded-t-3xl bg-surface outline-none;
-    top: max(0.5rem, env(safe-area-inset-top));
+    /* Room for the head that pokes up on narrow screens. */
+    top: calc(2.75rem + env(safe-area-inset-top));
     overscroll-behavior: contain;
     transition: background-color 0.5s;
   }
@@ -97,9 +100,43 @@
       --panel-width: min(100vw - 44px, 1080px);
     }
     .page-panel {
-      inset: 22px max(22px, calc(50% - 540px));
+      inset: 46px 22px 22px;
       border-radius: 38px;
     }
+  }
+  /* Keep in step with CORNER_EYES_WIDTH in src/lib/living/livingPage.ts. */
+  @media (min-width: 1040px) {
+    .page-panel {
+      inset: 22px max(22px, calc(50% - 540px));
+    }
+  }
+  /* The living skin replaces the panel's own background once it is drawn. */
+  .living-skin {
+    @apply pointer-events-none invisible absolute inset-0 h-full w-full;
+  }
+  .wall[data-alive] .living-skin {
+    @apply visible;
+  }
+  .wall[data-alive] .page-panel {
+    background-color: transparent;
+    transition: none;
+  }
+  .flesh {
+    fill: var(--color-surface);
+    transition: fill 0.5s;
+  }
+  .rim {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 44px;
+  }
+  .wall[data-alive='moving'] .rim {
+    pointer-events: stroke;
+    cursor: grab;
+    touch-action: none;
+  }
+  .wall[data-alive='moving'] .rim:active {
+    cursor: grabbing;
   }
   .page-content {
     @apply mx-auto w-full max-w-4xl px-5 pt-5 md:px-14 md:pt-9;
@@ -124,6 +161,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .wall,
+    .flesh,
     .page-panel {
       transition: none;
     }

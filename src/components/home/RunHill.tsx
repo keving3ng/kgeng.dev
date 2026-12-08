@@ -1,14 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { contactLinks } from '../../config/navigation'
 import { runs } from '../../config/runs'
+import { usePage } from '../../contexts/PageContext'
+import { createHill, HILL_HEIGHT, hillPath, type Hill } from '../../lib/living/hill'
 
-const HILL_HEIGHT = 100
-
-/** Svg path of a filled hill, one unit wide per sample. */
-function hillPath(shape: number[]): string {
-  const ridge = shape.map((height, x) => `L${x} ${((1 - height) * HILL_HEIGHT).toFixed(1)}`).join('')
-  return `M0 ${HILL_HEIGHT}${ridge}L${shape.length - 1} ${HILL_HEIGHT}Z`
-}
+const FIRST_SHAPE = runs[0]?.shape ?? []
+const FIRST_PATH = hillPath(FIRST_SHAPE)
 
 interface StepButtonProps {
   label: string
@@ -31,16 +28,45 @@ function StepButton({ label, symbol, disabled, onClick }: StepButtonProps) {
   )
 }
 
+/** Draws the hill into `pathRef`: melting from run to run, or switching at once when the page holds still. */
+function useHill(shape: number[], still: boolean) {
+  const pathRef = useRef<SVGPathElement>(null)
+  const hillRef = useRef<Hill | null>(null)
+
+  useEffect(() => {
+    if (!pathRef.current || still) return
+    const hill = createHill(pathRef.current, FIRST_SHAPE)
+    hillRef.current = hill
+    return () => {
+      hill.stop()
+      hillRef.current = null
+    }
+  }, [still])
+
+  useEffect(() => {
+    if (hillRef.current) hillRef.current.morphTo(shape)
+    else pathRef.current?.setAttribute('d', hillPath(shape))
+  }, [shape, still])
+
+  const dent = (event: MouseEvent<SVGSVGElement>): void => {
+    const box = event.currentTarget.getBoundingClientRect()
+    hillRef.current?.dent((event.clientX - box.left) / box.width)
+  }
+  return { pathRef, dent }
+}
+
 /** The bottom of the homepage: a hill made from a real run, with the contact links dug into it. */
 export default function RunHill() {
   const [index, setIndex] = useState(0)
   const run = runs[index]
+  const { still } = usePage()
+  const { pathRef, dent } = useHill(run?.shape ?? FIRST_SHAPE, still)
   if (!run) return null
 
   return (
     <div className="run-hill">
-      <svg aria-hidden="true" viewBox={`0 0 ${run.shape.length - 1} ${HILL_HEIGHT}`} preserveAspectRatio="none" className="-mb-px block h-28 w-full fill-hill">
-        <path d={hillPath(run.shape)} />
+      <svg aria-hidden="true" onClick={dent} viewBox={`0 0 ${run.shape.length - 1} ${HILL_HEIGHT}`} preserveAspectRatio="none" className="-mb-px block h-28 w-full cursor-pointer fill-hill touch-manipulation">
+        <path ref={pathRef} d={FIRST_PATH} />
       </svg>
       <div className="run-hill-ground space-y-5 bg-hill pt-6 text-on-hill">
         <div className="flex max-w-md items-center gap-3">

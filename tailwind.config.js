@@ -28,6 +28,8 @@ export default {
         heading: 'var(--color-heading)',
         accent: 'var(--color-accent)',
         'on-accent': 'var(--color-on-accent)',
+        eye: 'var(--color-eye)',
+        pupil: 'var(--color-pupil)',
         hill: 'var(--color-hill)',
         'on-hill': 'var(--color-on-hill)',
       },

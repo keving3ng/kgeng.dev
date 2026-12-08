@@ -127,7 +127,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'keg-tool',
-    name: 'keg tool/jonas-config workflow',
+    name: 'keg tool',
     description: 'puts new versions of my apps on my server.',
     note: 'a command line tool that deploys containers to unraid and takes a backup first.',
     why: 'i wanted every app to deploy the same way. clear, boring tools also work far better when ai agents are the ones deploying.',
@@ -142,7 +142,7 @@ export const projects: Project[] = [
   },
   {
     slug: 'keglab',
-    name: 'jonas/keglab setup',
+    name: 'jonas',
     description: 'the server in my home.',
     note: 'nas storage, container workloads, local git mirrors, and a private npm registry.',
     why: 'home servers are fun. it started as a media server, and once i had spare compute sitting around it made sense to host my own tools on it too.',

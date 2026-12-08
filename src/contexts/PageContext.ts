@@ -6,9 +6,17 @@ interface PageContextValue {
   scrollerRef: RefObject<HTMLElement>
   /** Overrides the route's scene, e.g. while scrolling the homepage. `null` goes back to the route's own. */
   setScene: (scene: SceneId | null) => void
+  /** True when nothing should move: the visitor's system setting, or the hold still button. */
+  still: boolean
+  setStill: (still: boolean) => void
 }
 
-export const PageContext = createContext<PageContextValue>({ scrollerRef: { current: null }, setScene: () => {} })
+export const PageContext = createContext<PageContextValue>({
+  scrollerRef: { current: null },
+  setScene: () => {},
+  still: true,
+  setStill: () => {},
+})
 
 export function usePage(): PageContextValue {
   return useContext(PageContext)

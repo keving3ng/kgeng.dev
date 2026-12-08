@@ -140,6 +140,8 @@ Old `/?type=…` links redirect (see `legacyTypePaths` in `paths.ts`).
 
 **Layout pattern:** `Layout` is a coloured wall with one page panel on it. The panel scrolls, not the document: use `PageContext`'s `scrollerRef`, never `window.scrollY`. `data-scene` on the wall sets the palette; the homepage changes it as you scroll.
 
+**Living page:** `src/lib/living/` is plain TypeScript with no React: `livingPage.ts` (breathing edge and eyes, loaded after the text by `LivingSkin`), `letters.ts` (squashy headings, through `SquashyText`), `hill.ts` (run hill). Everything must stop when `usePage().still` is true (reduced motion, or the hold still button) and while the tab is hidden. Posts use `<PageHeader plain>`: no squashy letters.
+
 **Notion rendering:** `NotionRenderer.tsx` maps API blocks to React. Bullpen (Leon) posts have no blocks; `MarkdownRenderer.tsx` renders their markdown through `src/lib/markdown.ts` (marked + DOMPurify; model-written, always sanitized). They list on `/bullpen`, not `/writing`.
 
 **D1 migrations:** Pages builds do not apply them. Run `npm run d1:migrate:remote` before pushing code that needs a new migration.

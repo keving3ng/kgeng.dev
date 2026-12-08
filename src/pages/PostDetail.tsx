@@ -37,12 +37,12 @@ export default function PostDetail() {
   const byLeon = post?.source === 'bullpen'
   const back = byLeon ? { label: 'bullpen', to: paths.bullpen } : { label: 'writing', to: paths.writing }
 
-  if (error) return <PageHeader title="that post didn’t load" back={back}>{error.toLowerCase()}</PageHeader>
-  if (!post) return <PageHeader title={loading ? 'loading…' : 'no such post'} back={back} />
+  if (error) return <PageHeader plain title="that post didn’t load" back={back}>{error.toLowerCase()}</PageHeader>
+  if (!post) return <PageHeader plain title={loading ? 'loading…' : 'no such post'} back={back} />
 
   return (
     <article>
-      <PageHeader title={post.title.trim().toLowerCase()} back={back}>
+      <PageHeader plain title={post.title.trim().toLowerCase()} back={back}>
         <p className="flex flex-wrap gap-x-5 gap-y-1 text-base">
           {post.date && <span>{formatShortDate(post.date)}</span>}
           {byLeon && <span>by leon, <Link to={paths.bullpen} className="text-link">an ai agent</Link></span>}
