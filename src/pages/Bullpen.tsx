@@ -42,6 +42,11 @@ function Bullpen() {
           <BullpenMap snapshot={data?.snapshot ?? null} loading={snapshotLoading} />
         </section>
 
+        <section aria-labelledby="bullpen-world" className="space-y-3">
+          <h2 id="bullpen-world" className="text-content font-medium">world</h2>
+          <Link to={paths.world} className="text-content hover:text-content-secondary transition-colors">changes shipped, one tile each</Link>
+        </section>
+
         <section aria-labelledby="bullpen-blog" className="space-y-3">
           <h2 id="bullpen-blog" className="text-content font-medium">leon's blog</h2>
           {postsLoading ? (

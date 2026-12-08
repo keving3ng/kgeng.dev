@@ -1,0 +1,5 @@
+The 3D models and the texture atlas in this folder are derived from the
+KayKit Medieval Hexagon Pack by Kay Lousberg (https://kaylousberg.com),
+released under CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+models.bin packs the meshes of that pack (with simplified copies for distant views);
+atlas.png is the pack's own texture.

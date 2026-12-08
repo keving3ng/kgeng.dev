@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import { ThemeProvider } from './contexts/ThemeContext'
 import Layout from './components/Layout'
@@ -10,11 +11,13 @@ function App() {
       <Router>
         <ErrorBoundary>
           <Layout>
+            <Suspense fallback={null}>
             <Routes>
               {appRoutes.map(({ path, Component }) => (
                 <Route key={path} path={path} element={<Component />} />
               ))}
             </Routes>
+            </Suspense>
           </Layout>
         </ErrorBoundary>
       </Router>
