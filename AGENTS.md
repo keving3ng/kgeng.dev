@@ -42,7 +42,7 @@ npm run check
 | `npm run test` | Test budget guard, then Vitest single run (CI-style). |
 | `npm run test:watch` | Vitest watch mode. |
 | `npm run preview` | Preview production `dist` with Wrangler Pages. |
-| `node scripts/output-city/build-preview.ts` | Output city local preview (SITE-36) from real history: writes gitignored `output-city-preview.html` (private detail, keep local) and `output-city-public.json`. Not deployed; logic in `src/lib/outputCity/`. |
+| `node scripts/output-city/build-preview.ts` | Output city local preview (SITE-36) from real history: writes gitignored `output-city-preview.html` (private detail, keep local) and `output-city-public.json`. Not deployed; logic in `src/lib/outputCity/`, approved public names in `publicNames.ts`, design and build plan in `docs/output-city.md`. |
 
 **Local secrets:** add a root **`.dev.vars`** (gitignored) with `NOTION_API_KEY`, `NOTION_DATABASE_ID`, and `NOTION_RECIPES_DATABASE_ID` from your Notion integration, plus `ADMIN_SECRET` (Kevin's CMS passcode) and `BULLPEN_PUBLISH_SECRET` (Bullpen-only publish secret; must differ from `ADMIN_SECRET`) — no committed template file. In production both are Pages secrets.
 
@@ -174,6 +174,7 @@ Old `/?type=…` links redirect (see `legacyTypePaths` in `paths.ts`).
 | `PUT /api/cms/posts/[slug]` | Create (201) / update (200) a `bullpen` post: `{ title, markdown, source: 'bullpen', published }`, `Authorization: Bearer <BULLPEN_PUBLISH_SECRET>` (Bullpen-only; ADMIN_SECRET rejected, own rate-limit bucket); 409 if the slug is a Notion post; 503 if the secret is unset or equals ADMIN_SECRET |
 | `PUT /api/cms/bullpen-snapshot` | Bullpen pushes the public office snapshot; `BULLPEN_PUBLISH_SECRET` auth (own rate-limit bucket); strict allowlist schema v1 agreed with Bullpen in `functions/api/bullpen/_snapshotSchema.ts` (unknown keys → 400); 413 over 16 KB |
 | `GET /api/bullpen-snapshot` | Public: `{ snapshot, receivedAt }`, both `null` until the first push |
+| `POST /api/mail` | Mail room (SITE-47, plan in `docs/mail-room.md`): a visitor leaves Kevin a private note `{ body, name?, reply_to?, website, elapsed_ms, turnstile_token }` → 201 `{ receipt: "MR-XXXX" }`. Note 1–2,000 chars, name ≤ 80, reply-to ≤ 200, ≤ 3 links (400 otherwise); honeypot `website` filled or `elapsed_ms` < 3000 → fake 201, nothing stored; Turnstile (403); D1 limits per salted IP hash 3/hour and 10/day (429), 200/day site-wide (503 "the mail room is full today"); IP hashes cleared after 30 days. 503 until `TURNSTILE_SECRET_KEY`, `MAIL_IP_SALT` and `DB` are set. Note text is untrusted and private: never returned, escape on render. Table `mail_notes` (migration `0008_mail.sql`) |
 | `GET /api/recipes` | Recipes list |
 | `GET /api/recipes/[id]` | Single recipe + Notion blocks |
 | `GET /api/image/[blockId]` | Image proxy + R2 cache |

@@ -1,7 +1,7 @@
 /**
  * Output city (SITE-36): turns shipped history into city data.
  *
- * Preview only for now: nothing on the site imports this yet. `scripts/output-city-preview.ts`
+ * Preview only for now: nothing on the site imports this yet. `scripts/output-city/build-preview.ts`
  * feeds it real git history and writes a local HTML file for Kevin to try.
  *
  * Rules:
