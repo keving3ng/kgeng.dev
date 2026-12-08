@@ -84,7 +84,8 @@ export class Crew {
   /** Moves everybody over to a building with a different number of columns. */
   moveTo(building: Building): void {
     this.building = building
-    this.scatter()
+    if (this.open) this.scatter()
+    else this.goHome()
     if (this.scene) this.playScene(this.scene)
   }
 

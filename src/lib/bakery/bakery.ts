@@ -55,6 +55,8 @@ const SKY_EVERY_MS = 60_000
 const SIDE_CARD_MIN_WIDTH = 768
 const SIDE_CARD_WIDTH = 380
 const BOTTOM_CARD_SHARE = 0.5
+/** A closed bakery is closed for the night, whatever the time. */
+const MIDNIGHT = 0
 const DAY_STARTS = 7
 const DAY_HOURS = 14
 /** Lets everybody find something to do before the curtain opens. */
@@ -106,7 +108,8 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
   }
 
   function paintSky(): void {
-    const { sky, hills, dark } = skyAt(show ? DAY_STARTS + show.progress * DAY_HOURS : hourNow())
+    const hour = news.open ? hourNow() : MIDNIGHT
+    const { sky, hills, dark } = skyAt(show ? DAY_STARTS + show.progress * DAY_HOURS : hour)
     stage.style.setProperty('--bakery-sky', sky)
     stage.style.setProperty('--bakery-hills', hills)
     stage.toggleAttribute('data-dark', dark)
@@ -218,6 +221,7 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
     crew.setWorking(news.working)
     if (view === 'window') crew.playScene(windowScene(scene, news.working))
     drawing.hangClosedSign(view === 'window' ? currentRoom() : null)
+    paintSky()
   }
 
   function endReplay(): void {
@@ -225,7 +229,6 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
     crew.replaying = false
     crew.rack.length = 0
     applyNews()
-    paintSky()
   }
 
   function enterView(): void {
