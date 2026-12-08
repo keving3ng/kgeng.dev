@@ -17,6 +17,8 @@ export interface Hill {
   morphTo: (shape: number[]) => void
   /** Squashes the ground at `position`, from 0 (left) to 1 (right). */
   dent: (position: number) => void
+  /** Height of the ground at `position`, from 0 to 1, dents included. */
+  heightAt: (position: number) => number
   stop: () => void
 }
 
@@ -50,6 +52,12 @@ export function createHill(path: SVGPathElement, firstShape: number[]): Hill {
         dent.speed += DENT_SPEED * Math.exp(-(((i - centre) / DENT_REACH) ** 2))
       })
       loop.start()
+    },
+    heightAt: (position) => {
+      const at = Math.max(0, Math.min(shape.length - 1.001, position * (shape.length - 1)))
+      const left = Math.floor(at)
+      const height = (i: number): number => shape[i] - (dents[i].press * DENT_DEPTH) / HILL_HEIGHT
+      return height(left) + (height(left + 1) - height(left)) * (at - left)
     },
     stop: loop.stop,
   }

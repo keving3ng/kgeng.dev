@@ -7,6 +7,7 @@ interface Letter extends Squash {
 
 const KNOCK_SPEED = 6
 const BRUSH_SPEED = 2.5
+const STRAIGHTEN_SPEED = 3
 const MIN_TILT = 13
 const EXTRA_TILT = 7
 const TILT_EASE = 12
@@ -26,8 +27,18 @@ function stepTilt(letter: Letter, seconds: number): boolean {
 const letterFrom = (event: Event): HTMLElement | null =>
   event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-letter]') : null
 
-/** Letters squash under the mouse, and get knocked crooked or straight when tapped. Returns a function that stops it. */
-export function startLetters(root: HTMLElement): () => void {
+export interface Letters {
+  /** Squashes a letter, e.g. when somebody steps on it. */
+  press: (element: HTMLElement, speed: number) => void
+  /** How far a letter is squashed right now. 0 is not at all. */
+  pressOf: (element: HTMLElement) => number
+  isCrooked: (element: HTMLElement) => boolean
+  straighten: (element: HTMLElement) => void
+  stop: () => void
+}
+
+/** Letters squash under the mouse, and get knocked crooked or straight when tapped. */
+export function startLetters(root: HTMLElement): Letters {
   const listeners = new AbortController()
   const letters = new Map<HTMLElement, Letter>()
   const moving = new Set<HTMLElement>()
@@ -69,11 +80,19 @@ export function startLetters(root: HTMLElement): () => void {
   root.addEventListener('pointerover', brush, { signal: listeners.signal })
   root.addEventListener('click', knock, { signal: listeners.signal })
 
-  return () => {
-    listeners.abort()
-    loop.stop()
-    letters.forEach((_, element) => {
-      element.style.transform = ''
-    })
+  return {
+    press: push,
+    pressOf: (element) => letters.get(element)?.press ?? 0,
+    isCrooked: (element) => (letters.get(element)?.wantedTilt ?? 0) !== 0,
+    straighten: (element) => {
+      push(element, STRAIGHTEN_SPEED).wantedTilt = 0
+    },
+    stop: () => {
+      listeners.abort()
+      loop.stop()
+      letters.forEach((_, element) => {
+        element.style.transform = ''
+      })
+    },
   }
 }

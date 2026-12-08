@@ -1,6 +1,7 @@
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import PageControls from '../components/PageControls'
 import SquashyText from '../components/SquashyText'
+import Companions from '../components/home/Companions'
 import NowList from '../components/home/NowList'
 import { homeSections } from '../config/homeSections'
 import { legacyTypePaths, paths } from '../config/paths'
@@ -31,6 +32,7 @@ function HomePage() {
           <div className="flex flex-col gap-4 [&>p]:max-w-prose"><Component /></div>
         </section>
       ))}
+      <Companions />
     </>
   )
 }

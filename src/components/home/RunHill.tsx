@@ -32,16 +32,19 @@ function StepButton({ label, symbol, disabled, onClick }: StepButtonProps) {
 function useHill(shape: number[], still: boolean) {
   const pathRef = useRef<SVGPathElement>(null)
   const hillRef = useRef<Hill | null>(null)
+  const { body } = usePage()
 
   useEffect(() => {
     if (!pathRef.current || still) return
     const hill = createHill(pathRef.current, FIRST_SHAPE)
     hillRef.current = hill
+    body.hill = hill
     return () => {
       hill.stop()
       hillRef.current = null
+      body.hill = null
     }
-  }, [still])
+  }, [still, body])
 
   useEffect(() => {
     if (hillRef.current) hillRef.current.morphTo(shape)
@@ -65,7 +68,7 @@ export default function RunHill() {
 
   return (
     <div className="run-hill">
-      <svg aria-hidden="true" onClick={dent} viewBox={`0 0 ${run.shape.length - 1} ${HILL_HEIGHT}`} preserveAspectRatio="none" className="-mb-px block h-28 w-full cursor-pointer fill-hill touch-manipulation">
+      <svg data-hill="" aria-hidden="true" onClick={dent} viewBox={`0 0 ${run.shape.length - 1} ${HILL_HEIGHT}`} preserveAspectRatio="none" className="-mb-px block h-28 w-full cursor-pointer fill-hill touch-manipulation">
         <path ref={pathRef} d={FIRST_PATH} />
       </svg>
       <div className="run-hill-ground space-y-5 bg-hill pt-6 text-on-hill">

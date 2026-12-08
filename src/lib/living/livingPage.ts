@@ -30,8 +30,15 @@ const SCROLL_SWAY = 0.03
 
 const clamp = (value: number, limit: number): number => Math.max(-limit, Math.min(limit, value))
 
-/** Brings the page panel to life. With `still`, draws it once per resize and nothing moves. Returns a function that stops it. */
-export function startLivingPage({ wall, panel, flesh, rim, eyes: eyeElements }: LivingPageParts, still: boolean): () => void {
+export interface LivingPage {
+  /** Pushes the edge near a point on screen. */
+  poke: (at: Point, push: Point) => void
+  lookAt: (at: Point, seconds: number) => void
+  stop: () => void
+}
+
+/** Brings the page panel to life. With `still`, draws it once per resize and nothing moves. */
+export function startLivingPage({ wall, panel, flesh, rim, eyes: eyeElements }: LivingPageParts, still: boolean): LivingPage {
   const skin = new Skin()
   const eyes = new Eyes()
   const listeners = new AbortController()
@@ -105,9 +112,13 @@ export function startLivingPage({ wall, panel, flesh, rim, eyes: eyeElements }: 
     frame = 0
   }
 
-  function pointFrom(event: PointerEvent): Point {
+  function fromScreen({ x, y }: Point): Point {
     const box = wall.getBoundingClientRect()
-    return { x: event.clientX - box.left, y: event.clientY - box.top }
+    return { x: x - box.left, y: y - box.top }
+  }
+
+  function pointFrom(event: PointerEvent): Point {
+    return fromScreen({ x: event.clientX, y: event.clientY })
   }
 
   function grab(event: PointerEvent): void {
@@ -159,9 +170,13 @@ export function startLivingPage({ wall, panel, flesh, rim, eyes: eyeElements }: 
     wake()
   }
 
-  return () => {
-    listeners.abort()
-    resizing.disconnect()
-    sleep()
+  return {
+    poke: (at, push) => skin.poke(fromScreen(at), push),
+    lookAt: (at, seconds) => eyes.lookAt(fromScreen(at), seconds),
+    stop: () => {
+      listeners.abort()
+      resizing.disconnect()
+      sleep()
+    },
   }
 }

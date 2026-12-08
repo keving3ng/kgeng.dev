@@ -147,7 +147,8 @@
   }
   /* Breaks out of .page-content to fill the bottom of the panel. */
   .run-hill {
-    @apply pt-10;
+    /* Headroom for whoever is standing on the hill. */
+    @apply pt-20;
     margin-inline: calc(50% - var(--panel-width) / 2);
     margin-bottom: calc(-1 * max(4rem, env(safe-area-inset-bottom)));
   }
@@ -219,6 +220,25 @@
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
   }
+  /* Kevin, leon and the ball, who live on the homepage's headings. */
+  .companions {
+    @apply pointer-events-none absolute left-0 top-0 z-10 h-0 w-0;
+  }
+  .companions svg {
+    @apply absolute left-0 top-0 h-px w-px overflow-visible;
+  }
+  .companion {
+    cursor: grab;
+    pointer-events: auto;
+    /* A swipe up or down still scrolls the page. */
+    touch-action: pan-y;
+  }
+  .companion-ball {
+    cursor: grab;
+    pointer-events: auto;
+    touch-action: none;
+  }
+
   .bakery-strip {
     @apply absolute flex items-center;
   }
@@ -323,12 +343,31 @@
     @apply mt-1 grid grid-cols-3 gap-2;
   }
   .bakery-replay {
-    @apply min-h-[44px] whitespace-nowrap rounded-full bg-[#ffd873] px-3 text-sm font-bold text-pupil hover:opacity-90;
+    @apply min-h-[44px] whitespace-nowrap rounded-full bg-[#ffd873] px-1 text-[0.8125rem] font-bold sm:px-3 sm:text-sm text-pupil hover:opacity-90;
   }
   .bakery-replay[aria-pressed='true'] {
     @apply bg-eye;
   }
-  @media (min-width: 900px), (max-height: 520px) and (min-width: 640px) {
+  @media (min-width: 640px) {
+    .bakery-replays {
+      @apply grid-cols-6;
+    }
+  }
+  /* Phones on their side: the controls go beside the building. */
+  @media (min-width: 600px) and (max-height: 520px) {
+    [data-bakery='building'] .bakery {
+      @apply flex-row;
+    }
+    .bakery-bar {
+      @apply overflow-y-auto;
+      width: 236px;
+      padding-right: max(1rem, env(safe-area-inset-right));
+    }
+    .bakery-replays {
+      @apply grid-cols-2;
+    }
+  }
+  @media (min-width: 1200px) and (min-height: 521px) {
     .bakery-bar {
       @apply flex items-center gap-6 pb-1;
     }

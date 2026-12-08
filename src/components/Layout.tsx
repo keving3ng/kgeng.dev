@@ -5,7 +5,7 @@ import HiddenTerminal from './HiddenTerminal'
 import LivingSkin from './LivingSkin'
 import { paths } from '../config/paths'
 import { sceneForPath, type SceneId } from '../config/scenes'
-import { PageContext } from '../contexts/PageContext'
+import { createPageBody, PageContext } from '../contexts/PageContext'
 import { usePageScroll } from '../hooks/usePageScroll'
 import { useStill } from '../hooks/useStill'
 import type { BakeryView } from '../lib/bakery/bakery'
@@ -24,7 +24,8 @@ function Layout({ children }: LayoutProps) {
   const scrollerRef = useRef<HTMLElement>(null)
   const [sceneOverride, setScene] = useState<SceneId | null>(null)
   const [still, setStill] = useStill()
-  const page = useMemo(() => ({ scrollerRef, setScene, still, setStill }), [still, setStill])
+  const [body] = useState(createPageBody)
+  const page = useMemo(() => ({ scrollerRef, body, setScene, still, setStill }), [body, still, setStill])
 
   const scene = sceneOverride ?? sceneForPath(pathname)
   const bakeryView = bakeryViews[pathname]
@@ -33,8 +34,13 @@ function Layout({ children }: LayoutProps) {
 
   useEffect(() => {
     if (still || !scrollerRef.current) return
-    return startLetters(scrollerRef.current)
-  }, [still])
+    const letters = startLetters(scrollerRef.current)
+    body.letters = letters
+    return () => {
+      letters.stop()
+      body.letters = null
+    }
+  }, [still, body])
 
   return (
     <PageContext.Provider value={page}>

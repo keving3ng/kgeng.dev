@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react'
+import { usePage } from '../contexts/PageContext'
 
 interface LivingSkinProps {
   wallRef: RefObject<HTMLElement>
@@ -18,6 +19,7 @@ function Eye() {
 /** The soft body behind the page. Loads after the text; until then (or if it fails) the panel has a plain background. */
 export default function LivingSkin({ wallRef, panelRef, still }: LivingSkinProps) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const { body } = usePage()
 
   useEffect(() => {
     let cancelled = false
@@ -30,7 +32,12 @@ export default function LivingSkin({ wallRef, panelRef, still }: LivingSkinProps
       const rim = svg?.querySelector<SVGPathElement>('.rim')
       if (cancelled || !wall || !panel || !svg || !flesh || !rim) return
       const eyes = Array.from(svg.querySelectorAll<SVGGElement>('[data-eye]'))
-      stop = startLivingPage({ wall, panel, flesh, rim, eyes }, still)
+      const page = startLivingPage({ wall, panel, flesh, rim, eyes }, still)
+      body.skin = page
+      stop = () => {
+        page.stop()
+        body.skin = null
+      }
       wall.dataset.alive = still ? 'still' : 'moving'
     }
 
@@ -39,7 +46,7 @@ export default function LivingSkin({ wallRef, panelRef, still }: LivingSkinProps
       cancelled = true
       stop()
     }
-  }, [wallRef, panelRef, still])
+  }, [wallRef, panelRef, still, body])
 
   return (
     <svg ref={svgRef} aria-hidden="true" className="living-skin">
