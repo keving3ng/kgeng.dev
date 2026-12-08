@@ -8,11 +8,13 @@ const SNAPSHOT_REFRESH_MS = 60_000
 /**
  * Latest public Bullpen snapshot. A failed fetch is reported as `error` and leaves the last good
  * snapshot in place; the page shows the placeholder when there has never been one.
+ * `checkedAt` changes after every try, so callers can notice the snapshot getting old.
  */
-export function useBullpenSnapshot(): { data: BullpenSnapshotResponse | null; loading: boolean; error: string | null } {
+export function useBullpenSnapshot(): { data: BullpenSnapshotResponse | null; loading: boolean; error: string | null; checkedAt: number } {
   const [data, setData] = useState<BullpenSnapshotResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [checkedAt, setCheckedAt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -29,7 +31,9 @@ export function useBullpenSnapshot(): { data: BullpenSnapshotResponse | null; lo
           setError(err instanceof Error ? err.message : 'Failed to fetch bullpen snapshot')
         })
         .finally(() => {
-          if (!cancelled) setLoading(false)
+          if (cancelled) return
+          setLoading(false)
+          setCheckedAt(Date.now())
         })
     }
 
@@ -41,5 +45,5 @@ export function useBullpenSnapshot(): { data: BullpenSnapshotResponse | null; lo
     }
   }, [])
 
-  return { data, loading, error }
+  return { data, loading, error, checkedAt }
 }

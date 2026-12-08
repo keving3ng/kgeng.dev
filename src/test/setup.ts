@@ -18,4 +18,11 @@ if (typeof window !== 'undefined') {
     removeEventListener: () => {},
     dispatchEvent: () => false,
   })
+
+  // Nor ResizeObserver; nothing has a size in jsdom anyway.
+  window.ResizeObserver = class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
 }

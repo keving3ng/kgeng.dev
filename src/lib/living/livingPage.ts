@@ -12,8 +12,8 @@ export interface LivingPageParts {
   eyes: SVGGElement[]
 }
 
-/** From this width there is room for the eyes in the panel's corner. Below it they sit on a head. Keep in step with .page-panel in index.css. */
-const CORNER_EYES_WIDTH = 1040
+/** With this much wall above the panel, the eyes sit on a head that pokes up. Otherwise they go in the corner. Set by .page-panel in index.css. */
+const HEAD_ROOM = 40
 const HEAD_POSITION = 0.78
 const STEP_SECONDS = 1 / 60
 const MAX_FRAME_SECONDS = 0.05
@@ -45,12 +45,11 @@ export function startLivingPage({ wall, panel, flesh, rim, eyes: eyeElements }: 
   let grabbedAt: Point | null = null
 
   function layout(): void {
-    const width = wall.clientWidth
     const floating = panel.offsetTop + panel.offsetHeight < wall.clientHeight - 1
     const margin = floating ? 8 : 2
     const top = panel.offsetTop - margin
     const right = panel.offsetLeft + panel.offsetWidth + margin
-    const headX = width < CORNER_EYES_WIDTH ? width * HEAD_POSITION : null
+    const headX = panel.offsetTop >= HEAD_ROOM ? panel.offsetLeft + panel.offsetWidth * HEAD_POSITION : null
     const outline = panelOutline({
       left: panel.offsetLeft - margin,
       top,
@@ -144,6 +143,8 @@ export function startLivingPage({ wall, panel, flesh, rim, eyes: eyeElements }: 
   }
 
   layout()
+  const resizing = new ResizeObserver(layout)
+  resizing.observe(panel)
   window.addEventListener('resize', layout, { signal })
   if (!still) {
     rim.addEventListener('pointerdown', grab, { signal })
@@ -160,6 +161,7 @@ export function startLivingPage({ wall, panel, flesh, rim, eyes: eyeElements }: 
 
   return () => {
     listeners.abort()
+    resizing.disconnect()
     sleep()
   }
 }

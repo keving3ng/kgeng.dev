@@ -14,7 +14,7 @@ function HomePage() {
   return (
     <>
       <div className="flex justify-end"><PageControls /></div>
-      <h1 aria-label={NAME} className="mb-6 mt-6 font-display text-[16.4vw] leading-none text-heading md:mt-10 md:text-[min(11vw,9rem)]">
+      <h1 aria-label={NAME} className="home-name">
         <SquashyText text={NAME} />
       </h1>
       <p className="max-w-[26em] text-xl font-semibold leading-snug text-pretty md:text-2xl">
@@ -25,7 +25,7 @@ function HomePage() {
 
       {homeSections.map(({ id, title, Component }) => (
         <section key={id} id={id} aria-labelledby={`${id}-title`} className="pt-24 text-lg md:pt-32">
-          <h2 id={`${id}-title`} aria-label={title} className="mb-5 font-display text-[16vw] leading-[0.95] text-heading md:text-8xl">
+          <h2 id={`${id}-title`} aria-label={title} className="home-heading">
             <SquashyText text={title} />
           </h2>
           <div className="flex flex-col gap-4 [&>p]:max-w-prose"><Component /></div>

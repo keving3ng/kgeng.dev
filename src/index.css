@@ -85,6 +85,7 @@
   /* The page panel scrolls, not the document: the wall stays put around it. */
   .wall {
     --panel-width: calc(100vw - 1rem);
+    --page-padding: 1.25rem;
     @apply fixed inset-0 bg-wall text-content font-sans antialiased;
     transition: background-color 0.5s;
   }
@@ -98,13 +99,14 @@
   @media (min-width: 768px) {
     .wall {
       --panel-width: min(100vw - 44px, 1080px);
+      --page-padding: 3.5rem;
     }
     .page-panel {
       inset: 46px 22px 22px;
       border-radius: 38px;
     }
   }
-  /* Keep in step with CORNER_EYES_WIDTH in src/lib/living/livingPage.ts. */
+  /* Less than HEAD_ROOM (src/lib/living/livingPage.ts) above the panel puts the eyes in its corner. */
   @media (min-width: 1040px) {
     .page-panel {
       inset: 22px max(22px, calc(50% - 540px));
@@ -139,7 +141,8 @@
     cursor: grabbing;
   }
   .page-content {
-    @apply mx-auto w-full max-w-4xl px-5 pt-5 md:px-14 md:pt-9;
+    @apply mx-auto w-full max-w-4xl pt-5 md:pt-9;
+    padding-inline: var(--page-padding);
     padding-bottom: max(4rem, env(safe-area-inset-bottom));
   }
   /* Breaks out of .page-content to fill the bottom of the panel. */
@@ -149,9 +152,211 @@
     margin-bottom: calc(-1 * max(4rem, env(safe-area-inset-bottom)));
   }
   .run-hill-ground {
-    padding-inline: max(1.25rem, calc(var(--panel-width) / 2 - 24.5rem));
+    padding-inline: max(var(--page-padding), calc(var(--panel-width) / 2 - 28rem + var(--page-padding)));
     padding-bottom: max(2rem, env(safe-area-inset-bottom));
   }
+  /* As big as fits: the panel is narrower when the bakery is beside it. */
+  .home-name {
+    @apply mb-6 mt-20 font-display leading-none text-heading;
+    font-size: min(9rem, calc((var(--panel-width) - 2 * var(--page-padding)) * 0.187));
+  }
+  .home-heading {
+    @apply mb-5 font-display leading-[0.95] text-heading;
+    font-size: min(6rem, calc((var(--panel-width) - 2 * var(--page-padding)) * 0.185));
+  }
+
+  /*
+   * The bakery. On the homepage it is a window: across the top on phones, framed on tablets, and beside
+   * the page on wide screens. /bakery shows the whole building. Its drawings keep their own colours.
+   */
+  .bakery-stage {
+    --bakery-sky: #96d4f5;
+    --bakery-hills: #6bb58e;
+    @apply absolute select-none overflow-hidden;
+    background: var(--bakery-sky);
+  }
+  .bakery-layer {
+    @apply absolute inset-0 block h-full w-full;
+  }
+  .bakery-sky {
+    fill: var(--bakery-sky);
+  }
+  .bakery-hills {
+    fill: var(--bakery-hills);
+  }
+  .bakery-stars {
+    opacity: 0;
+  }
+  .bakery-stage[data-dark] .bakery-stars {
+    opacity: 1;
+  }
+  .bakery-stage [data-room] {
+    cursor: pointer;
+  }
+  .bakery-person {
+    cursor: grab;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .bakery-person:active {
+    cursor: grabbing;
+  }
+  .speech {
+    --tail: 50%;
+    @apply pointer-events-none absolute left-0 top-0 z-10 w-max rounded-2xl border-2 border-pupil bg-eye px-3 py-1 text-sm font-semibold text-pupil;
+    max-width: 190px;
+  }
+  .speech[hidden] {
+    display: none;
+  }
+  .speech::after {
+    @apply absolute border-pupil bg-eye;
+    content: '';
+    left: calc(var(--tail) - 5px);
+    bottom: -7px;
+    width: 10px;
+    height: 10px;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .bakery-strip {
+    @apply absolute flex items-center;
+  }
+
+  [data-bakery='window'] {
+    --window-height: calc(min(47vw, 30vh) + env(safe-area-inset-top));
+  }
+  [data-bakery='window'] .bakery-label {
+    visibility: hidden;
+  }
+  [data-bakery='window'] .bakery-stage {
+    inset: 0 0 auto;
+    height: var(--window-height);
+  }
+  [data-bakery='window'] .bakery-strip {
+    inset-inline: 1rem;
+    top: var(--window-height);
+    height: 60px;
+    pointer-events: none;
+  }
+  [data-bakery='window'] .bakery-strip .button {
+    @apply min-h-[44px] px-5 text-base;
+    pointer-events: auto;
+  }
+  .bakery-news {
+    @apply hidden;
+  }
+  [data-bakery='window'] .page-panel {
+    top: calc(var(--window-height) + 68px);
+  }
+  @media (min-width: 701px) and (max-aspect-ratio: 9/10) {
+    [data-bakery='window'] {
+      --window-height: min(283px, 26vh);
+    }
+    [data-bakery='window'] .bakery-stage {
+      inset: 28px auto auto calc(50% - 250px);
+      width: 500px;
+      box-shadow: 0 0 0 10px #fff6ea;
+    }
+    [data-bakery='window'] .bakery-strip {
+      top: calc(var(--window-height) + 38px);
+      left: calc(50% - 260px);
+      right: auto;
+    }
+    [data-bakery='window'] .page-panel {
+      top: calc(var(--window-height) + 112px);
+      inset-inline: 22px;
+      bottom: 22px;
+      border-radius: 38px;
+    }
+  }
+  @media (min-width: 701px) and (min-aspect-ratio: 9/10) {
+    [data-bakery='window'] {
+      --side-width: min(40vw, 620px);
+      --window-width: calc(var(--side-width) - 2 * clamp(22px, 2.8vw, 44px));
+      --window-height: calc(var(--window-width) * 0.5667);
+      --window-top: calc(50% - var(--window-height) / 2 - 34px);
+      --panel-width: calc(100vw - 22px - var(--side-width));
+      --page-padding: clamp(1.5rem, 4vw, 4.5rem);
+    }
+    [data-bakery='window'] .bakery-stage {
+      inset: var(--window-top) calc((var(--side-width) - var(--window-width)) / 2) auto auto;
+      width: var(--window-width);
+      box-shadow: 0 0 0 10px #fff6ea;
+    }
+    [data-bakery='window'] .bakery-strip {
+      @apply flex-col justify-start gap-3 text-center;
+      inset: calc(50% + var(--window-height) / 2) 0 auto auto;
+      width: var(--side-width);
+      height: auto;
+      padding-inline: clamp(22px, 2.8vw, 44px);
+    }
+    .bakery-news {
+      @apply block rounded-2xl bg-surface px-4 py-1 text-sm font-semibold;
+    }
+    [data-bakery='window'] .page-panel {
+      inset: 46px var(--side-width) 22px 22px;
+      border-radius: 38px;
+    }
+  }
+
+  [data-bakery='building'] .page-panel {
+    @apply sr-only;
+  }
+  [data-bakery='building'] .living-skin {
+    @apply invisible;
+  }
+  [data-bakery='building'] .bakery {
+    @apply absolute inset-0 flex flex-col;
+  }
+  [data-bakery='building'] .bakery-stage {
+    @apply relative min-h-0 flex-1;
+  }
+  .bakery-bar {
+    @apply shrink-0 bg-pupil px-4 pt-1 text-eye;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .bakery-status {
+    @apply min-h-[3rem] text-base font-semibold leading-snug;
+  }
+  .bakery-replays {
+    @apply mt-1 grid grid-cols-3 gap-2;
+  }
+  .bakery-replay {
+    @apply min-h-[44px] whitespace-nowrap rounded-full bg-[#ffd873] px-3 text-sm font-bold text-pupil hover:opacity-90;
+  }
+  .bakery-replay[aria-pressed='true'] {
+    @apply bg-eye;
+  }
+  @media (min-width: 900px), (max-height: 520px) and (min-width: 640px) {
+    .bakery-bar {
+      @apply flex items-center gap-6 pb-1;
+    }
+    .bakery-status {
+      @apply flex min-h-0 flex-1 items-center;
+    }
+    .bakery-replays {
+      @apply mt-0 flex gap-1.5;
+    }
+  }
+  .bakery-card {
+    @apply absolute inset-x-0 bottom-0 z-20 space-y-3 overflow-y-auto rounded-t-3xl bg-surface px-6 pt-4 text-content;
+    max-height: 60%;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+  .bakery-card-title {
+    @apply font-display text-4xl text-heading;
+  }
+  @media (min-width: 768px) {
+    .bakery-card {
+      @apply rounded-3xl;
+      inset: 16px 16px auto auto;
+      width: 350px;
+      max-height: calc(100% - 100px);
+    }
+  }
+
   .text-link {
     @apply font-semibold underline underline-offset-4 decoration-2 hover:decoration-4;
   }

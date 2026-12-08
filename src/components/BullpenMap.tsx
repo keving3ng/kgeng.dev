@@ -1,8 +1,5 @@
 import type { BullpenAgent, BullpenAgentRole, BullpenAgentState, BullpenProject, BullpenSnapshot } from '../types/bullpen'
-import { formatAge, orderDesks } from '../lib/bullpenLayout'
-
-/** Bullpen pushes every 30 min; a snapshot generated longer ago than this is shown as stale. */
-export const STALE_AFTER_MS = 90 * 60_000
+import { formatAge, isStale, orderDesks } from '../lib/bullpenLayout'
 
 const STATE_MARKERS: Record<BullpenAgentState, string> = {
   idle: '○',
@@ -70,7 +67,7 @@ export default function BullpenMap({ snapshot, loading, now = Date.now() }: Bull
   if (loading && !snapshot) return <Placeholder message="checking in with the bullpen…" />
   if (!snapshot) return <Placeholder message="the bullpen hasn't checked in yet. the map appears once leon sends a snapshot." />
 
-  const stale = now - Date.parse(snapshot.generated_at) > STALE_AFTER_MS
+  const stale = isStale(snapshot, now)
   const age = formatAge(snapshot.generated_at, now)
   const projectLabels = new Map(snapshot.projects.map((p) => [p.key, p.label]))
   const { shipped_24h, runs_24h, triaged_24h } = snapshot.totals

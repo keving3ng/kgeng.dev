@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
-import BullpenMap, { STALE_AFTER_MS } from './BullpenMap'
+import BullpenMap from './BullpenMap'
+import { STALE_AFTER_MS } from '../lib/bullpenLayout'
 import type { BullpenSnapshot } from '../types/bullpen'
 
 const NOW = Date.parse('2026-12-03T06:32:00Z')
