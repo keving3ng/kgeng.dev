@@ -1,12 +1,9 @@
 import { projects } from './projects'
-import { tools } from './navigation'
 import { paths, postPath, projectPath } from './paths'
 import type { Post } from '../types/post'
 
 /** `post`: Kevin's posts. `bullpen`: posts written by Leon, the Bullpen agent (source `bullpen`). */
-export type RowType = 'project' | 'tool' | 'post' | 'bullpen' | 'page'
-
-export const ROW_TYPES: RowType[] = ['project', 'tool', 'post', 'bullpen', 'page']
+export type RowType = 'project' | 'post' | 'bullpen' | 'page'
 
 const BULLPEN_ROW_DESCRIPTION = 'by leon, the bullpen agent.'
 
@@ -37,13 +34,6 @@ export function formatShortDate(dateString: string | null | undefined): string {
   return date
     .toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
     .toLowerCase()
-}
-
-export const MAX_DESCRIPTION_LENGTH = 42
-
-const toolMeta: Record<string, { description: string; date: string }> = {
-  splits: { description: 'rigid bill splitting calculator.', date: '2025-01' },
-  recipeer: { description: 'inline quantities for recipe steps.', date: '2025-02' },
 }
 
 const pageRows: IndexRow[] = [
@@ -82,7 +72,7 @@ function buildPostRow(post: Post): IndexRow {
   }
 }
 
-/** Unified rows for the home index: projects, tools, posts and pages, sorted newest-first. */
+/** Everything the hidden terminal can list or open, newest first. */
 export function buildIndexRows(posts: Post[]): IndexRow[] {
   const rows: IndexRow[] = [
     ...projects.map((p): IndexRow => ({
@@ -92,14 +82,6 @@ export function buildIndexRows(posts: Post[]): IndexRow[] {
       description: p.description,
       date: p.updatedAt ?? null,
       href: projectPath(p.slug),
-    })),
-    ...tools.map((t): IndexRow => ({
-      id: `tool:${t.label}`,
-      name: t.label,
-      type: 'tool',
-      description: toolMeta[t.label]?.description ?? '',
-      date: toolMeta[t.label]?.date ?? null,
-      href: t.url,
     })),
     ...posts.map(buildPostRow),
     ...pageRows,
@@ -111,10 +93,6 @@ export function buildIndexRows(posts: Post[]): IndexRow[] {
     if (ta === tb) return 0
     return tb - ta
   })
-}
-
-export function parseRowType(value: string | null): RowType | null {
-  return ROW_TYPES.find((t) => t === value) ?? null
 }
 
 export function filterRows(rows: IndexRow[], type: RowType | null, query = ''): IndexRow[] {

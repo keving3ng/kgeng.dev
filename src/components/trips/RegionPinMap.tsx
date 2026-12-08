@@ -125,7 +125,7 @@ export default function RegionPinMap({
   return (
     <div className="space-y-1.5">
       {pickingCoords && (
-        <p className="text-xs text-content-secondary">
+        <p className="text-sm text-content-secondary">
           click anywhere on the map to set pin coordinates
           {pickedCoords ? ` (${pickedCoords.lat}, ${pickedCoords.lng})` : ''}
         </p>

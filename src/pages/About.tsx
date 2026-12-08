@@ -1,49 +1,34 @@
 import { Link } from 'react-router-dom'
-import SiteHeader from '../components/SiteHeader'
-import TerminalPrompt from '../components/TerminalPrompt'
-import { useGoBack, useTerminalNav } from '../hooks/useTerminalNav'
-import { usePromptRows } from '../hooks/usePromptRows'
+import PageHeader from '../components/PageHeader'
+import { skills } from '../config/cv'
+import { contactLinks } from '../config/navigation'
 import { paths } from '../config/paths'
 
-function About() {
-  const goBack = useGoBack(paths.home)
-
-  useTerminalNav({
-    filters: ['about'],
-    activeFilter: 'about',
-    onFilterChange: () => {},
-    itemCount: 0,
-    onActivate: () => {},
-    onBack: goBack,
-  })
-
-  const promptRows = usePromptRows()
-
+/** Professional life. The homepage covers everything else. */
+export default function About() {
   return (
-    <div className="font-mono flex flex-col md:h-[calc(100dvh-4rem)]">
-      <SiteHeader />
-
-      <div className="px-2 md:px-0 flex-1 min-h-0 flex flex-col justify-between">
-        <div className="space-y-4 text-sm">
-          <p className="text-content-secondary leading-relaxed">
-            about page content coming soon...
-          </p>
-          <p>
-            <Link to={paths.cv} className="text-content hover:text-content-secondary transition-colors">
-              cv →
-            </Link>
-          </p>
-        </div>
-
-        <div className="shrink-0 mt-4 border-t border-border pt-3 space-y-2">
-          <p className="hidden md:block text-xs text-content-muted">
-            esc back
-          </p>
-          <TerminalPrompt rows={promptRows} />
-        </div>
+    <>
+      <PageHeader title="what i do for work">
+        i’m a software engineer at <a href="https://faire.com/careers" className="text-link">faire</a>. i joined in may 2025.
+      </PageHeader>
+      <div className="max-w-prose space-y-5 text-lg">
+        {/* kevin: what you work on at faire goes here, in a sentence or two. */}
+        <p>before that i spent two years at quarksys, and before that i was at amazon. i studied software engineering at carleton.</p>
+        <p>
+          i’ve worked with {skills.frontend.slice(0, 2).join(' and ').toLowerCase()} on the front end, and{' '}
+          {skills.backend.slice(0, 3).join(', ').toLowerCase()} on the back end.
+        </p>
+        <p>
+          at home i’m building an autonomous software factory.{' '}
+          <Link to={`${paths.home}#factory`} className="text-link">here’s how it works</Link>.
+        </p>
+        <p className="pt-3"><Link to={paths.cv} className="button">read my cv</Link></p>
+        <ul className="flex flex-wrap gap-x-6">
+          {contactLinks.map(({ label, url }) => (
+            <li key={url}><a href={url} className="text-link inline-flex min-h-[44px] items-center">{label}</a></li>
+          ))}
+        </ul>
       </div>
-    </div>
+    </>
   )
 }
-
-export default About

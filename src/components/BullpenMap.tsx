@@ -27,32 +27,32 @@ interface BullpenMapProps {
 function Desk({ agent, projectLabel, now }: { agent: BullpenAgent; projectLabel: string | null; now: number }) {
   const blocked = agent.state === 'blocked'
   return (
-    <li className={`border px-3 py-2 space-y-1 ${blocked ? 'border-error' : 'border-border'}`} aria-label={`${agent.id}: ${agent.state}`}>
-      <p className="flex items-baseline justify-between gap-2">
-        <span className="text-content font-medium truncate">{agent.id}</span>
-        <span className={`text-xs whitespace-nowrap ${blocked ? 'text-error' : 'text-content-muted'}`}>
+    <li className={`rounded-2xl border-2 bg-surface-secondary px-4 py-3 ${blocked ? 'border-error' : 'border-transparent'}`} aria-label={`${agent.id}: ${agent.state}`}>
+      <p className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <span className="font-bold">{agent.id}</span>
+        <span className={`text-sm whitespace-nowrap ${blocked ? 'text-error' : 'text-content-muted'}`}>
           <span aria-hidden="true" className={agent.state === 'working' ? 'motion-safe:animate-pulse' : ''}>
             {STATE_MARKERS[agent.state]}
           </span>{' '}
           {agent.state}
         </span>
       </p>
-      <p className="text-xs text-content-muted truncate">
-        {ROLE_LABELS[agent.role]} · {projectLabel ? projectLabel.toLowerCase() : '—'}
+      <p className="text-sm text-content-muted">
+        {ROLE_LABELS[agent.role]}{projectLabel && `, ${projectLabel.toLowerCase()}`}
       </p>
-      <p className="text-xs text-content-muted">since {formatAge(agent.since, now)}</p>
+      <p className="text-sm text-content-muted">since {formatAge(agent.since, now)}</p>
     </li>
   )
 }
 
 function ProjectRow({ project, now }: { project: BullpenProject; now: number }) {
   return (
-    <li className="grid grid-cols-[1fr_auto] gap-x-4">
+    <li className="grid grid-cols-[1fr_auto] items-baseline gap-x-4">
       <span className="text-content truncate">
         {project.label.toLowerCase()}
         {project.running && <span className="text-content-muted"> · running</span>}
       </span>
-      <span className="text-right text-content-muted whitespace-nowrap">
+      <span className="text-right text-sm text-content-muted whitespace-nowrap">
         {project.ready} ready · {project.last_shipped_at ? `shipped ${formatAge(project.last_shipped_at, now)}` : 'not shipped yet'}
       </span>
     </li>
@@ -61,7 +61,7 @@ function ProjectRow({ project, now }: { project: BullpenProject; now: number }) 
 
 function Placeholder({ message }: { message: string }) {
   return (
-    <div className="border border-dashed border-border px-4 py-8 text-center text-sm text-content-muted">{message}</div>
+    <div className="rounded-2xl bg-surface-secondary px-4 py-8 text-center text-content-muted">{message}</div>
   )
 }
 
@@ -80,20 +80,20 @@ export default function BullpenMap({ snapshot, loading, now = Date.now() }: Bull
       {snapshot.agents.length === 0 ? (
         <Placeholder message="the office is empty right now." />
       ) : (
-        <ul className="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
+        <ul className="grid grid-cols-2 md:grid-cols-3 gap-2">
           {orderDesks(snapshot.agents).map((agent) => (
             <Desk key={agent.id} agent={agent} projectLabel={agent.project ? projectLabels.get(agent.project) ?? null : null} now={now} />
           ))}
         </ul>
       )}
       {snapshot.projects.length > 0 && (
-        <ul aria-label="projects" className="space-y-1 text-sm">
+        <ul aria-label="projects" className="space-y-2">
           {snapshot.projects.map((project) => (
             <ProjectRow key={project.key} project={project} now={now} />
           ))}
         </ul>
       )}
-      <p className="text-xs text-content-muted">
+      <p className="text-sm text-content-muted">
         last 24h: {shipped_24h} shipped · {runs_24h} runs · {triaged_24h} triaged · {stale ? `last seen ${age}` : `updated ${age}`}
       </p>
     </div>

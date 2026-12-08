@@ -1,20 +1,33 @@
-import { ReactNode } from 'react'
-import MobileSiteNav from './MobileSiteNav'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
+import HiddenTerminal from './HiddenTerminal'
+import { sceneForPath, type SceneId } from '../config/scenes'
+import { PageContext } from '../contexts/PageContext'
+import { usePageScroll } from '../hooks/usePageScroll'
 
 interface LayoutProps {
   children: ReactNode
 }
 
+/** The wall, and the page panel everything is read on. */
 function Layout({ children }: LayoutProps) {
+  const { pathname } = useLocation()
+  const scrollerRef = useRef<HTMLElement>(null)
+  const [sceneOverride, setScene] = useState<SceneId | null>(null)
+  const page = useMemo(() => ({ scrollerRef, setScene }), [])
+
+  usePageScroll(scrollerRef)
+
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-surface flex justify-center pt-4 md:pt-10 pb-6 overflow-x-hidden w-full">
-      <div className="w-full max-w-4xl mx-auto px-3 sm:px-4 md:px-4">
-        <MobileSiteNav />
-        {children}
+    <PageContext.Provider value={page}>
+      <div className="wall" data-scene={sceneOverride ?? sceneForPath(pathname)}>
+        <main ref={scrollerRef} tabIndex={-1} className="page-panel">
+          <div className="page-content">{children}</div>
+        </main>
+        <HiddenTerminal />
       </div>
-    </div>
+    </PageContext.Provider>
   )
 }
 
 export default Layout
-

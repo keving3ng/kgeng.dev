@@ -1,110 +1,60 @@
-import SiteHeader from '../components/SiteHeader'
-import TerminalPrompt from '../components/TerminalPrompt'
-import { contact, education, experiences, skills } from '../config/cv'
+import type { ReactNode } from 'react'
+import PageHeader from '../components/PageHeader'
+import { education, experiences, skills, type Experience } from '../config/cv'
+import { contactLinks } from '../config/navigation'
 import { paths } from '../config/paths'
-import { usePromptRows } from '../hooks/usePromptRows'
-import { useGoBack, useTerminalNav } from '../hooks/useTerminalNav'
+
+function experienceDates({ startDate, endDate, current }: Experience): string {
+  return `${startDate} to ${current ? 'now' : endDate ?? ''}`.toLowerCase()
+}
+
+function CvSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mb-12">
+      <h2 className="mb-4 font-display text-3xl text-heading">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function CvRow({ name, role, dates }: { name: string; role: string; dates: string }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-6 py-2">
+      <span><b>{name.toLowerCase()}</b>, {role.toLowerCase()}</span>
+      <span>{dates}</span>
+    </div>
+  )
+}
 
 export default function CV() {
-  const goBack = useGoBack(paths.about)
-
-  useTerminalNav({
-    filters: ['cv'],
-    activeFilter: 'cv',
-    onFilterChange: () => {},
-    itemCount: 0,
-    onActivate: () => {},
-    onBack: goBack,
-  })
-
-  const promptRows = usePromptRows()
-
   return (
-    <div className="font-mono pb-12">
-      <SiteHeader />
-
-      <main className="px-2 md:px-0 space-y-6 text-sm">
-        <section className="space-y-2">
-          <h2 className="text-xs text-content-muted">experience</h2>
-          <div className="border-t border-border">
-            {experiences.map((exp) => (
-              <div
-                key={`${exp.company}-${exp.startDate}`}
-                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border py-2.5"
-              >
-                <div className="min-w-0">
-                  <span className="font-medium text-content">{exp.company.toLowerCase()}</span>
-                  <span className="text-content-muted"> — </span>
-                  <span className="text-content-secondary">{exp.role.toLowerCase()}</span>
-                </div>
-                <span className="text-xs text-content-muted shrink-0">
-                  {exp.startDate.toLowerCase()}
-                  {exp.current ? ' - present' : exp.endDate ? ` - ${exp.endDate.toLowerCase()}` : ''}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="space-y-2">
-          <h2 className="text-xs text-content-muted">education</h2>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-y border-border py-2.5">
-            <div className="min-w-0">
-              <span className="font-medium text-content">{education.school.toLowerCase()}</span>
-              <span className="text-content-muted"> — </span>
-              <span className="text-content-secondary">{education.degree.toLowerCase()}</span>
+    <div className="text-lg">
+      <PageHeader title="cv" back={{ label: 'what i do for work', to: paths.about }} />
+      <CvSection title="experience">
+        {experiences.map((experience) => (
+          <CvRow key={experience.company + experience.startDate} name={experience.company} role={experience.role} dates={experienceDates(experience)} />
+        ))}
+      </CvSection>
+      <CvSection title="education">
+        <CvRow name={education.school} role={education.degree} dates={`${education.startYear} to ${education.endYear}`} />
+      </CvSection>
+      <CvSection title="skills">
+        <dl className="space-y-2">
+          {Object.entries(skills).map(([area, items]) => (
+            <div key={area} className="flex gap-4">
+              <dt className="w-24 shrink-0 font-bold">{area}</dt>
+              <dd>{items.join(', ').toLowerCase()}</dd>
             </div>
-            <span className="text-xs text-content-muted shrink-0">
-              {education.startYear} - {education.endYear}
-            </span>
-          </div>
-        </section>
-
-        <section className="space-y-2">
-          <h2 className="text-xs text-content-muted">skills</h2>
-          <div className="space-y-1.5 border-t border-border pt-2.5">
-            {Object.entries(skills).map(([category, items]) => (
-              <div key={category} className="flex flex-wrap gap-2">
-                <span className="w-20 shrink-0 text-content-muted">{category}</span>
-                <span className="text-content-secondary">{items.join(', ').toLowerCase()}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="space-y-2">
-          <h2 className="text-xs text-content-muted">contact</h2>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-2.5">
-            <a
-              href={`mailto:${contact.email}`}
-              className="text-content-secondary hover:text-content transition-colors"
-            >
-              {contact.email}
-            </a>
-            <a
-              href={contact.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-content-secondary hover:text-content transition-colors"
-            >
-              github ↗
-            </a>
-            <a
-              href={contact.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-content-secondary hover:text-content transition-colors"
-            >
-              linkedin ↗
-            </a>
-          </div>
-        </section>
-
-        <div className="mt-8 border-t border-border pt-3 space-y-2">
-          <p className="hidden md:block text-xs text-content-muted">esc back</p>
-          <TerminalPrompt rows={promptRows} />
-        </div>
-      </main>
+          ))}
+        </dl>
+      </CvSection>
+      <CvSection title="contact">
+        <ul className="flex flex-wrap gap-x-6">
+          {contactLinks.map(({ label, url }) => (
+            <li key={url}><a href={url} className="text-link inline-flex min-h-[44px] items-center">{label}</a></li>
+          ))}
+        </ul>
+      </CvSection>
     </div>
   )
 }

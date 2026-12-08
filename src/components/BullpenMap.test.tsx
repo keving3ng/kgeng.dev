@@ -30,8 +30,8 @@ describe('BullpenMap', () => {
     expect(desks.map((d) => d.getAttribute('aria-label'))).toEqual([
       'leon: idle', 'tess: paused', 'coord-1: working', 'coord-2: blocked',
     ])
-    expect(desks[2]).toHaveTextContent('coordinator · vivisualizer')
-    expect(desks[0]).toHaveTextContent('chief of staff · —')
+    expect(desks[2]).toHaveTextContent('coordinator, vivisualizer')
+    expect(desks[0]).toHaveTextContent('chief of staff')
   })
 
   it('lists public projects and the 24h totals', () => {

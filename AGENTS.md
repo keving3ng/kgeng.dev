@@ -77,22 +77,24 @@ npm run check
 
 - **Stack:** React 18 + TypeScript + Vite + Tailwind + React Router; **deploy:** Cloudflare Pages (Functions + optional R2 for image cache).
 - **Client bootstrap:** `src/main.tsx` → `src/App.tsx`.
-- **Routes:** Registered in **`src/config/routes.tsx`** (`appRoutes`); **`src/config/paths.ts`** holds canonical path strings and `postPath(slug)` for permalinks. Do not scatter `"/tools/..."` literals—extend `paths` and wire the route once.
+- **Routes:** Registered in **`src/config/routes.tsx`** (`appRoutes`); **`src/config/paths.ts`** holds canonical path strings and `postPath(slug)` for permalinks. Do not scatter path literals—extend `paths` and wire the route once.
 
 | Path | Page / behavior |
 |------|-----------------|
-| `/` | `Index` (terminal-style index of projects, tools, posts, pages; desktop-only command prompt) |
-| `/work/:slug` | `ProjectDetail` (terminal project page) |
-| `/writing`, `/cv` | `Home` (newsfeed / cv variants) |
-| `/post/:slug` | `PostDetail` (terminal post page) |
-| `/about` | `About` |
+| `/` | `Home`: intro, the "right now" list, then one section per line of `homeSections.ts` |
+| `/work`, `/work/:slug` | `Work` (every project), `ProjectDetail` |
+| `/writing`, `/post/:slug` | `Writing`, `PostDetail` |
+| `/about`, `/cv` | `About` (professional life, links to the cv), `CV` |
 | `/bullpen` | `Bullpen` (Bullpen office map from the public snapshot + Leon's posts) |
-| `/tools/splits`, `/tools/recipeer` | Tool pages |
+| `/trips`, `/trips/:slug` | `Trips`, `TripDetail` |
+| `/cms`, `/cms/posts` | `CmsLogin`, `CmsPosts` (passcode) |
+| `/tools/*` | Removed; sends old links home (`GoneHome`) |
 | `/picks`, `/picks/recipes`, `/picks/recipes/:id` | `Picks`, `Recipes`, `RecipeDetail` |
 
-Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects` in `paths.ts`). The games section was removed.
+Old `/?type=…` links redirect (see `legacyTypePaths` in `paths.ts`).
 
-- **Nav config:** `src/config/navigation.ts` (`mainNav`, `tools`, social links)—URLs must match `paths.ts`.
+- **Contact links:** `src/config/navigation.ts`.
+- **Hidden terminal:** `HiddenTerminal` opens with the backtick key on any page. Nothing links to it.
 
 ---
 
@@ -103,15 +105,17 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 1. Add/update component under `src/pages/`.
 2. Add the path to **`src/config/paths.ts`** (if it’s a named page, not only a param route).
 3. Append `{ path, Component }` to **`appRoutes`** in **`src/config/routes.tsx`**.
-4. If it should appear in the sidebar, update **`src/config/navigation.ts`** (and any filters if it’s feed-related — see `usePostFilters` on blog-style pages).
+4. Start it with `PageHeader`, and give its path a scene in **`src/config/scenes.ts`**. Link to it from a homepage section.
 5. Use semantic color tokens and lowercase UI copy.
 6. Run **`npm run check`**.
 
-### Add a **tool** (e.g. under `/tools/...`)
+### Change the **homepage**
 
-1. New page in `src/pages/`.
-2. Add `paths.tools.*` (or a new segment) in **`paths.ts`**, then register in **`routes.tsx`**.
-3. Entry in **`navigation.ts`** → `tools` array.
+- The "right now" list: edit **`src/config/now.ts`**. Live items (last shipped, shipped today, latest post) fill themselves.
+- Add a section: write its component in `src/components/home/`, then add a line to **`src/config/homeSections.ts`**.
+- Add a colour scene: a `SceneId` in **`src/config/scenes.ts`** and one line per theme in `src/index.css`.
+- Runs on the hill: **`src/config/runs.ts`**. Distance, pace and shape only: never maps or heart rate.
+- `kwant` is not shown as a project (Kevin's call).
 
 ### Add or extend **unit tests**
 
@@ -134,9 +138,9 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 
 **Content:** Posts and recipes live in **Notion**; the app talks only to **`/api/*`** (proxied by Cloudflare Pages Functions).
 
-**Layout pattern:** `Layout` + `Sidebar` + `Newsfeed`-style pages. Filters: **`null` = “all posts”** (not `""`). Articles expand for lazy-loaded body content.
+**Layout pattern:** `Layout` is a coloured wall with one page panel on it. The panel scrolls, not the document: use `PageContext`'s `scrollerRef`, never `window.scrollY`. `data-scene` on the wall sets the palette; the homepage changes it as you scroll.
 
-**Notion rendering:** `NotionRenderer.tsx` maps API blocks to React. Bullpen (Leon) posts have no blocks; `MarkdownRenderer.tsx` renders their markdown through `src/lib/markdown.ts` (marked + DOMPurify; model-written, always sanitized). They list under the index's `leon` filter, not `post`.
+**Notion rendering:** `NotionRenderer.tsx` maps API blocks to React. Bullpen (Leon) posts have no blocks; `MarkdownRenderer.tsx` renders their markdown through `src/lib/markdown.ts` (marked + DOMPurify; model-written, always sanitized). They list on `/bullpen`, not `/writing`.
 
 **D1 migrations:** Pages builds do not apply them. Run `npm run d1:migrate:remote` before pushing code that needs a new migration.
 
@@ -194,7 +198,7 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 
 ## 10. Styling tokens (Tailwind)
 
-Semantic tokens (see `tailwind.config.js`): `bg-surface`, `bg-surface-secondary`, `text-content`, `text-content-secondary`, `text-content-muted`, `text-error`, `border-border`.
+Semantic tokens (see `tailwind.config.js`): `bg-surface`, `bg-surface-secondary`, `text-content`, `text-content-secondary`, `text-content-muted`, `text-error`, `border-border`, `bg-wall`, `text-heading`, `bg-accent` + `text-on-accent`, `bg-hill` + `text-on-hill`. Shared classes: `text-link`, `button`.
 
 ```jsx
 // Good
@@ -204,7 +208,7 @@ Semantic tokens (see `tailwind.config.js`): `bg-surface`, `bg-surface-secondary`
 <div className="bg-white dark:bg-gray-950 …" />
 ```
 
-Light theme: Solarized-based; dark: gray-950 base.
+Each scene has a day and an evening palette in `src/index.css`. Fonts: `font-display` (Bagel Fat One) for headings, `font-sans` (Instrument Sans).
 
 ---
 

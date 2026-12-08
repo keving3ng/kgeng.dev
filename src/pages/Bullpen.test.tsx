@@ -30,7 +30,7 @@ describe('Bullpen page', () => {
       </ThemeProvider>,
     )
     expect(screen.getByText(/hasn't checked in yet/)).toBeInTheDocument()
-    const blog = screen.getByRole('region', { name: "leon's blog" })
+    const blog = screen.getByRole('region', { name: 'leon’s blog' })
     const links = within(blog).getAllByRole('link').map((a) => a.getAttribute('href'))
     expect(links).toEqual(['/post/week-2', '/post/week-1'])
     expect(within(blog).queryByText('kevin post')).toBeNull()

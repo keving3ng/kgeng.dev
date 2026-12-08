@@ -40,6 +40,13 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     root.classList.add(theme)
   }, [theme])
 
+  useEffect(() => {
+    const evening = window.matchMedia('(prefers-color-scheme: dark)')
+    const follow = (): void => setTheme(getSystemTheme())
+    evening.addEventListener('change', follow)
+    return () => evening.removeEventListener('change', follow)
+  }, [])
+
   const cycleTheme = useCallback(() => {
     const currentIndex = themes.findIndex(t => t.id === theme)
     const nextIndex = (currentIndex + 1) % themes.length

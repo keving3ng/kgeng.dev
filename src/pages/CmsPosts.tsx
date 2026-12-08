@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import ThemeToggle from '../components/ThemeToggle'
+import PageHeader from '../components/PageHeader'
 import { paths } from '../config/paths'
 import { useTripAdmin } from '../hooks/useTripAdmin'
 import {
@@ -92,12 +92,12 @@ export default function CmsPosts() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-surface text-content flex items-center justify-center px-4 pb-24">
+      <div className="min-h-[70dvh] flex items-center justify-center px-4 pb-24">
         <div className="w-full max-w-xs space-y-3 text-center">
           <p className="text-sm text-content-secondary">cms session is locked.</p>
           <Link
             to={paths.cms}
-            className="inline-block rounded-full border border-border bg-surface-secondary px-4 py-1.5 text-xs text-content hover:border-content-muted transition-colors"
+            className="inline-block rounded-full border border-border bg-surface-secondary px-4 py-1.5 text-sm text-content hover:border-content-muted transition-colors"
           >
             unlock cms
           </Link>
@@ -115,25 +115,14 @@ export default function CmsPosts() {
   })
 
   return (
-    <div className="min-h-screen pb-16">
-      <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link
-            to={paths.cms}
-            className="inline-block text-xs text-content-muted hover:text-content transition-colors mb-2"
-          >
-            ← cms
-          </Link>
-          <h1 className="text-2xl font-medium text-content">blog management</h1>
-          <p className="mt-1 text-sm text-content-secondary">
-            sync articles from notion into d1. edit content and metadata in notion.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+    <div>
+      <PageHeader
+        title="blog management"
+        back={{ label: 'cms', to: paths.cms }}
+        actions={<>
           <Link
             to={paths.trips}
-            className="rounded-full border border-border px-3 py-1.5 text-xs text-content-secondary hover:text-content transition-colors"
+            className="rounded-full border border-border px-3 py-1.5 text-sm text-content-secondary hover:text-content transition-colors"
           >
             trips
           </Link>
@@ -143,34 +132,35 @@ export default function CmsPosts() {
               void handleSyncAll()
             }}
             disabled={syncing}
-            className="rounded-full bg-content px-3.5 py-1.5 text-xs font-medium text-surface hover:opacity-90 disabled:opacity-50 transition-opacity"
+            className="rounded-full bg-content px-3.5 py-1.5 text-sm font-medium text-surface hover:opacity-90 disabled:opacity-50 transition-opacity"
           >
             {syncing ? 'syncing…' : 'sync'}
           </button>
           <button
             type="button"
             onClick={lock}
-            className="rounded-full border border-border px-3 py-1.5 text-xs text-content-muted hover:text-content"
+            className="rounded-full border border-border px-3 py-1.5 text-sm text-content-muted hover:text-content"
           >
             lock
           </button>
-          <ThemeToggle />
-        </div>
-      </header>
+        </>}
+      >
+        sync articles from notion into d1. edit content and metadata in notion.
+      </PageHeader>
 
       {statusMessage && (
-        <div className="mb-4 rounded-xl border border-border bg-surface-secondary/50 px-4 py-2.5 text-xs text-content">
+        <div className="mb-4 rounded-xl border border-border bg-surface-secondary/50 px-4 py-2.5 text-sm text-content">
           {statusMessage}
         </div>
       )}
 
       {error && (
-        <div className="mb-4 rounded-xl border border-border bg-surface-secondary/50 px-4 py-2.5 text-xs text-error">
+        <div className="mb-4 rounded-xl border border-border bg-surface-secondary/50 px-4 py-2.5 text-sm text-error">
           {error}
         </div>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center gap-2 text-xs">
+      <div className="mb-5 flex flex-wrap items-center gap-2 text-sm">
         {(
           [
             ['all', `all (${posts.length})`],
@@ -209,7 +199,7 @@ export default function CmsPosts() {
                 void handleSyncAll()
               }}
               disabled={syncing}
-              className="rounded-full bg-content px-4 py-1.5 text-xs font-medium text-surface hover:opacity-90 disabled:opacity-50"
+              className="rounded-full bg-content px-4 py-1.5 text-sm font-medium text-surface hover:opacity-90 disabled:opacity-50"
             >
               {syncing ? 'syncing…' : 'sync from notion'}
             </button>
@@ -232,7 +222,7 @@ export default function CmsPosts() {
                         {post.title.toLowerCase()}
                       </h2>
                       <span
-                        className={`rounded-full border px-2 py-0.5 text-[11px] ${
+                        className={`rounded-full border px-2 py-0.5 text-xs ${
                           post.published
                             ? 'border-content bg-surface text-content font-medium'
                             : 'border-border bg-surface text-content-muted'
@@ -242,7 +232,7 @@ export default function CmsPosts() {
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-content-muted">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-content-muted">
                       <span>/post/{post.slug}</span>
                       {post.date && <span>{post.date}</span>}
                       <span>{post.blockCount} blocks</span>
@@ -254,7 +244,7 @@ export default function CmsPosts() {
                         {post.tags.map((tag) => (
                           <span
                             key={tag}
-                            className="rounded-full bg-surface px-2 py-0.5 text-[11px] text-content-secondary"
+                            className="rounded-full bg-surface px-2 py-0.5 text-xs text-content-secondary"
                           >
                             #{tag.toLowerCase()}
                           </span>
@@ -263,7 +253,7 @@ export default function CmsPosts() {
                     )}
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
+                  <div className="flex shrink-0 items-center gap-1.5 text-xs">
                     {post.notionPageId && (
                       <button
                         type="button"

@@ -1,6 +1,5 @@
 import type { ThemeId } from './themes'
-import { mainNav } from './navigation'
-import { paths, postsIndexPath, projectsIndexPath, toolsIndexPath } from './paths'
+import { paths } from './paths'
 import { filterRows, type IndexRow, type RowType } from './indexRows'
 
 export interface CommandContext {
@@ -24,9 +23,10 @@ interface Command {
 }
 
 const DIRS: Record<string, { path: string; type: RowType | null }> = {
-  work: { path: projectsIndexPath, type: 'project' },
-  writing: { path: postsIndexPath, type: 'post' },
-  tools: { path: toolsIndexPath, type: 'tool' },
+  work: { path: paths.work, type: 'project' },
+  writing: { path: paths.writing, type: 'post' },
+  bullpen: { path: paths.bullpen, type: 'bullpen' },
+  trips: { path: paths.trips, type: null },
   picks: { path: paths.picks, type: null },
   recipes: { path: paths.recipes, type: null },
   about: { path: paths.about, type: null },
@@ -55,7 +55,7 @@ const commands: Command[] = [
     help: 'ls [dir] - list things',
     run: ([arg], { rows }) => {
       if (!arg || arg === '~' || arg === '/') {
-        return { output: [...mainNav.map((n) => `${n.label}/`), 'cv/'] }
+        return { output: Object.keys(DIRS).map((name) => `${name}/`) }
       }
       const dir = DIRS[normalizeDir(arg)]
       if (!dir) return { output: [`ls: ${arg}: no such file or directory`] }
@@ -76,7 +76,7 @@ const commands: Command[] = [
   },
   {
     name: 'cat',
-    help: 'cat <name> - describe a project, tool or post',
+    help: 'cat <name> - describe a project or post',
     run: (args, { rows }) => {
       if (args.length === 0) return { output: ['cat: missing file operand'] }
       const row = findRow(args.join(' '), rows)
@@ -86,7 +86,7 @@ const commands: Command[] = [
   },
   {
     name: 'open',
-    help: 'open <name> - open a project, tool or post',
+    help: 'open <name> - open a project or post',
     run: (args, { rows }) => {
       if (args.length === 0) return { output: ['open: missing operand'] }
       const row = findRow(args.join(' '), rows)
@@ -98,7 +98,7 @@ const commands: Command[] = [
   {
     name: 'whoami',
     help: 'who is this',
-    run: () => ({ output: ['kevin geng. product engineer @ faire.'] }),
+    run: () => ({ output: ['kevin geng. software engineer at faire.'] }),
   },
   {
     name: 'theme',

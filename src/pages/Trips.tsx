@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import ThemeToggle from '../components/ThemeToggle'
+import PageHeader from '../components/PageHeader'
 import { useTripAdmin } from '../hooks/useTripAdmin'
 import { createTrip, getTrips } from '../services/trips'
 import { paths, tripPath } from '../config/paths'
@@ -51,34 +51,22 @@ export default function Trips() {
   }
 
   return (
-    <div className="min-h-screen pb-16">
-      <header className="mb-8 flex items-start justify-between gap-4">
-        <div>
-          <Link
-            to={isAuthenticated ? paths.cms : paths.home}
-            className="inline-block text-xs text-content-muted hover:text-content transition-colors mb-2"
-          >
-            {isAuthenticated ? '← cms' : '← home'}
-          </Link>
-          <h1 className="text-2xl font-medium text-content">trips</h1>
-          <p className="mt-1 text-sm text-content-secondary">
-            interactive regional maps, favorite spots, places visited, and saved bookmarks.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {isAuthenticated && (
+    <div>
+      <PageHeader
+        title="trips"
+        back={isAuthenticated ? { label: 'cms', to: paths.cms } : undefined}
+        actions={isAuthenticated && (
             <>
               <Link
                 to={paths.cmsPosts}
-                className="rounded-full border border-border px-3 py-1 text-xs text-content-secondary hover:text-content transition-colors"
+                className="rounded-full border border-border px-3 py-1 text-sm text-content-secondary hover:text-content transition-colors"
               >
                 blog
               </Link>
               <button
                 type="button"
                 onClick={() => setEditMode(!editMode)}
-                className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                className={`rounded-full border px-3 py-1 text-sm transition-colors ${
                   editMode
                     ? 'border-content bg-content text-surface font-medium'
                     : 'border-border bg-surface-secondary text-content-secondary hover:text-content'
@@ -89,22 +77,22 @@ export default function Trips() {
               <button
                 type="button"
                 onClick={lock}
-                className="rounded-full border border-border px-3 py-1 text-xs text-content-muted hover:text-content"
+                className="rounded-full border border-border px-3 py-1 text-sm text-content-muted hover:text-content"
               >
                 lock
               </button>
             </>
-          )}
-          <ThemeToggle />
-        </div>
-      </header>
+        )}
+      >
+        maps of places i’ve been.
+      </PageHeader>
 
       {editMode && (
         <form
           onSubmit={handleCreateTrip}
           className="mb-8 rounded-2xl border border-border bg-surface-secondary/50 p-4 space-y-3"
         >
-          <p className="text-xs font-medium text-content">add a trip</p>
+          <p className="text-sm font-medium text-content">add a trip</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               type="text"
@@ -125,7 +113,7 @@ export default function Trips() {
           <button
             type="submit"
             disabled={creating}
-            className="rounded-xl bg-content px-4 py-1.5 text-xs font-medium text-surface hover:opacity-90 disabled:opacity-50"
+            className="rounded-xl bg-content px-4 py-1.5 text-sm font-medium text-surface hover:opacity-90 disabled:opacity-50"
           >
             {creating ? 'creating…' : '+ create trip'}
           </button>
@@ -137,9 +125,6 @@ export default function Trips() {
       ) : error ? (
         <div className="rounded-2xl border border-border bg-surface-secondary/40 p-6 space-y-3">
           <p className="text-sm text-error">{error}</p>
-          <p className="text-xs text-content-muted">
-            make sure cloudflare d1 migrations have been applied (`npm run d1:migrate:local` for dev).
-          </p>
         </div>
       ) : trips.length === 0 ? (
         <p className="text-sm text-content-muted">no trips yet.</p>
@@ -152,11 +137,11 @@ export default function Trips() {
               className="group rounded-2xl border border-border bg-surface-secondary/40 p-5 transition-all hover:border-content-muted/60 hover:bg-surface-secondary/80"
             >
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-lg font-medium text-content group-hover:underline">
-                  {trip.title}
+                <h2 className="font-display text-3xl text-heading group-hover:underline">
+                  {trip.title.toLowerCase()}
                 </h2>
-                <span className="text-xs text-content-muted">
-                  {trip.regionCount} regions · {trip.spotCount} spots
+                <span className="text-sm text-content-muted">
+                  {trip.regionCount} regions
                 </span>
               </div>
               {trip.subtitle && (

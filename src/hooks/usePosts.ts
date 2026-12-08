@@ -3,14 +3,21 @@ import type { Post, PostWithContent } from '../types/post'
 import { getPosts, getPost } from '../services/posts'
 import { DEV_REFRESH_INTERVAL } from '../config/constants'
 
+/** Last list fetched, so going back to a page shows it at once and keeps its scroll position. */
+let lastPosts: Post[] | null = null
+
 export function usePosts() {
-  const [posts, setPosts] = useState<Post[]>([])
-  const [loading, setLoading] = useState(true)
+  const [posts, setPosts] = useState<Post[]>(lastPosts ?? [])
+  const [loading, setLoading] = useState(lastPosts === null)
   const [error, setError] = useState<string | null>(null)
 
   const fetchPosts = useCallback(() => {
     getPosts()
-      .then(setPosts)
+      .then((next) => {
+        lastPosts = next
+        setPosts(next)
+        setError(null)
+      })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
   }, [])
