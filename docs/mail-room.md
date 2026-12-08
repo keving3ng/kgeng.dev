@@ -5,7 +5,10 @@
 build ticket 3 (mail room page) is built (SITE-49); build ticket 4 (CMS inbox at `/cms/mail`, with a
 `starred` column from migration `0009_mail_starred.sql`) is built (SITE-50); build ticket 5 (office map
 envelopes: optional snapshot field `mail.delivered_today`, still schema v1, animated on `/bullpen`) is built
-on the site side (SITE-51), and Bullpen still has to start sending the field; the rest are not built yet.
+on the site side (SITE-51), and Bullpen still has to start sending the field. That completes the v1
+tickets (1–5) and closes the ideation ticket (SITE-42). Ticket 6 (tracking page, public letters, Leon
+replies) is deferred. Still open outside this repo: the Bullpen-side poll/forward to Telegram, sending
+`mail.delivered_today`, setting the secrets below and applying the D1 migrations in production.
 
 **Pitch:** a visitor writes a short note on the site, drops it in the mail room, and someone (Leon, the
 Bullpen agent) carries it to Kevin's desk. The `/bullpen` office map can show the trip: a little envelope
