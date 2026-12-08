@@ -14,8 +14,10 @@ import Trips from '../pages/Trips'
 import TripDetail from '../pages/TripDetail'
 import Bullpen from '../pages/Bullpen'
 import BakeryPage from '../pages/BakeryPage'
+import Mail from '../pages/Mail'
 import CmsLogin from '../pages/CmsLogin'
 import CmsPosts from '../pages/CmsPosts'
+import CmsMail from '../pages/CmsMail'
 import NotFound from '../pages/NotFound'
 import { paths } from './paths'
 
@@ -40,8 +42,10 @@ export const appRoutes: AppRoute[] = [
   { path: '/trips/:slug', Component: TripDetail },
   { path: paths.bullpen, Component: Bullpen },
   { path: paths.bakery, Component: BakeryPage },
+  { path: paths.mail, Component: Mail },
   { path: paths.cms, Component: CmsLogin },
   { path: paths.cmsPosts, Component: CmsPosts },
+  { path: paths.cmsMail, Component: CmsMail },
   /** The tools were deleted. */
   { path: '/tools/*', Component: GoneHome },
   /** Catch-all; must stay last. */

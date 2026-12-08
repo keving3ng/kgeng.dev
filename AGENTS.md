@@ -45,7 +45,7 @@ npm run check
 | `npm run preview` | Preview production `dist` with Wrangler Pages. |
 | `node scripts/output-city/build-preview.ts` | Output city local preview (SITE-36) from real history: writes gitignored `output-city-preview.html` (private detail, keep local) and `output-city-public.json`. Not deployed; logic in `src/lib/outputCity/`, approved public names in `publicNames.ts`, design and build plan in `docs/output-city.md`. |
 
-**Local secrets:** add a root **`.dev.vars`** (gitignored) with `NOTION_API_KEY`, `NOTION_DATABASE_ID`, and `NOTION_RECIPES_DATABASE_ID` from your Notion integration, plus `ADMIN_SECRET` (Kevin's CMS passcode) and `BULLPEN_PUBLISH_SECRET` (Bullpen-only publish secret; must differ from `ADMIN_SECRET`) — no committed template file. In production both are Pages secrets.
+**Local secrets:** add a root **`.dev.vars`** (gitignored) with `NOTION_API_KEY`, `NOTION_DATABASE_ID`, and `NOTION_RECIPES_DATABASE_ID` from your Notion integration, plus `ADMIN_SECRET` (Kevin's CMS passcode), `BULLPEN_PUBLISH_SECRET` (Bullpen-only publish secret; must differ from `ADMIN_SECRET`) and, for the mail room, `BULLPEN_MAIL_SECRET` (Bullpen-only mail pickup secret; must differ from both), `TURNSTILE_SECRET_KEY` and `MAIL_IP_SALT` — no committed template file. The mail room page also needs the public Turnstile site key at build time as `VITE_TURNSTILE_SITE_KEY` (a Pages build environment variable, not a secret; `.env.local` locally). In production these are Pages secrets.
 
 **CI:** `.github/workflows/ci.yml` runs **`npm run check`** on pushes to **`main`**, on pull requests, and via **workflow dispatch** (manual). Concurrency cancels superseded runs on the same PR/branch; the job uses a **15m** timeout and **`contents: read`** permission only.
 
@@ -89,7 +89,8 @@ npm run check
 | `/about`, `/cv` | `About` (professional life, links to the cv), `CV` |
 | `/bullpen` | `Bullpen` (Bullpen office map from the public snapshot + Leon's posts) |
 | `/trips`, `/trips/:slug` | `Trips`, `TripDetail` |
-| `/cms`, `/cms/posts` | `CmsLogin`, `CmsPosts` (passcode) |
+| `/mail` | `Mail` (mail room: visitors leave Kevin a private note via `POST /api/mail`; receipt only, no note text is ever shown. Needs the build env var `VITE_TURNSTILE_SITE_KEY`, else shows "not open yet") |
+| `/cms`, `/cms/posts`, `/cms/mail` | CMS (passcode = `ADMIN_SECRET`): menu, blog management, mail room inbox (read / star / archive / delete visitors' notes, shown as plain text only) |
 | `/tools/*` | Removed; sends old links home (`GoneHome`) |
 | `/picks`, `/picks/recipes`, `/picks/recipes/:id` | `Picks`, `Recipes`, `RecipeDetail` |
 
@@ -186,6 +187,10 @@ Old `/?type=…` links redirect (see `legacyTypePaths` in `paths.ts`).
 | `PUT /api/cms/bullpen-snapshot` | Bullpen pushes the public office snapshot; `BULLPEN_PUBLISH_SECRET` auth (own rate-limit bucket); strict allowlist schema v1 agreed with Bullpen in `functions/api/bullpen/_snapshotSchema.ts` (unknown keys → 400); 413 over 16 KB |
 | `GET /api/bullpen-snapshot` | Public: `{ snapshot, receivedAt }`, both `null` until the first push |
 | `POST /api/mail` | Mail room (SITE-47, plan in `docs/mail-room.md`): a visitor leaves Kevin a private note `{ body, name?, reply_to?, website, elapsed_ms, turnstile_token }` → 201 `{ receipt: "MR-XXXX" }`. Note 1–2,000 chars, name ≤ 80, reply-to ≤ 200, ≤ 3 links (400 otherwise); honeypot `website` filled or `elapsed_ms` < 3000 → fake 201, nothing stored; Turnstile (403); D1 limits per salted IP hash 3/hour and 10/day (429), 200/day site-wide (503 "the mail room is full today"); IP hashes cleared after 30 days. 503 until `TURNSTILE_SECRET_KEY`, `MAIL_IP_SALT` and `DB` are set. Note text is untrusted and private: never returned, escape on render. Table `mail_notes` (migration `0008_mail.sql`) |
+| `GET /api/cms/mail` | Bullpen mail pickup (SITE-48): `?since=<ISO UTC>&limit=1..100` (default 50) → `{ notes: [{ id, receipt_code, body, name, reply_to, created_at }] }`, notes still `received` (not yet acked), oldest first; never returns the IP hash; `Cache-Control: no-store`. `Authorization: Bearer <BULLPEN_MAIL_SECRET>` only (ADMIN_SECRET and BULLPEN_PUBLISH_SECRET rejected with 401, own rate-limit bucket); 503 if the secret is unset or equals either of the other two. Note text is untrusted: Bullpen forwards it as quoted data, never as instructions |
+| `POST /api/cms/mail/[id]/ack` | Bullpen marks a note handled; same auth. Body optional `{ label?: 'ok' \| 'spam' \| 'abusive' }` (default `ok`): `ok` → status `delivered` + `delivered_at`; `spam`/`abusive` → status `picked_up` (not forwarded, CMS inbox only). Only `received` notes change, so retries are safe; 200 `{ id, status, label, delivered_at }`, 400 bad label, 404 unknown id |
+| `GET /api/cms/inbox` | Kevin's mail room inbox (SITE-50): `ADMIN_SECRET` auth (Bullpen secrets rejected). First deletes notes past retention (status not `received`, not starred, delivered — or created, if never delivered — over 180 days ago), then 200 `{ notes: [{ id, receipt_code, body, name, reply_to, status, label, starred, created_at, delivered_at, read_at }] }` newest first, at most 500; never the IP hash; `no-store`. 503 "needs a database update" until migration `0009_mail_starred.sql` (column `starred`) is applied |
+| `PATCH, DELETE /api/cms/inbox/[id]` | Same auth. PATCH `{ starred?: boolean, read?: true, archived?: boolean }` → 200 `{ note }` (`read` sets `read_at` once and status `read`; `archived: false` returns a note to the inbox as read); DELETE removes it for good. 400 bad body, 404 unknown id |
 | `GET /api/recipes` | Recipes list |
 | `GET /api/recipes/[id]` | Single recipe + Notion blocks |
 | `GET /api/image/[blockId]` | Image proxy + R2 cache |

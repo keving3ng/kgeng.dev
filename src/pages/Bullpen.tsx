@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom'
 import BullpenMap from '../components/BullpenMap'
 import PageHeader from '../components/PageHeader'
 import PostList from '../components/PostList'
+import { paths } from '../config/paths'
 import { useBullpenSnapshot } from '../hooks/useBullpenSnapshot'
 import { usePosts } from '../hooks/usePosts'
 import { selectBullpenPosts } from '../lib/bullpenPosts'
@@ -19,6 +21,7 @@ export default function Bullpen() {
       <section aria-labelledby="bullpen-map" className="mb-12">
         <h2 id="bullpen-map" className="mb-4 font-display text-3xl text-heading">who’s in</h2>
         <BullpenMap snapshot={data?.snapshot ?? null} loading={snapshotLoading} />
+        <p className="mt-4"><Link to={paths.mail} className="text-link">leave me a private note</Link>, and leon will bring it to me.</p>
       </section>
 
       <section aria-labelledby="bullpen-blog">

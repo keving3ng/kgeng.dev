@@ -14,8 +14,10 @@ export const paths = {
   bullpen: '/bullpen',
   /** The whole bakery, zoomed out from the window on the homepage. */
   bakery: '/bakery',
+  mail: '/mail',
   cms: '/cms',
   cmsPosts: '/cms/posts',
+  cmsMail: '/cms/mail',
 } as const
 
 /** Where the old terminal index filters (`/?type=...`) live now. */

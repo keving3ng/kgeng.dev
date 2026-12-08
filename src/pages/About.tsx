@@ -24,6 +24,7 @@ export default function About() {
         </p>
         <p className="pt-3"><Link to={paths.cv} className="button">read my cv</Link></p>
         <ul className="flex flex-wrap gap-x-6">
+          <li><Link to={paths.mail} className="text-link inline-flex min-h-[44px] items-center">leave me a note</Link></li>
           {contactLinks.map(({ label, url }) => (
             <li key={url}><a href={url} className="text-link inline-flex min-h-[44px] items-center">{label}</a></li>
           ))}
