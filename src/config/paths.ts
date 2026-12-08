@@ -17,6 +17,7 @@ export const paths = {
   mail: '/mail',
   cms: '/cms',
   cmsPosts: '/cms/posts',
+  cmsMail: '/cms/mail',
 } as const
 
 /** Index filtered to projects (there is no standalone `/work` list page). */
