@@ -6,14 +6,14 @@ export const paths = {
   home: '/',
   about: '/about',
   cv: '/cv',
-  tools: {
-    splits: '/tools/splits',
-    recipeer: '/tools/recipeer',
-  },
+  work: '/work',
+  writing: '/writing',
   picks: '/picks',
   recipes: '/picks/recipes',
   trips: '/trips',
   bullpen: '/bullpen',
+  /** The whole bakery, zoomed out from the window on the homepage. */
+  bakery: '/bakery',
   world: '/world',
   mail: '/mail',
   cms: '/cms',
@@ -21,14 +21,12 @@ export const paths = {
   cmsMail: '/cms/mail',
 } as const
 
-/** Index filtered to projects (there is no standalone `/work` list page). */
-export const projectsIndexPath = `${paths.home}?type=project`
-
-/** Index filtered to writing/posts (there is no standalone `/writing` list page). */
-export const postsIndexPath = `${paths.home}?type=post`
-
-/** Index filtered to tools (the `tools` tab has no page of its own). */
-export const toolsIndexPath = `${paths.home}?type=tool`
+/** Where the old terminal index filters (`/?type=...`) live now. */
+export const legacyTypePaths: Record<string, string> = {
+  project: paths.work,
+  post: paths.writing,
+  bullpen: paths.bullpen,
+}
 
 /** Permalink path for a blog post (matches `/post/:slug`). */
 export function postPath(slug: string): string {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import ThemeToggle from '../components/ThemeToggle'
+import PageHeader from '../components/PageHeader'
 import { paths } from '../config/paths'
 import { useTripAdmin } from '../hooks/useTripAdmin'
 import {
@@ -101,12 +101,12 @@ export default function CmsMail() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-surface text-content flex items-center justify-center px-4 pb-24">
+      <div className="min-h-[70dvh] flex items-center justify-center px-4 pb-24">
         <div className="w-full max-w-xs space-y-3 text-center">
           <p className="text-sm text-content-secondary">cms session is locked.</p>
           <Link
             to={paths.cms}
-            className="inline-block rounded-full border border-border bg-surface-secondary px-4 py-1.5 text-xs text-content hover:border-content-muted transition-colors"
+            className="inline-block rounded-full border border-border bg-surface-secondary px-4 py-1.5 text-sm text-content hover:border-content-muted transition-colors"
           >
             unlock cms
           </Link>
@@ -125,53 +125,43 @@ export default function CmsMail() {
   const shown = notes.filter((n) => matches(n, filter))
 
   return (
-    <div className="min-h-screen pb-16">
-      <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <Link
-            to={paths.cms}
-            className="inline-block text-xs text-content-muted hover:text-content transition-colors mb-2"
-          >
-            ← cms
-          </Link>
-          <h1 className="text-2xl font-medium text-content">mail room</h1>
-          <p className="mt-1 text-sm text-content-secondary">
-            notes visitors left at /mail. {unreadCount} unread. delivered notes are deleted after 180 days unless
-            starred.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+    <div>
+      <PageHeader
+        title="mail room"
+        back={{ label: 'cms', to: paths.cms }}
+        actions={<>
           <button
             type="button"
             onClick={() => {
               void loadNotes()
             }}
             disabled={loading}
-            className="rounded-full border border-border px-3 py-1.5 text-xs text-content-secondary hover:text-content disabled:opacity-50"
+            className="rounded-full border border-border px-3 py-1.5 text-sm text-content-secondary hover:text-content disabled:opacity-50"
           >
             {loading ? 'loading…' : 'refresh'}
           </button>
           <button
             type="button"
             onClick={lock}
-            className="rounded-full border border-border px-3 py-1.5 text-xs text-content-muted hover:text-content"
+            className="rounded-full border border-border px-3 py-1.5 text-sm text-content-muted hover:text-content"
           >
             lock
           </button>
-          <ThemeToggle />
-        </div>
-      </header>
+        </>}
+      >
+        notes visitors left at /mail. {unreadCount} unread. delivered notes are deleted after 180 days unless starred.
+      </PageHeader>
 
       {error && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-border bg-surface-secondary/50 px-4 py-2.5 text-xs text-error"
+          className="mb-4 rounded-xl border border-border bg-surface-secondary/50 px-4 py-2.5 text-sm text-error"
         >
           {error}
         </div>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center gap-2 text-xs">
+      <div className="mb-5 flex flex-wrap items-center gap-2 text-sm">
         {(['inbox', 'starred', 'spam', 'archived'] as const).map((key) => (
           <button
             key={key}
@@ -212,20 +202,20 @@ export default function CmsMail() {
                         {note.name ?? 'anonymous'}
                       </span>
                       {isUnread(note) && (
-                        <span className="rounded-full border border-content px-2 py-0.5 text-[11px] text-content">new</span>
+                        <span className="rounded-full border border-content px-2 py-0.5 text-sm text-content">new</span>
                       )}
-                      {note.starred && <span className="text-[11px] text-content">★</span>}
+                      {note.starred && <span className="text-sm text-content">★</span>}
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-content-muted">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-content-muted">
                       <span>{note.receipt_code.toLowerCase()}</span>
                       <span>{note.created_at.slice(0, 16).replace('T', ' ')} utc</span>
                       <span>{STATUS_LABELS[note.status]}</span>
                       {note.label && note.label !== 'ok' && <span className="text-error">leon: {note.label}</span>}
                     </div>
-                    {!open && <p className="truncate text-xs text-content-secondary">{note.body}</p>}
+                    {!open && <p className="truncate text-sm text-content-secondary">{note.body}</p>}
                   </button>
 
-                  <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
+                  <div className="flex shrink-0 items-center gap-1.5 text-sm">
                     <button
                       type="button"
                       onClick={() => {
@@ -260,7 +250,7 @@ export default function CmsMail() {
                   <div className="mt-3 space-y-2 border-t border-border pt-3">
                     <p className="whitespace-pre-wrap break-words text-sm text-content">{note.body}</p>
                     {note.reply_to && (
-                      <p className="text-xs text-content-muted">
+                      <p className="text-sm text-content-muted">
                         reply-to (as typed, not checked): <span className="select-all text-content-secondary">{note.reply_to}</span>
                       </p>
                     )}

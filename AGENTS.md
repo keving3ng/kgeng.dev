@@ -43,7 +43,7 @@ npm run check
 | `npm run test:watch` | Vitest watch mode. |
 | `npm run preview` | Preview production `dist` with Wrangler Pages. |
 
-**Local secrets:** add a root **`.dev.vars`** (gitignored) with `NOTION_API_KEY`, `NOTION_DATABASE_ID`, and `NOTION_RECIPES_DATABASE_ID` from your Notion integration, plus `ADMIN_SECRET` (Kevin's CMS passcode), `BULLPEN_PUBLISH_SECRET` (Bullpen-only publish secret; must differ from `ADMIN_SECRET`) and, for the mail room, `BULLPEN_MAIL_SECRET` (Bullpen-only mail pickup secret; must differ from both), `TURNSTILE_SECRET_KEY` and `MAIL_IP_SALT` — no committed template file. The mail room page also needs the public Turnstile site key at build time as `VITE_TURNSTILE_SITE_KEY` (a Pages build environment variable, not a secret; `.env.local` locally). In production these are Pages secrets.
+**Local secrets:** add a root **`.dev.vars`** (gitignored) with `NOTION_API_KEY`, `NOTION_DATABASE_ID`, and `NOTION_RECIPES_DATABASE_ID` from your Notion integration, plus `ADMIN_SECRET` (Kevin's CMS passcode), `BULLPEN_PUBLISH_SECRET` (Bullpen-only publish secret; must differ from `ADMIN_SECRET`) and, for the mail room, `BULLPEN_MAIL_SECRET` (Bullpen-only mail pickup secret; must differ from both), `RUNS_FEED_SECRET` (botkit's runs feed secret; must differ from all three), `TURNSTILE_SECRET_KEY` and `MAIL_IP_SALT` — no committed template file. The mail room page also needs the public Turnstile site key at build time as `VITE_TURNSTILE_SITE_KEY` (a Pages build environment variable, not a secret; `.env.local` locally). In production these are Pages secrets.
 
 **CI:** `.github/workflows/ci.yml` runs **`npm run check`** on pushes to **`main`**, on pull requests, and via **workflow dispatch** (manual). Concurrency cancels superseded runs on the same PR/branch; the job uses a **15m** timeout and **`contents: read`** permission only.
 
@@ -76,25 +76,27 @@ npm run check
 
 - **Stack:** React 18 + TypeScript + Vite + Tailwind + React Router; **deploy:** Cloudflare Pages (Functions + optional R2 for image cache).
 - **Client bootstrap:** `src/main.tsx` → `src/App.tsx`.
-- **Routes:** Registered in **`src/config/routes.tsx`** (`appRoutes`); **`src/config/paths.ts`** holds canonical path strings and `postPath(slug)` for permalinks. Do not scatter `"/tools/..."` literals—extend `paths` and wire the route once.
+- **Routes:** Registered in **`src/config/routes.tsx`** (`appRoutes`); **`src/config/paths.ts`** holds canonical path strings and `postPath(slug)` for permalinks. Do not scatter path literals—extend `paths` and wire the route once.
 
 | Path | Page / behavior |
 |------|-----------------|
-| `/` | `Index` (terminal-style index of projects, tools, posts, pages; desktop-only command prompt) |
-| `/work/:slug` | `ProjectDetail` (terminal project page) |
-| `/writing`, `/cv` | `Home` (newsfeed / cv variants) |
-| `/post/:slug` | `PostDetail` (terminal post page) |
-| `/about` | `About` |
-| `/bullpen` | `Bullpen` (Bullpen office map from the public snapshot + Leon's posts; mail slot links to `/mail`; when the snapshot has `mail.delivered_today`, an envelope walks from the mail slot to Kevin's desk) |
+| `/` | `Home`: intro, the "right now" list, then one section per line of `homeSections.ts` |
+| `/bakery` | `BakeryPage`: the whole building, with staff cards. `/` shows one room of it at a time |
+| `/work`, `/work/:slug` | `Work` (every project), `ProjectDetail` |
+| `/writing`, `/post/:slug` | `Writing`, `PostDetail` |
+| `/about`, `/cv` | `About` (professional life, links to the cv), `CV` |
+| `/bullpen` | `Bullpen` (Bullpen office map from the public snapshot + Leon's posts; when the snapshot has `mail.delivered_today`, an envelope walks from the mail slot to Kevin's desk) |
+| `/trips`, `/trips/:slug` | `Trips`, `TripDetail` |
+| `/world` | `World` (3D map of shipped changes, one tile each; lazy-loaded, see `docs/output-city.md`) |
 | `/mail` | `Mail` (mail room: visitors leave Kevin a private note via `POST /api/mail`; receipt only, no note text is ever shown. Needs the build env var `VITE_TURNSTILE_SITE_KEY`, else shows "not open yet") |
 | `/cms`, `/cms/posts`, `/cms/mail` | CMS (passcode = `ADMIN_SECRET`): menu, blog management, mail room inbox (read / star / archive / delete visitors' notes, shown as plain text only) |
-| `/world` | `World` (3D map of shipped changes, one tile each; lazy-loaded, see `docs/output-city.md`) |
-| `/tools/splits`, `/tools/recipeer` | Tool pages |
+| `/tools/*` | Removed; sends old links home (`GoneHome`) |
 | `/picks`, `/picks/recipes`, `/picks/recipes/:id` | `Picks`, `Recipes`, `RecipeDetail` |
 
-Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects` in `paths.ts`). The games section was removed.
+Old `/?type=…` links redirect (see `legacyTypePaths` in `paths.ts`).
 
-- **Nav config:** `src/config/navigation.ts` (`mainNav`, `tools`, social links)—URLs must match `paths.ts`.
+- **Contact links:** `src/config/navigation.ts`.
+- **Hidden terminal:** `HiddenTerminal` opens with the backtick key on any page. Nothing links to it.
 
 ---
 
@@ -105,15 +107,23 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 1. Add/update component under `src/pages/`.
 2. Add the path to **`src/config/paths.ts`** (if it’s a named page, not only a param route).
 3. Append `{ path, Component }` to **`appRoutes`** in **`src/config/routes.tsx`**.
-4. If it should appear in the sidebar, update **`src/config/navigation.ts`** (and any filters if it’s feed-related — see `usePostFilters` on blog-style pages).
+4. Start it with `PageHeader`, and give its path a scene in **`src/config/scenes.ts`**. Link to it from a homepage section.
 5. Use semantic color tokens and lowercase UI copy.
 6. Run **`npm run check`**.
 
-### Add a **tool** (e.g. under `/tools/...`)
+### Change the **homepage**
 
-1. New page in `src/pages/`.
-2. Add `paths.tools.*` (or a new segment) in **`paths.ts`**, then register in **`routes.tsx`**.
-3. Entry in **`navigation.ts`** → `tools` array.
+- The "right now" list: edit **`src/config/now.ts`**. Live items (last shipped, shipped today, latest post) fill themselves.
+- Add a section: write its component in `src/components/home/`, then add a line to **`src/config/homeSections.ts`**.
+- Add a colour scene: a `SceneId` in **`src/config/scenes.ts`** and one line per theme in `src/index.css`.
+- Runs on the hill: **`src/config/runs.ts`**. Distance, pace and shape only: never maps or heart rate.
+- `kwant` is not shown as a project (Kevin's call).
+
+### Change the **bakery**
+
+- Add a baker: a character in **`src/lib/bakery/cast.ts`**, plus its project key in `PROJECT_BAKERS`. Projects missing from that map never appear (kwant, on purpose).
+- Room cards: **`src/config/bakeryRooms.ts`**. Room positions: `building.ts`; drawings: `roomArt.ts`; what a homepage section shows: `scenes.ts` (all in `src/lib/bakery/`).
+- Real data decides who bakes and when the truck leaves. Idle behaviour is made up. A missing or old feed closes the bakery.
 
 ### Add or extend **unit tests**
 
@@ -136,9 +146,13 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 
 **Content:** Posts and recipes live in **Notion**; the app talks only to **`/api/*`** (proxied by Cloudflare Pages Functions).
 
-**Layout pattern:** `Layout` + `Sidebar` + `Newsfeed`-style pages. Filters: **`null` = “all posts”** (not `""`). Articles expand for lazy-loaded body content.
+**Layout pattern:** `Layout` is a coloured wall with one page panel on it. The panel scrolls, not the document: use `PageContext`'s `scrollerRef`, never `window.scrollY`. `data-scene` on the wall sets the palette; the homepage changes it as you scroll.
 
-**Notion rendering:** `NotionRenderer.tsx` maps API blocks to React. Bullpen (Leon) posts have no blocks; `MarkdownRenderer.tsx` renders their markdown through `src/lib/markdown.ts` (marked + DOMPurify; model-written, always sanitized). They list under the index's `leon` filter, not `post`.
+**Living page:** `src/lib/living/` is plain TypeScript with no React: `livingPage.ts` (breathing edge, loaded after the text by `LivingSkin`), `letters.ts` (squashy headings, through `SquashyText`), `hill.ts` (run hill). Everything must stop when `usePage().still` is true (the visitor's reduced motion setting) and while the tab is hidden. Posts use `<PageHeader plain>`: no squashy letters.
+
+**Bakery and companions:** also plain TypeScript, loaded after the text. `src/lib/bakery/` draws the building (`bakery.ts` starts it, `live.ts` reads the Bullpen feed, `crew.ts` moves the staff); React parts are in `src/components/bakery/`. `src/lib/companions/` is Kevin, leon and the volleyball on the homepage headings. Keep them calm: one moves at a time, and the ball and speech only react to touch. Leave at least 80px between a homepage link and the heading below it, so nobody stands on a link. No page may depend on either.
+
+**Notion rendering:** `NotionRenderer.tsx` maps API blocks to React. Bullpen (Leon) posts have no blocks; `MarkdownRenderer.tsx` renders their markdown through `src/lib/markdown.ts` (marked + DOMPurify; model-written, always sanitized). They list on `/bullpen`, not `/writing`.
 
 **D1 migrations:** Pages builds do not apply them. Run `npm run d1:migrate:remote` before pushing code that needs a new migration.
 
@@ -171,6 +185,8 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 | `PUT /api/cms/bullpen-snapshot` | Bullpen pushes the public office snapshot; `BULLPEN_PUBLISH_SECRET` auth (own rate-limit bucket); strict allowlist schema v1 agreed with Bullpen in `functions/api/bullpen/_snapshotSchema.ts` (unknown keys → 400); optional `mail: { delivered_today: 0..999 }` (SITE-51, count only, never note content) draws the mail room envelope on `/bullpen`; 413 over 16 KB |
 | `POST /api/cms/output-world` | Bullpen sends the public shipped-change feed `{ version: 1, generated_at, changes: [{ project, day }] }`; `BULLPEN_PUBLISH_SECRET` auth (own rate-limit bucket); only approved project keys (`src/lib/outputCity/publicNames.ts`) or null, unknown keys → 400; adds tiles, never moves one; 413 over 256 KB (plan in `docs/output-city.md`) |
 | `GET /api/output-world` | Public: `{ world }` (tiles, totals, streaks), cached 60 s, `null` before the map has tiles |
+| `POST /api/cms/runs` | A daily job sends recent runs `{ version: 1, runs: [{ id, startedAt, meters, movingSeconds, altitude?, speed? }] }`; `RUNS_FEED_SECRET` auth (only this route; botkit on Jonas sends it daily; own bucket); samples become a 72-point shape and are dropped; no names, notes, places or heart rate (unknown fields → 400); resending a run updates it (migration 0012) |
+| `GET /api/runs` | Public: `{ runs }` (this year's count and km, newest 8 runs for the homepage hill, titles made from start time), cached 300 s, `null` before any run. The homepage falls back to `src/config/runs.ts` |
 | `GET /api/bullpen-snapshot` | Public: `{ snapshot, receivedAt }`, both `null` until the first push |
 | `POST /api/mail` | Mail room (SITE-47, plan in `docs/mail-room.md`): a visitor leaves Kevin a private note `{ body, name?, reply_to?, website, elapsed_ms, turnstile_token }` → 201 `{ receipt: "MR-XXXX" }`. Note 1–2,000 chars, name ≤ 80, reply-to ≤ 200, ≤ 3 links (400 otherwise); honeypot `website` filled or `elapsed_ms` < 3000 → fake 201, nothing stored; Turnstile (403); D1 limits per salted IP hash 3/hour and 10/day (429), 200/day site-wide (503 "the mail room is full today"); IP hashes cleared after 30 days. 503 until `TURNSTILE_SECRET_KEY`, `MAIL_IP_SALT` and `DB` are set. Note text is untrusted and private: never returned, escape on render. Table `mail_notes` (migration `0008_mail.sql`) |
 | `GET /api/cms/mail` | Bullpen mail pickup (SITE-48): `?since=<ISO UTC>&limit=1..100` (default 50) → `{ notes: [{ id, receipt_code, body, name, reply_to, created_at }] }`, notes still `received` (not yet acked), oldest first; never returns the IP hash; `Cache-Control: no-store`. `Authorization: Bearer <BULLPEN_MAIL_SECRET>` only (ADMIN_SECRET and BULLPEN_PUBLISH_SECRET rejected with 401, own rate-limit bucket); 503 if the secret is unset or equals either of the other two. Note text is untrusted: Bullpen forwards it as quoted data, never as instructions |
@@ -203,7 +219,7 @@ Legacy `/blog`, `/work`, `/projects`, `/recipes` redirect (see `legacyRedirects`
 
 ## 10. Styling tokens (Tailwind)
 
-Semantic tokens (see `tailwind.config.js`): `bg-surface`, `bg-surface-secondary`, `text-content`, `text-content-secondary`, `text-content-muted`, `text-error`, `border-border`.
+Semantic tokens (see `tailwind.config.js`): `bg-surface`, `bg-surface-secondary`, `text-content`, `text-content-secondary`, `text-content-muted`, `text-error`, `border-border`, `bg-wall`, `text-heading`, `bg-accent` + `text-on-accent`, `bg-hill` + `text-on-hill`. Shared classes: `text-link`, `button`.
 
 ```jsx
 // Good
@@ -213,7 +229,7 @@ Semantic tokens (see `tailwind.config.js`): `bg-surface`, `bg-surface-secondary`
 <div className="bg-white dark:bg-gray-950 …" />
 ```
 
-Light theme: Solarized-based; dark: gray-950 base.
+Each scene has a day and an evening palette in `src/index.css`. Fonts: `font-display` (Bagel Fat One) for headings, `font-sans` (Instrument Sans).
 
 ---
 

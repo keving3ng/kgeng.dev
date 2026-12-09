@@ -9,6 +9,16 @@ import type { WorldHandle } from '../world3d/mount'
 
 const MODEL_URLS = { models: '/world/models.bin', index: '/world/models.json', atlas: '/world/atlas.png' }
 
+/**
+ * Starts the big downloads (the 3D code and the 1 MB of models) while the tiles load, instead of after.
+ * The browser keeps them (public/_headers), so mountWorld's own requests are answered from its cache.
+ * A failed warm-up is ignored: mountWorld fetches again and reports any real error.
+ */
+function warmUpWorld(): void {
+  import('../world3d/mount').catch(() => undefined)
+  Object.values(MODEL_URLS).forEach((url) => fetch(url).catch(() => undefined))
+}
+
 type Status = 'loading' | 'ready' | 'unsupported' | 'empty' | 'error'
 
 const PANEL = 'rounded-xl border border-content-muted bg-surface shadow-lg'
@@ -48,6 +58,7 @@ function World() {
 
   useEffect(() => {
     let cancelled = false
+    if (canRunWorld()) warmUpWorld()
     getOutputWorld()
       .then((loaded) => {
         if (cancelled) return

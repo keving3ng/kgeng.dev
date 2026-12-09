@@ -38,10 +38,10 @@ export default function CmsLogin() {
 
   if (isAuthenticated) {
     return (
-      <div className="min-h-screen bg-surface text-content flex items-center justify-center px-4 pb-24">
+      <div className="min-h-[70dvh] flex items-center justify-center px-4 pb-24">
         <div className="w-full max-w-sm space-y-5">
           <div className="text-center space-y-2">
-            <pre className="inline-block text-left text-xs leading-tight text-content-muted font-mono select-none">
+            <pre className="inline-block text-left text-sm leading-tight text-content-muted font-mono select-none">
               {ASCII_CAT}
             </pre>
             <h1 className="text-sm font-medium text-content">cms</h1>
@@ -54,9 +54,9 @@ export default function CmsLogin() {
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-content">blog management</span>
-                <span className="text-xs text-content-muted">→</span>
+                <span className="text-sm text-content-muted">→</span>
               </div>
-              <p className="mt-1 text-xs text-content-secondary">
+              <p className="mt-1 text-sm text-content-secondary">
                 sync articles from notion into d1.
               </p>
             </Link>
@@ -67,9 +67,9 @@ export default function CmsLogin() {
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-content">mail room</span>
-                <span className="text-xs text-content-muted">→</span>
+                <span className="text-sm text-content-muted">→</span>
               </div>
-              <p className="mt-1 text-xs text-content-secondary">
+              <p className="mt-1 text-sm text-content-secondary">
                 read, star, archive and delete notes from visitors.
               </p>
             </Link>
@@ -80,15 +80,15 @@ export default function CmsLogin() {
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-content">trips</span>
-                <span className="text-xs text-content-muted">→</span>
+                <span className="text-sm text-content-muted">→</span>
               </div>
-              <p className="mt-1 text-xs text-content-secondary">
+              <p className="mt-1 text-sm text-content-secondary">
                 manage trip regions, visited/saved spots, and photos.
               </p>
             </Link>
           </div>
 
-          <div className="flex items-center justify-end text-xs text-content-muted pt-1">
+          <div className="flex items-center justify-end text-sm text-content-muted pt-1">
             <button
               type="button"
               onClick={lock}
@@ -103,9 +103,9 @@ export default function CmsLogin() {
   }
 
   return (
-    <div className="min-h-screen bg-surface text-content flex items-center justify-center px-4 pb-24">
+    <div className="min-h-[70dvh] flex items-center justify-center px-4 pb-24">
       <div className="w-full max-w-xs space-y-4 text-center">
-        <pre className="inline-block text-left text-xs leading-tight text-content-muted font-mono select-none">
+        <pre className="inline-block text-left text-sm leading-tight text-content-muted font-mono select-none">
           {ASCII_CAT}
         </pre>
         <h1 className="text-sm font-medium text-content">you&apos;re not supposed to be here!</h1>
@@ -119,7 +119,7 @@ export default function CmsLogin() {
             disabled={submitting}
             className="w-full rounded-lg border border-border bg-surface-secondary/50 px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-content focus:outline-none disabled:opacity-50"
           />
-          {error && <p className="text-xs text-error text-center">{error}</p>}
+          {error && <p className="text-sm text-error text-center">{error}</p>}
         </form>
       </div>
     </div>

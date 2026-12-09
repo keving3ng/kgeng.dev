@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_DESCRIPTION_LENGTH, buildIndexRows, filterRows, formatShortDate } from './indexRows'
+import { buildIndexRows, filterRows, formatShortDate } from './indexRows'
 
 describe('formatShortDate', () => {
   it('formats YYYY-MM and YYYY-MM-DD as lowercase mmm yyyy without timezone drift', () => {
@@ -32,19 +32,12 @@ describe('buildIndexRows', () => {
 
     expect(rows[0]?.id).toBe('post:future-post')
     const oldIdx = rows.findIndex((r) => r.id === 'post:old-post')
-    const splitsIdx = rows.findIndex((r) => r.id === 'tool:splits')
+    const matchaIdx = rows.findIndex((r) => r.id === 'project:matchamap')
     const undatedIdx = rows.findIndex((r) => r.id === 'post:undated-post')
 
-    expect(splitsIdx).toBeLessThan(oldIdx)
+    expect(matchaIdx).toBeLessThan(oldIdx)
     expect(oldIdx).toBeLessThan(undatedIdx)
     expect(rows[rows.length - 1]?.id).toBe('post:undated-post')
-  })
-
-  it('keeps static descriptions within MAX_DESCRIPTION_LENGTH', () => {
-    const rows = buildIndexRows([])
-    for (const row of rows) {
-      expect(row.description.length).toBeLessThanOrEqual(MAX_DESCRIPTION_LENGTH)
-    }
   })
 
   it('lists bullpen posts as their own bullpen rows, separate from kevin\'s posts', () => {

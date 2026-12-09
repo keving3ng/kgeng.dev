@@ -1,39 +1,105 @@
+@import '@fontsource/bagel-fat-one/latin-400.css';
+@import '@fontsource-variable/instrument-sans/wght.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Every scene (src/config/scenes.ts) has a day and an evening palette: page, wall, heading, text.
+ * Everything else is mixed from those four, so a new scene is one line here per theme.
+ */
 @layer base {
-  *,
-  *::before,
-  *::after {
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  /* The wall colour of the hello scene, shown until the app loads. */
+  html {
+    background-color: #f4a3b5;
+  }
+  @media (prefers-color-scheme: dark) {
+    html {
+      background-color: #4a1f3c;
+    }
   }
 
-  /* Light theme (Solarized) */
+  :root {
+    --color-accent: #6b2b57;
+    --color-on-accent: #ffffff;
+    --color-hill: #6a1d3f;
+    --color-eye: #ffffff;
+    --color-pupil: #2a1636;
+    --color-on-hill: #ffffff;
+  }
+
   .light {
-    --color-surface: #fdf6e3;
-    --color-surface-secondary: #eee8d5;
-    --color-content: #073642;
-    --color-content-secondary: #586e75;
-    --color-content-muted: #657b83;
-    --color-border: #eee8d5;
-    --color-error: #dc2626;
+    color-scheme: light;
+    --color-error: #a3123a;
   }
 
-  /* Dark theme */
   .dark {
-    --color-surface: #030712;
-    --color-surface-secondary: #111827;
-    --color-content: #f3f4f6;
-    --color-content-secondary: #9ca3af;
-    --color-content-muted: #6b7280;
-    --color-border: #1f2937;
-    --color-error: #ef4444;
+    color-scheme: dark;
+    --color-accent: #ffd9cf;
+    --color-on-accent: #2a1636;
+    --color-hill: #2a0d1c;
+    --color-error: #ffb0b8;
   }
 
-  body {
-    @apply min-h-screen bg-surface text-content antialiased;
+  .light [data-scene='hello'] { --color-surface: #b4f0dc; --color-wall: #f4a3b5; --color-heading: #6b2b57; --color-content: #2a1636; }
+  .light [data-scene='bullpen'] { --color-surface: #c9d5ff; --color-wall: #5b78e6; --color-heading: #2c3a9c; --color-content: #1d1746; }
+  .light [data-scene='factory'] { --color-surface: #ffe2a0; --color-wall: #f2a03d; --color-heading: #a8330f; --color-content: #2a1636; }
+  .light [data-scene='jonas'] { --color-surface: #2b2450; --color-wall: #3d4d80; --color-heading: #ffb35c; --color-content: #ffffff; }
+  .light [data-scene='writing'] { --color-surface: #ffd25e; --color-wall: #f08a3c; --color-heading: #8a2a1c; --color-content: #2a1636; }
+  .light [data-scene='trips'] { --color-surface: #cfeeff; --color-wall: #4fb0c6; --color-heading: #0f5470; --color-content: #2a1636; }
+  .light [data-scene='running'] { --color-surface: #ffb08f; --color-wall: #f2774b; --color-heading: #6a1d3f; --color-content: #2a1636; }
+  .light [data-scene='cafe'] { --color-surface: #ffd9cf; --color-wall: #f08d7a; --color-heading: #8a2f2f; --color-content: #2a1636; }
+
+  .dark [data-scene='hello'] { --color-surface: #17352f; --color-wall: #4a1f3c; --color-heading: #ffb3c6; --color-content: #eafff7; }
+  .dark [data-scene='bullpen'] { --color-surface: #1b2452; --color-wall: #0f1636; --color-heading: #a9bcff; --color-content: #eef1ff; }
+  .dark [data-scene='factory'] { --color-surface: #452a0c; --color-wall: #7a3a0a; --color-heading: #ffc869; --color-content: #fff4df; }
+  .dark [data-scene='jonas'] { --color-surface: #1d183a; --color-wall: #0f0c22; --color-heading: #ffb35c; --color-content: #ffffff; }
+  .dark [data-scene='writing'] { --color-surface: #4a2c0a; --color-wall: #6e2f10; --color-heading: #ffd25e; --color-content: #fff3d6; }
+  .dark [data-scene='trips'] { --color-surface: #0f3a4a; --color-wall: #08222d; --color-heading: #9be3f5; --color-content: #e9f9ff; }
+  .dark [data-scene='running'] { --color-surface: #4d1f22; --color-wall: #7a2c1c; --color-heading: #ffb08f; --color-content: #fff0ea; }
+  .dark [data-scene='cafe'] { --color-surface: #4a2226; --color-wall: #2c1114; --color-heading: #ffb9aa; --color-content: #fff0ec; }
+
+  /* jonas is dark by day too. */
+  .light [data-scene='jonas'] {
+    color-scheme: dark;
+    --color-accent: #ffb35c;
+    --color-on-accent: #2a1636;
+    --color-error: #ffb0b8;
   }
+
+  [data-scene] {
+    --color-surface-secondary: color-mix(in srgb, var(--color-content) 9%, var(--color-surface));
+    --color-content-secondary: color-mix(in srgb, var(--color-content) 90%, var(--color-surface));
+    --color-content-muted: color-mix(in srgb, var(--color-content) 78%, var(--color-surface));
+    --color-border: color-mix(in srgb, var(--color-content) 26%, var(--color-surface));
+  }
+
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+}
+
+@keyframes toy-wiggle {
+  20% { transform: rotate(-12deg); }
+  45% { transform: rotate(9deg); }
+  70% { transform: rotate(-5deg); }
+}
+@keyframes toy-swing {
+  15% { transform: rotate(22deg); }
+  40% { transform: rotate(-14deg); }
+  65% { transform: rotate(7deg); }
+  85% { transform: rotate(-3deg); }
+}
+@keyframes toy-pop {
+  40% { transform: scale(1.25) translateY(-6px); }
+}
+@keyframes baker-bob {
+  50% { transform: translateY(-3px) scaleY(1.04); }
+}
+@keyframes toy-spin {
+  to { transform: rotate(360deg); }
 }
 
 @layer components {
@@ -63,109 +129,342 @@
     }
   }
 
-  .name-ripple-char {
-    display: inline-block;
-    transform-origin: 50% 85%;
-    will-change: transform;
+  /* The page panel scrolls, not the document: the wall stays put around it. */
+  .wall {
+    --panel-width: calc(100vw - 1rem);
+    --page-padding: 1.25rem;
+    @apply fixed inset-0 bg-wall text-content font-sans antialiased;
+    transition: background-color 0.5s;
   }
-  @keyframes name-pop {
-    0% {
-      transform: scale(1) translateY(0);
-    }
-    55% {
-      transform: scale(1.1) translateY(-2px);
-    }
-    100% {
-      transform: scale(1) translateY(0);
-    }
+  .page-panel {
+    @apply absolute inset-x-2 bottom-0 overflow-y-auto overflow-x-hidden rounded-t-3xl bg-surface outline-none;
+    top: calc(0.75rem + env(safe-area-inset-top));
+    overscroll-behavior: contain;
+    transition: background-color 0.5s;
   }
-  @keyframes name-glitch {
-    0%, 100% {
-      transform: translate(0, 0);
-      opacity: 1;
+  @media (min-width: 768px) {
+    .wall {
+      --panel-width: min(100vw - 44px, 1080px);
+      --page-padding: 3.5rem;
     }
-    20% {
-      transform: translate(-2px, 1px);
-      opacity: 0.55;
-    }
-    40% {
-      transform: translate(2px, -1px);
-      opacity: 0.9;
-    }
-    60% {
-      transform: translate(-1px, 0);
-      opacity: 0.45;
-    }
-    80% {
-      transform: translate(1px, 1px);
-      opacity: 1;
+    .page-panel {
+      inset: 22px;
+      border-radius: 38px;
     }
   }
-  @keyframes name-dim {
-    0%, 100% {
-      opacity: 1;
-    }
-    45% {
-      opacity: 0.25;
+  @media (min-width: 1040px) {
+    .page-panel {
+      inset: 22px max(22px, calc(50% - 540px));
     }
   }
-  @keyframes name-wavedash {
-    0% {
-      transform: translate(0, 0) skewX(0deg);
-    }
-    30% {
-      transform: translate(-4px, -3px) skewX(-10deg);
-    }
-    65% {
-      transform: translate(5px, 0) skewX(8deg);
-    }
-    100% {
-      transform: translate(0, 0) skewX(0deg);
-    }
+  /* The living skin replaces the panel's own background once it is drawn. */
+  .living-skin {
+    @apply pointer-events-none invisible absolute inset-0 h-full w-full;
   }
-  @keyframes name-drop {
-    0%, 100% {
-      transform: translateY(0);
-    }
-    30% {
-      transform: translateY(-6px);
-    }
-    65% {
-      transform: translateY(2px);
-    }
-    85% {
-      transform: translateY(-1px);
-    }
+  .wall[data-alive] .living-skin {
+    @apply visible;
   }
-  @keyframes name-bracket-left {
-    0%, 100% {
-      transform: translateX(6px);
-      opacity: 0;
-    }
-    25%, 75% {
-      transform: translateX(0);
-      opacity: 1;
-    }
+  .wall[data-alive] .page-panel {
+    background-color: transparent;
+    transition: none;
   }
-  @keyframes name-bracket-right {
-    0%, 100% {
-      transform: translateX(-6px);
-      opacity: 0;
-    }
-    25%, 75% {
-      transform: translateX(0);
-      opacity: 1;
-    }
+  .flesh {
+    fill: var(--color-surface);
+    transition: fill 0.5s;
   }
-}
+  .rim {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 44px;
+  }
+  .wall[data-alive='moving'] .rim {
+    pointer-events: stroke;
+    cursor: grab;
+    touch-action: none;
+  }
+  .wall[data-alive='moving'] .rim:active {
+    cursor: grabbing;
+  }
+  .page-content {
+    @apply mx-auto w-full max-w-4xl pt-5 md:pt-9;
+    padding-inline: var(--page-padding);
+    padding-bottom: max(4rem, env(safe-area-inset-bottom));
+  }
+  /* Breaks out of .page-content to fill the bottom of the panel. */
+  .run-hill {
+    /* Headroom for whoever is standing on the hill. */
+    @apply pt-20;
+    margin-inline: calc(50% - var(--panel-width) / 2);
+    margin-bottom: calc(-1 * max(4rem, env(safe-area-inset-bottom)));
+  }
+  .run-hill-ground {
+    padding-inline: max(var(--page-padding), calc(var(--panel-width) / 2 - 28rem + var(--page-padding)));
+    padding-bottom: max(2rem, env(safe-area-inset-bottom));
+  }
+  /* As big as fits: the panel is narrower when the bakery is beside it. */
+  .home-name {
+    @apply mb-6 mt-4 font-display leading-none text-heading;
+    font-size: min(9rem, calc((var(--panel-width) - 2 * var(--page-padding)) * 0.187));
+  }
+  .home-heading {
+    @apply mb-5 font-display leading-[0.95] text-heading;
+    font-size: min(6rem, calc((var(--panel-width) - 2 * var(--page-padding)) * 0.185));
+  }
 
-@layer utilities {
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+  /*
+   * The bakery. On the homepage it is a window: across the top on phones, framed on tablets, and beside
+   * the page on wide screens. /bakery shows the whole building. Its drawings keep their own colours.
+   */
+  .bakery-stage {
+    --bakery-sky: #96d4f5;
+    --bakery-hills: #6bb58e;
+    @apply absolute select-none overflow-hidden;
+    background: var(--bakery-sky);
   }
-  .scrollbar-hide::-webkit-scrollbar {
+  .bakery-layer {
+    @apply absolute inset-0 block h-full w-full;
+  }
+  .bakery-sky {
+    fill: var(--bakery-sky);
+  }
+  .bakery-hills {
+    fill: var(--bakery-hills);
+  }
+  .bakery-stars {
+    opacity: 0;
+  }
+  .bakery-stage[data-dark] .bakery-stars {
+    opacity: 1;
+  }
+  .bakery-stage [data-room] {
+    cursor: pointer;
+  }
+  .bakery-person {
+    cursor: grab;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .bakery-person:active {
+    cursor: grabbing;
+  }
+  .speech {
+    --tail: 50%;
+    @apply pointer-events-none absolute left-0 top-0 z-10 w-max rounded-2xl border-2 border-pupil bg-eye px-3 py-1 text-sm font-semibold text-pupil;
+    max-width: 190px;
+  }
+  .speech[hidden] {
     display: none;
   }
-}
+  .speech::after {
+    @apply absolute border-pupil bg-eye;
+    content: '';
+    left: calc(var(--tail) - 5px);
+    bottom: -7px;
+    width: 10px;
+    height: 10px;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  /* Kevin, leon and the ball, who live on the homepage's headings. */
+  .companions {
+    @apply pointer-events-none absolute left-0 top-0 z-10 h-0 w-0;
+  }
+  .companions svg {
+    @apply absolute left-0 top-0 h-px w-px overflow-visible;
+  }
+  .companion {
+    cursor: grab;
+    pointer-events: auto;
+    /* A swipe up or down still scrolls the page. */
+    touch-action: pan-y;
+  }
+  .companion-ball {
+    cursor: grab;
+    pointer-events: auto;
+    touch-action: none;
+  }
 
+  .bakery-strip {
+    @apply absolute flex items-center;
+  }
+
+  [data-bakery='window'] {
+    --window-height: calc(min(47vw, 30vh) + env(safe-area-inset-top));
+  }
+  [data-bakery='window'] .bakery-label {
+    visibility: hidden;
+  }
+  [data-bakery='window'] .bakery-stage {
+    inset: 0 0 auto;
+    height: var(--window-height);
+  }
+  [data-bakery='window'] .bakery-strip {
+    inset-inline: 1rem;
+    top: var(--window-height);
+    height: 60px;
+    pointer-events: none;
+  }
+  [data-bakery='window'] .bakery-strip .button {
+    @apply min-h-[44px] px-5 text-base;
+    pointer-events: auto;
+  }
+  .bakery-news {
+    @apply hidden;
+  }
+  /* Says what the small window is, in its top left corner. */
+  .bakery-window-label {
+    @apply pointer-events-none absolute left-2 z-10 rounded-full bg-pupil px-3 py-0.5 text-xs font-semibold text-eye sm:text-sm;
+    top: calc(0.5rem + env(safe-area-inset-top));
+  }
+  [data-bakery='window'] .page-panel {
+    top: calc(var(--window-height) + 68px);
+  }
+  @media (min-width: 701px) and (max-aspect-ratio: 9/10) {
+    [data-bakery='window'] {
+      --window-height: min(283px, 26vh);
+    }
+    [data-bakery='window'] .bakery-stage {
+      inset: 28px auto auto calc(50% - 250px);
+      width: 500px;
+      box-shadow: 0 0 0 10px #fff6ea;
+    }
+    [data-bakery='window'] .bakery-strip {
+      top: calc(var(--window-height) + 38px);
+      left: calc(50% - 260px);
+      right: auto;
+    }
+    [data-bakery='window'] .page-panel {
+      top: calc(var(--window-height) + 112px);
+      inset-inline: 22px;
+      bottom: 22px;
+      border-radius: 38px;
+    }
+  }
+  @media (min-width: 701px) and (min-aspect-ratio: 9/10) {
+    [data-bakery='window'] {
+      --side-width: min(40vw, 620px);
+      --window-width: calc(var(--side-width) - 2 * clamp(22px, 2.8vw, 44px));
+      --window-height: calc(var(--window-width) * 0.5667);
+      --window-top: calc(50% - var(--window-height) / 2 - 34px);
+      --panel-width: calc(100vw - 22px - var(--side-width));
+      --page-padding: clamp(1.5rem, 4vw, 4.5rem);
+    }
+    [data-bakery='window'] .bakery-stage {
+      inset: var(--window-top) calc((var(--side-width) - var(--window-width)) / 2) auto auto;
+      width: var(--window-width);
+      box-shadow: 0 0 0 10px #fff6ea;
+    }
+    [data-bakery='window'] .bakery-strip {
+      @apply flex-col justify-start gap-3 text-center;
+      inset: calc(50% + var(--window-height) / 2) 0 auto auto;
+      width: var(--side-width);
+      height: auto;
+      padding-inline: clamp(22px, 2.8vw, 44px);
+    }
+    .bakery-news {
+      @apply block rounded-2xl bg-surface px-4 py-1 text-sm font-semibold;
+    }
+    [data-bakery='window'] .page-panel {
+      inset: 22px var(--side-width) 22px 22px;
+      border-radius: 38px;
+    }
+  }
+
+  [data-bakery='building'] .page-panel {
+    @apply sr-only;
+  }
+  [data-bakery='building'] .living-skin {
+    @apply invisible;
+  }
+  [data-bakery='building'] .bakery {
+    @apply absolute inset-0 flex flex-col;
+  }
+  [data-bakery='building'] .bakery-stage {
+    @apply relative min-h-0 flex-1;
+  }
+  .bakery-bar {
+    @apply shrink-0 bg-pupil px-4 pt-1 text-eye;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .bakery-status {
+    @apply min-h-[3rem] text-base font-semibold leading-snug;
+  }
+  /* Phones on their side: the controls go beside the building. */
+  @media (min-width: 600px) and (max-height: 520px) {
+    [data-bakery='building'] .bakery {
+      @apply flex-row;
+    }
+    .bakery-bar {
+      @apply overflow-y-auto;
+      width: 236px;
+      padding-right: max(1rem, env(safe-area-inset-right));
+    }
+  }
+  @media (min-width: 1200px) and (min-height: 521px) {
+    .bakery-bar {
+      @apply flex items-center gap-6 pb-1;
+    }
+    .bakery-status {
+      @apply flex min-h-0 flex-1 items-center;
+    }
+  }
+  .bakery-card {
+    @apply absolute inset-x-0 bottom-0 z-20 space-y-3 overflow-y-auto rounded-t-3xl bg-surface px-6 pt-4 text-content;
+    max-height: 60%;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+  /* Things in the rooms that move when tapped (src/lib/bakery/toys.ts). */
+  .bakery-toy {
+    cursor: pointer;
+    transform-box: fill-box;
+  }
+  .bakery-toy[data-toy='wiggle'] { transform-origin: 50% 100%; }
+  .bakery-toy[data-toy='swing'] { transform-origin: 50% 0; }
+  .bakery-toy[data-toy='pop'] { transform-origin: 50% 100%; }
+  .bakery-toy[data-toy='ring'] { transform-origin: 50% 100%; }
+  .bakery-toy[data-toy='spin'] { transform-origin: 50% 50%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .bakery-toy.is-playing[data-toy='wiggle'] { animation: toy-wiggle 0.7s ease-out; }
+    .bakery-toy.is-playing[data-toy='swing'] { animation: toy-swing 1.6s ease-out; }
+    .bakery-toy.is-playing[data-toy='pop'] { animation: toy-pop 0.6s ease-out; }
+    .bakery-toy.is-playing[data-toy='ring'] { animation: toy-wiggle 0.5s linear; }
+    .bakery-toy.is-playing[data-toy='spin'] { animation: toy-spin 1.2s ease-out; }
+  }
+  /* The agents beside each project on /work, breathing. */
+  .work-baker {
+    transform-origin: 50% 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .work-baker { animation: baker-bob 2.2s ease-in-out infinite; }
+  }
+  .bakery-card-step {
+    @apply min-h-[44px] rounded-full bg-surface-secondary px-4 font-bold hover:opacity-80;
+  }
+  .bakery-card-title {
+    @apply font-display text-4xl text-heading;
+  }
+  @media (min-width: 768px) {
+    .bakery-card {
+      @apply rounded-3xl;
+      inset: 16px 16px auto auto;
+      width: 350px;
+      max-height: calc(100% - 100px);
+    }
+  }
+
+  .text-link {
+    @apply font-semibold underline underline-offset-4 decoration-2 hover:decoration-4;
+  }
+  .button {
+    @apply inline-flex min-h-[48px] items-center rounded-full bg-accent px-6 py-2 text-lg font-bold text-on-accent hover:opacity-90;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wall,
+    .flesh,
+    .page-panel {
+      transition: none;
+    }
+  }
+}

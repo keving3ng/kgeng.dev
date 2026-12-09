@@ -86,7 +86,7 @@ export default function SpotCard({
       } ${editMode && !editing ? 'cursor-grab active:cursor-grabbing' : ''}`}
     >
       {editing ? (
-        <form onSubmit={handleSave} className="space-y-2 text-xs" onClick={(e) => e.stopPropagation()}>
+        <form onSubmit={handleSave} className="space-y-2 text-sm" onClick={(e) => e.stopPropagation()}>
           <input
             type="text"
             value={name}
@@ -119,7 +119,7 @@ export default function SpotCard({
             className="w-full rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-content outline-none focus:border-content-muted"
           />
           {spot.bucket === 'visited' && (
-            <label className="inline-flex items-center gap-2 text-xs text-content-secondary cursor-pointer select-none">
+            <label className="inline-flex items-center gap-2 text-sm text-content-secondary cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={recommended}
@@ -165,7 +165,7 @@ export default function SpotCard({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 {editMode && (
-                  <span aria-hidden="true" className="text-xs text-content-muted select-none">
+                  <span aria-hidden="true" className="text-sm text-content-muted select-none">
                     ::
                   </span>
                 )}
@@ -185,12 +185,12 @@ export default function SpotCard({
                   )}
                 </h4>
                 {spot.category && (
-                  <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-[11px] text-content-secondary">
+                  <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs text-content-secondary">
                     {spot.category}
                   </span>
                 )}
                 {spot.bucket === 'visited' && spot.recommended && !editMode && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-secondary px-2 py-0.5 text-[11px] font-medium text-content">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-secondary px-2 py-0.5 text-xs font-medium text-content">
                     <span aria-hidden="true" style={{ color: '#f59e0b' }}>
                       ★
                     </span>
@@ -205,7 +205,7 @@ export default function SpotCard({
                       void onUpdate({ recommended: !spot.recommended })
                     }}
                     aria-pressed={spot.recommended}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition-colors ${
+                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors ${
                       spot.recommended
                         ? 'border-content bg-surface-secondary font-medium text-content'
                         : 'border-border text-content-muted hover:text-content'
@@ -219,13 +219,13 @@ export default function SpotCard({
                 )}
               </div>
               {spot.note && (
-                <p className="mt-1 text-xs leading-relaxed text-content-secondary">{spot.note}</p>
+                <p className="mt-1 text-sm leading-relaxed text-content-secondary">{spot.note}</p>
               )}
             </div>
 
             {editMode && (
               <div
-                className="flex shrink-0 items-center gap-1.5 text-[11px]"
+                className="flex shrink-0 items-center gap-1.5 text-xs"
                 onClick={(e) => e.stopPropagation()}
               >
                 <button
@@ -278,7 +278,7 @@ export default function SpotCard({
                         void onDeleteImage(img.id)
                       }}
                       aria-label="delete photo"
-                      className="absolute right-1 top-1 rounded-full bg-surface/90 px-1.5 py-0.5 text-[10px] text-error shadow-sm hover:bg-surface"
+                      className="absolute right-1 top-1 rounded-full bg-surface/90 px-1.5 py-0.5 text-xs text-error shadow-sm hover:bg-surface"
                     >
                       ×
                     </button>
@@ -289,7 +289,7 @@ export default function SpotCard({
           )}
 
           {editMode && (
-            <div className="flex items-center justify-between pt-1 text-[11px]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between pt-1 text-xs" onClick={(e) => e.stopPropagation()}>
               <label className="cursor-pointer text-content-muted hover:text-content transition-colors">
                 <input
                   type="file"

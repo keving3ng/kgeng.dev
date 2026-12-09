@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
-import BullpenMap, { STALE_AFTER_MS } from './BullpenMap'
+import BullpenMap from './BullpenMap'
+import { STALE_AFTER_MS } from '../lib/bullpenLayout'
 import type { BullpenSnapshot } from '../types/bullpen'
 
 const NOW = Date.parse('2026-12-03T06:32:00Z')
@@ -30,8 +31,8 @@ describe('BullpenMap', () => {
     expect(desks.map((d) => d.getAttribute('aria-label'))).toEqual([
       'leon: idle', 'tess: paused', 'coord-1: working', 'coord-2: blocked',
     ])
-    expect(desks[2]).toHaveTextContent('coordinator · vivisualizer')
-    expect(desks[0]).toHaveTextContent('chief of staff · —')
+    expect(desks[2]).toHaveTextContent('coordinator, vivisualizer')
+    expect(desks[0]).toHaveTextContent('chief of staff')
   })
 
   it('lists public projects and the 24h totals', () => {

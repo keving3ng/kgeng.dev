@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
-import ThemeToggle from '../components/ThemeToggle'
+import { useParams, useSearchParams } from 'react-router-dom'
+import PageHeader from '../components/PageHeader'
 import TaiwanRegionMap from '../components/trips/TaiwanRegionMap'
 import RegionPinMap from '../components/trips/RegionPinMap'
 import SpotCard from '../components/trips/SpotCard'
@@ -452,42 +452,17 @@ export default function TripDetail() {
   )
 
   return (
-    <div className="min-h-screen overflow-x-hidden pb-16 touch-manipulation">
-      <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="mb-2 flex items-center gap-3 text-xs text-content-muted">
-            <Link to={paths.trips} className="hover:text-content transition-colors">
-              ← trips
-            </Link>
-            {selectedRegion && (
-              <>
-                <span>/</span>
-                <button
-                  type="button"
-                  onClick={() => selectRegion(null)}
-                  className="hover:text-content transition-colors"
-                >
-                  all regions
-                </button>
-              </>
-            )}
-          </div>
-          <h1 className="text-2xl font-medium text-content">
-            {data?.trip.title ?? slug}
-          </h1>
-          {data?.trip.subtitle && (
-            <p className="mt-1 text-sm text-content-secondary">{data.trip.subtitle}</p>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {isAuthenticated && (
+    <div className="touch-manipulation">
+      <PageHeader
+        title={(data?.trip.title ?? slug ?? '').toLowerCase()}
+        back={{ label: 'trips', to: paths.trips }}
+        actions={isAuthenticated && (
             <>
               {editMode && data && data.regions.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setShowMapsListImport((v) => !v)}
-                  className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                  className={`rounded-full border px-3 py-1 text-sm transition-colors ${
                     showMapsListImport
                       ? 'border-content bg-content text-surface font-medium'
                       : 'border-border bg-surface-secondary text-content-secondary hover:text-content'
@@ -507,7 +482,7 @@ export default function TripDetail() {
                     setShowMapsListImport(false)
                   }
                 }}
-                className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                className={`rounded-full border px-3 py-1 text-sm transition-colors ${
                   editMode
                     ? 'border-content bg-content text-surface font-medium'
                     : 'border-border bg-surface-secondary text-content-secondary hover:text-content'
@@ -518,21 +493,27 @@ export default function TripDetail() {
               <button
                 type="button"
                 onClick={lock}
-                className="rounded-full border border-border px-3 py-1 text-xs text-content-muted hover:text-content"
+                className="rounded-full border border-border px-3 py-1 text-sm text-content-muted hover:text-content"
               >
                 lock
               </button>
             </>
-          )}
-          <ThemeToggle />
-        </div>
-      </header>
+        )}
+      >
+        {data?.trip.subtitle}
+      </PageHeader>
+
+      {selectedRegion && (
+        <button type="button" onClick={() => selectRegion(null)} className="text-link mb-4 min-h-[44px]">
+          all regions
+        </button>
+      )}
 
       {editMode && showMapsListImport && data && data.regions.length > 0 && (
-        <div className="mb-6 rounded-2xl border border-border bg-surface-secondary/40 p-4 space-y-3 text-xs">
+        <div className="mb-6 rounded-2xl border border-border bg-surface-secondary/40 p-4 space-y-3 text-sm">
           <div>
             <h3 className="text-sm font-medium text-content">import from google maps list</h3>
-            <p className="text-[11px] text-content-muted">
+            <p className="text-xs text-content-muted">
               paste a public shared google maps list link — spots auto-match to the nearest region by pin.
             </p>
           </div>
@@ -544,7 +525,7 @@ export default function TripDetail() {
               onChange={(e) => setMapsListUrl(e.target.value)}
               placeholder="https://maps.app.goo.gl/… or google.com/maps/placelists/list/…"
               required
-              className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-content outline-none focus:border-content-muted"
+              className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-content outline-none focus:border-content-muted"
             />
             <button
               type="submit"
@@ -644,13 +625,13 @@ export default function TripDetail() {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium text-content">{spot.name}</span>
                         {spot.lat !== null && spot.lng !== null && (
-                          <span className="text-[10px] text-content-muted">
+                          <span className="text-xs text-content-muted">
                             {spot.lat.toFixed(3)}, {spot.lng.toFixed(3)}
                           </span>
                         )}
                       </div>
                       {spot.note && (
-                        <p className="text-[11px] text-content-secondary">{spot.note}</p>
+                        <p className="text-xs text-content-secondary">{spot.note}</p>
                       )}
                     </div>
                     <select
@@ -661,7 +642,7 @@ export default function TripDetail() {
                           prev.map((item, i) => (i === idx ? { ...item, regionId } : item)),
                         )
                       }}
-                      className="rounded border border-border bg-surface-secondary px-2 py-1 text-[11px] text-content outline-none"
+                      className="rounded border border-border bg-surface-secondary px-2 py-1 text-xs text-content outline-none"
                     >
                       {data.regions.map((r) => (
                         <option key={r.id} value={r.id}>
@@ -710,7 +691,7 @@ export default function TripDetail() {
       ) : error || !data ? (
         <div className="rounded-2xl border border-border bg-surface-secondary/40 p-6 space-y-2">
           <p className="text-sm text-error">{error ?? 'trip not found'}</p>
-          <p className="text-xs text-content-muted">
+          <p className="text-sm text-content-muted">
             apply d1 migrations (`0001_trips.sql` & `0002_seed_taiwan.sql`) to initialize this trip.
           </p>
         </div>
@@ -740,9 +721,9 @@ export default function TripDetail() {
                       <h2 className="text-lg font-medium text-content">{selectedRegion.name}</h2>
                     </div>
                     {selectedRegion.summary && (
-                      <p className="text-xs text-content-secondary">{selectedRegion.summary}</p>
+                      <p className="text-sm text-content-secondary">{selectedRegion.summary}</p>
                     )}
-                    <div className="flex flex-wrap gap-3 pt-1 text-xs text-content-muted">
+                    <div className="flex flex-wrap gap-3 pt-1 text-sm text-content-muted">
                       {SPOT_BUCKETS.map((b) => {
                         const count = selectedRegion.spots.filter((s) => s.bucket === b).length
                         return (
@@ -776,7 +757,7 @@ export default function TripDetail() {
                       <button
                         type="button"
                         onClick={() => setShowPinMapInEdit((v) => !v)}
-                        className="rounded-full border border-border bg-surface px-3 py-1 text-xs text-content-secondary hover:text-content"
+                        className="rounded-full border border-border bg-surface px-3 py-1 text-sm text-content-secondary hover:text-content"
                       >
                         {showPinMapInEdit || hasPinnedSpots ? 'hide pin map' : '+ pin map'}
                       </button>
@@ -784,7 +765,7 @@ export default function TripDetail() {
                     <button
                       type="button"
                       onClick={() => selectRegion(null)}
-                      className="rounded-full border border-border bg-surface px-3 py-1 text-xs text-content-secondary hover:text-content transition-colors"
+                      className="rounded-full border border-border bg-surface px-3 py-1 text-sm text-content-secondary hover:text-content transition-colors"
                     >
                       ← all regions
                     </button>
@@ -806,7 +787,7 @@ export default function TripDetail() {
 
                 {/* 2-bucket drag-and-drop breakdown */}
                 {editMode && (
-                  <p className="text-xs text-content-muted">
+                  <p className="text-sm text-content-muted">
                     drag and drop spots within or between sections to organize them.
                   </p>
                 )}
@@ -847,9 +828,9 @@ export default function TripDetail() {
                           style={{ backgroundColor: meta.accent }}
                         />
                         <h3 className="text-sm font-medium text-content">{meta.label}</h3>
-                        <span className="text-xs text-content-muted">{bucketSpots.length}</span>
+                        <span className="text-sm text-content-muted">{bucketSpots.length}</span>
                       </div>
-                      <p className="mt-0.5 text-[11px] text-content-muted">{meta.hint}</p>
+                      <p className="mt-0.5 text-xs text-content-muted">{meta.hint}</p>
                     </div>
 
                     {editMode && (
@@ -859,7 +840,7 @@ export default function TripDetail() {
                           setAddingBucket(addingBucket === bucket ? null : bucket)
                           setNewSpotRecommended(false)
                         }}
-                        className="rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-content-secondary hover:text-content"
+                        className="rounded-full border border-border bg-surface px-2.5 py-1 text-sm text-content-secondary hover:text-content"
                       >
                         + add
                       </button>
@@ -869,7 +850,7 @@ export default function TripDetail() {
                   {editMode && addingBucket === bucket && (
                     <form
                       onSubmit={(e) => handleCreateSpot(e, bucket)}
-                      className="mb-3 space-y-2 rounded-xl border border-border bg-surface p-3 text-xs"
+                      className="mb-3 space-y-2 rounded-xl border border-border bg-surface p-3 text-sm"
                     >
                       <div className="space-y-1">
                         <div className="flex gap-1.5">
@@ -898,9 +879,9 @@ export default function TripDetail() {
                             {mapsFillLoading ? 'reading…' : 'fill'}
                           </button>
                         </div>
-                        {mapsFillError && <p className="text-[11px] text-error">{mapsFillError}</p>}
+                        {mapsFillError && <p className="text-xs text-error">{mapsFillError}</p>}
                         {newSpotLat !== null && newSpotLng !== null && (
-                          <p className="text-[11px] text-content-muted">
+                          <p className="text-xs text-content-muted">
                             pin: {newSpotLat.toFixed(4)}, {newSpotLng.toFixed(4)}
                           </p>
                         )}
@@ -937,7 +918,7 @@ export default function TripDetail() {
                         className="w-full rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-content outline-none focus:border-content-muted"
                       />
                       {bucket === 'visited' && (
-                        <label className="inline-flex items-center gap-2 text-xs text-content-secondary cursor-pointer select-none">
+                        <label className="inline-flex items-center gap-2 text-sm text-content-secondary cursor-pointer select-none">
                           <input
                             type="checkbox"
                             checked={newSpotRecommended}
@@ -972,7 +953,7 @@ export default function TripDetail() {
 
                   <div className="flex-1 space-y-2.5">
                     {bucketSpots.length === 0 ? (
-                      <p className="py-6 text-center text-xs text-content-muted">
+                      <p className="py-6 text-center text-sm text-content-muted">
                         {editMode ? 'drop a spot here or click + add' : 'nothing here yet'}
                       </p>
                     ) : (
@@ -1027,7 +1008,7 @@ export default function TripDetail() {
                 regions ({data.regions.length})
               </h2>
               {editMode && (
-                <span className="text-xs text-content-muted">drag regions to reorder</span>
+                <span className="text-sm text-content-muted">drag regions to reorder</span>
               )}
             </div>
 
@@ -1065,17 +1046,17 @@ export default function TripDetail() {
                           <span className="text-base font-medium text-content hover:underline">
                             {region.name}
                           </span>
-                          <span className="text-xs text-content-muted">
+                          <span className="text-sm text-content-muted">
                             {region.spots.length} spots
                           </span>
                         </div>
                         {region.summary && (
-                          <p className="mt-1 text-xs text-content-secondary">{region.summary}</p>
+                          <p className="mt-1 text-sm text-content-secondary">{region.summary}</p>
                         )}
                       </button>
 
                       {editMode && (
-                        <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
+                        <div className="flex shrink-0 items-center gap-1.5 text-xs">
                           <button
                             type="button"
                             onClick={() => setPaintingRegionId(isPainting ? null : region.id)}
@@ -1128,7 +1109,7 @@ export default function TripDetail() {
                 onSubmit={handleCreateRegion}
                 className="rounded-2xl border border-dashed border-border bg-surface-secondary/25 p-4 space-y-3"
               >
-                <p className="text-xs font-medium text-content">+ add region</p>
+                <p className="text-sm font-medium text-content">+ add region</p>
                 <input
                   type="text"
                   value={newRegionName}
@@ -1142,7 +1123,7 @@ export default function TripDetail() {
                   value={newRegionSummary}
                   onChange={(e) => setNewRegionSummary(e.target.value)}
                   placeholder="short summary"
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-content outline-none focus:border-content-muted"
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-sm text-content outline-none focus:border-content-muted"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
@@ -1161,7 +1142,7 @@ export default function TripDetail() {
                   </div>
                   <button
                     type="submit"
-                    className="rounded-xl bg-content px-3.5 py-1.5 text-xs font-medium text-surface"
+                    className="rounded-xl bg-content px-3.5 py-1.5 text-sm font-medium text-surface"
                   >
                     create region
                   </button>
@@ -1187,7 +1168,7 @@ export default function TripDetail() {
               className="max-h-[82vh] w-auto rounded-xl object-contain shadow-xl"
             />
             {lightboxImage.caption && (
-              <p className="text-center text-xs text-surface">{lightboxImage.caption}</p>
+              <p className="text-center text-sm text-surface">{lightboxImage.caption}</p>
             )}
           </div>
         </div>

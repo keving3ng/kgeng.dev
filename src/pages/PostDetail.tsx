@@ -1,102 +1,56 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import SiteHeader from '../components/SiteHeader'
-import TerminalPrompt from '../components/TerminalPrompt'
-import NotionRenderer from '../components/NotionRenderer'
 import MarkdownRenderer from '../components/MarkdownRenderer'
-import { usePost, usePosts } from '../hooks/usePosts'
-import { useGoBack, useTerminalNav } from '../hooks/useTerminalNav'
-import { buildIndexRows, formatShortDate } from '../config/indexRows'
-import { paths, postPath, postsIndexPath } from '../config/paths'
+import NotionRenderer from '../components/NotionRenderer'
+import PageHeader from '../components/PageHeader'
+import { formatShortDate } from '../config/indexRows'
+import { paths, postPath } from '../config/paths'
+import { usePost } from '../hooks/usePosts'
+import type { PostWithContent } from '../types/post'
+
+const COPIED_MESSAGE_MS = 2000
+
+function CopyLinkButton({ slug }: { slug: string }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${postPath(slug)}`)
+    } catch (err) {
+      console.error('could not copy the post link', err)
+      return
+    }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), COPIED_MESSAGE_MS)
+  }
+  return <button type="button" onClick={copy} className="text-link">{copied ? 'copied' : 'copy link'}</button>
+}
+
+function PostBody({ post }: { post: PostWithContent }) {
+  if (post.blocks.length > 0) return <NotionRenderer blocks={post.blocks} />
+  if (post.markdown) return <MarkdownRenderer markdown={post.markdown} />
+  return <p>nothing written here yet.</p>
+}
 
 export default function PostDetail() {
   const { slug } = useParams<{ slug: string }>()
   const { post, loading, error } = usePost(slug ?? null)
-  const { posts } = usePosts()
-  const [copied, setCopied] = useState(false)
+  const byLeon = post?.source === 'bullpen'
+  const back = byLeon ? { label: 'bullpen', to: paths.bullpen } : { label: 'writing', to: paths.writing }
 
-  const goBack = useGoBack(paths.home)
-
-  useTerminalNav({
-    filters: ['post'],
-    activeFilter: 'post',
-    onFilterChange: () => {},
-    itemCount: 0,
-    onActivate: () => {},
-    onBack: goBack,
-  })
-
-  const promptRows = useMemo(() => buildIndexRows(posts), [posts])
-
-  const copyLink = () => {
-    if (!slug) return
-    navigator.clipboard.writeText(`${window.location.origin}${postPath(slug)}`)
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 2000)
-  }
+  if (error) return <PageHeader plain title="that post didn’t load" back={back}>{error.toLowerCase()}</PageHeader>
+  if (!post) return <PageHeader plain title={loading ? 'loading…' : 'no such post'} back={back} />
 
   return (
-    <div className="font-mono pb-12">
-      <SiteHeader />
-
-      <main className="px-2 md:px-0">
-        {loading ? (
-          <p className="text-sm text-content-muted">loading post...</p>
-        ) : error ? (
-          <div className="space-y-4 text-sm">
-            <p className="text-error">{error}</p>
-            <Link to={postsIndexPath} className="inline-block text-content hover:text-content-secondary transition-colors">
-              ← back to writing
-            </Link>
-          </div>
-        ) : !post ? (
-          <p className="text-sm text-content-muted">post not found.</p>
-        ) : (
-          <article className="space-y-6">
-            <header className="space-y-2 border-b border-border pb-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-xl font-medium text-content">{post.title.toLowerCase()}</h2>
-                {post.date && (
-                  <span className="text-xs text-content-muted">{formatShortDate(post.date)}</span>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-content-muted">
-                {post.source === 'bullpen' && (
-                  <span>
-                    by leon ·{' '}
-                    <Link to={paths.bullpen} className="hover:text-content transition-colors">
-                      bullpen agent
-                    </Link>
-                  </span>
-                )}
-                {post.tags.map((tag) => (
-                  <span key={tag}>#{tag.toLowerCase()}</span>
-                ))}
-                <button
-                  type="button"
-                  onClick={copyLink}
-                  className="text-content-muted hover:text-content transition-colors"
-                >
-                  {copied ? 'copied' : 'copy link'}
-                </button>
-              </div>
-            </header>
-
-            {post.blocks.length > 0 ? (
-              <NotionRenderer blocks={post.blocks} />
-            ) : post.markdown ? (
-              <MarkdownRenderer markdown={post.markdown} />
-            ) : (
-              <p className="text-sm text-content-muted italic">no content</p>
-            )}
-          </article>
-        )}
-
-        <div className="mt-8 border-t border-border pt-3 space-y-2">
-          <p className="hidden md:block text-xs text-content-muted">esc back</p>
-          <TerminalPrompt rows={promptRows} />
-        </div>
-      </main>
-    </div>
+    <article>
+      <PageHeader plain title={post.title.trim().toLowerCase()} back={back}>
+        <p className="flex flex-wrap gap-x-5 gap-y-1 text-base">
+          {post.date && <span>{formatShortDate(post.date)}</span>}
+          {byLeon && <span>by leon, <Link to={paths.bullpen} className="text-link">an ai agent</Link></span>}
+          {post.tags.map((tag) => <span key={tag}>#{tag.toLowerCase()}</span>)}
+          <CopyLinkButton slug={post.slug} />
+        </p>
+      </PageHeader>
+      <div className="max-w-prose text-lg"><PostBody post={post} /></div>
+    </article>
   )
 }

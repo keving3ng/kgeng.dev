@@ -73,7 +73,7 @@ export default function TaiwanRegionMap({
 
   return (
     <div className="relative flex flex-col items-center justify-center rounded-2xl border border-border bg-surface-secondary/50 p-4 sm:p-6">
-      <div className="mb-3 flex min-h-[2rem] w-full items-center justify-between gap-2 text-xs">
+      <div className="mb-3 flex min-h-[2rem] w-full items-center justify-between gap-2 text-sm">
         {paintingRegionId ? (
           <span className="rounded-full border border-border bg-surface px-3 py-1 text-content">
             paint mode: click counties on the map to assign
@@ -81,7 +81,7 @@ export default function TaiwanRegionMap({
           </span>
         ) : activeHoverRegion ? (
           <span
-            className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium text-surface"
+            className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium text-surface"
             style={{ backgroundColor: activeHoverRegion.color }}
           >
             <span>{activeHoverRegion.name}</span>
@@ -89,7 +89,7 @@ export default function TaiwanRegionMap({
           </span>
         ) : (
           <span className="text-content-muted">
-            hover or click a colored region to explore spots
+            tap a colored region to see its spots
           </span>
         )}
       </div>
@@ -231,7 +231,7 @@ export default function TaiwanRegionMap({
               onClick={() => onSelectRegion(region.id)}
               onMouseEnter={() => setHoveredRegionId(region.id)}
               onMouseLeave={() => setHoveredRegionId(null)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-all ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm transition-all ${
                 isActive
                   ? 'border-content text-content font-medium shadow-sm'
                   : 'border-border bg-surface text-content-secondary hover:text-content'

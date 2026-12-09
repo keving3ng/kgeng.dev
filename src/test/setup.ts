@@ -7,7 +7,7 @@ if (typeof window !== 'undefined') {
   const { cleanup } = await import('@testing-library/react')
   afterEach(() => cleanup())
 
-  // jsdom has no matchMedia; ThemeContext and MobileSiteNav need one.
+  // jsdom has no matchMedia; ThemeContext and useStill need one.
   window.matchMedia = (query: string) => ({
     matches: false,
     media: query,
@@ -18,4 +18,14 @@ if (typeof window !== 'undefined') {
     removeEventListener: () => {},
     dispatchEvent: () => false,
   })
+
+  // Nor scrollIntoView.
+  Element.prototype.scrollIntoView = () => {}
+
+  // Nor ResizeObserver; nothing has a size in jsdom anyway.
+  window.ResizeObserver = class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
 }
