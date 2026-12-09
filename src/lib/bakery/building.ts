@@ -4,6 +4,14 @@ import type { Point } from '../living/outline'
 
 const ROOMS = ['founder', 'press', 'gym', 'leon', 'lunch', 'pong', 'cafe', 'orders', 'bakeA', 'bakeB', 'oven', 'dock'] as const
 const ROOF_SPOTS = ['court', 'garden'] as const
+/**
+ * Where each room goes, left to right and top to bottom. Orders sits right above the bakery in both,
+ * so a ticket goes down to the bakers, then on to the oven and the dock.
+ */
+const ORDER_BY_COLUMNS: Record<2 | 4, readonly IndoorRoomId[]> = {
+  2: ['founder', 'press', 'gym', 'leon', 'lunch', 'pong', 'orders', 'cafe', 'bakeA', 'bakeB', 'oven', 'dock'],
+  4: ['founder', 'press', 'gym', 'leon', 'orders', 'pong', 'lunch', 'cafe', 'bakeA', 'bakeB', 'oven', 'dock'],
+}
 
 export type IndoorRoomId = (typeof ROOMS)[number]
 export type RoomId = IndoorRoomId | (typeof ROOF_SPOTS)[number]
@@ -44,7 +52,7 @@ export function planBuilding(columns: 2 | 4): Building {
   const shaft = columnX(columns / 2) - GAP / 2 - SHAFT_WIDTH / 2
   const roofSpot = (middle: number): Point => ({ x: middle - ROOM_WIDTH / 2, y: ROOF_DECK - FLOOR })
   const room = (id: IndoorRoomId): Point => {
-    const index = ROOMS.indexOf(id)
+    const index = ORDER_BY_COLUMNS[columns].indexOf(id)
     return { x: columnX(index % columns), y: ROOMS_TOP + Math.floor(index / columns) * (ROOM_HEIGHT + GAP) }
   }
   return {

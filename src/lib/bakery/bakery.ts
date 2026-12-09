@@ -8,6 +8,7 @@ import { aboveHead, Drawing } from './drawing'
 import type { BakeryNews } from './live'
 import type { Person } from './person'
 import { between, clamp, pick } from './random'
+import { playToy } from './toys'
 import { windowScene } from './scenes'
 import { hourNow, skyAt } from './sky'
 
@@ -256,6 +257,8 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
 
   function pickRoom(event: MouseEvent): void {
     if (!(event.target instanceof Element)) return
+    const toyElement = event.target.closest('[data-toy]')
+    if (toyElement) return playToy(toyElement)
     const id = event.target.closest('[data-room]')?.getAttribute('data-room')
     if (id) events.onPick({ kind: 'room', id: id as RoomId })
   }

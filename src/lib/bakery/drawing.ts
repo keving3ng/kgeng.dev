@@ -9,6 +9,7 @@ import { liftHeight, poseOf } from './posing'
 import { between, clamp } from './random'
 import { OVEN_FIRE, PATTERNS, ROOM_ART, ROOM_FRONT_ART, TRUCK } from './roomArt'
 import { shell, surroundings } from './shellArt'
+import { TOYS } from './toys'
 
 /** Draws the crew and their building into the stage. */
 
@@ -46,7 +47,7 @@ const label = (id: RoomId): string =>
   ROOM_LABELS[id] ? `<g data-label="" class="bakery-label" transform="translate(5 5)"><rect rx="4" fill="#fff"/><text fill="#2a1636" font-weight="700">${ROOM_LABELS[id]}</text></g>` : ''
 
 const roofSpotArea = '<rect y="40" width="300" height="114" fill="transparent"/>'
-const backdrop = (id: RoomId): string => roomGroup(id, `${id === 'court' || id === 'garden' ? roofSpotArea : ''}${ROOM_ART[id]}${label(id)}`)
+const backdrop = (id: RoomId): string => roomGroup(id, `${id === 'court' || id === 'garden' ? roofSpotArea : ''}${ROOM_ART[id]}${TOYS[id] ?? ''}${label(id)}`)
 const lightsOut = (id: RoomId): string => roomGroup(id, `<rect width="${ROOM_WIDTH}" height="${ROOM_HEIGHT}" fill="#140b26" opacity=".74"/>`)
 
 const stars = (): string =>
