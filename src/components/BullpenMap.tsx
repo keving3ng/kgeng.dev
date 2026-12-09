@@ -59,6 +59,40 @@ function ProjectRow({ project, now }: { project: BullpenProject; now: number }) 
   )
 }
 
+/** Most envelopes drawn on Kevin's desk; the count text carries the exact number. */
+const MAX_DESK_ENVELOPES = 5
+
+/**
+ * Mail room (docs/mail-room.md, build ticket 5): an envelope walks from the mail slot to Kevin's desk
+ * when Leon has delivered notes today. Built from a single public count; no note content exists here.
+ */
+function MailRoute({ deliveredToday }: { deliveredToday: number }) {
+  const hasMail = deliveredToday > 0
+  const summary = hasMail
+    ? `${deliveredToday} ${deliveredToday === 1 ? 'note' : 'notes'} delivered to kevin today`
+    : 'no notes delivered today'
+  return (
+    <div role="group" aria-label="mail room" className="space-y-1 text-xs text-content-muted">
+      <div className="flex items-center gap-2">
+        <span className="whitespace-nowrap">mail slot</span>
+        <span aria-hidden="true" className="relative flex-1 h-4 border-b border-dashed border-border">
+          {hasMail && <span data-testid="walking-envelope" className="mail-envelope-walk absolute bottom-0 text-content">✉</span>}
+        </span>
+        <span className="whitespace-nowrap">
+          kevin's desk
+          {hasMail && (
+            <span aria-hidden="true" className="text-content">
+              {' '}
+              {'✉'.repeat(Math.min(deliveredToday, MAX_DESK_ENVELOPES))}
+            </span>
+          )}
+        </span>
+      </div>
+      <p>{summary}</p>
+    </div>
+  )
+}
+
 function Placeholder({ message }: { message: string }) {
   return (
     <div className="border border-dashed border-border px-4 py-8 text-center text-sm text-content-muted">{message}</div>
@@ -93,6 +127,7 @@ export default function BullpenMap({ snapshot, loading, now = Date.now() }: Bull
           ))}
         </ul>
       )}
+      {snapshot.mail && <MailRoute deliveredToday={snapshot.mail.delivered_today} />}
       <p className="text-xs text-content-muted">
         last 24h: {shipped_24h} shipped · {runs_24h} runs · {triaged_24h} triaged · {stale ? `last seen ${age}` : `updated ${age}`}
       </p>

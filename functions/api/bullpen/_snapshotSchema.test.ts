@@ -28,11 +28,17 @@ describe('parseBullpenSnapshot (v1)', () => {
     expect(parseBullpenSnapshot({ ...valid, agents: [], projects: [] }).ok).toBe(true)
   })
 
+  it('accepts the optional mail count (mail room envelopes)', () => {
+    const raw = { ...valid, mail: { delivered_today: 3 } }
+    expect(parseBullpenSnapshot(raw)).toEqual({ ok: true, snapshot: raw })
+  })
+
   it.each([
     ['top level', { ...valid, prompt: 'secret prompt' }],
     ['agent', { ...valid, agents: [{ ...agent, ticket: 'SITE-1 fix login' }] }],
     ['project', { ...valid, projects: [{ ...project, repoPath: '/Users/kevin/code/x' }] }],
     ['totals', { ...valid, totals: { ...valid.totals, error: 'boom' } }],
+    ['mail', { ...valid, mail: { delivered_today: 1, last_note: 'hi kevin, my address is…' } }],
   ])('rejects an unknown key at the %s level so private data cannot leak', (_level, raw) => {
     expect(parseBullpenSnapshot(raw).ok).toBe(false)
   })
@@ -64,6 +70,9 @@ describe('parseBullpenSnapshot (v1)', () => {
     ['total over 9999', { ...valid, totals: { ...valid.totals, triaged_24h: 10000 } }],
     ['fractional total', { ...valid, totals: { ...valid.totals, shipped_24h: 1.5 } }],
     ['missing total', { ...valid, totals: { shipped_24h: 1, runs_24h: 3 } }],
+    ['mail count as text', { ...valid, mail: { delivered_today: '3' } }],
+    ['mail count over 999', { ...valid, mail: { delivered_today: 1000 } }],
+    ['mail without a count', { ...valid, mail: {} }],
   ])('rejects %s', (_label, raw) => {
     expect(parseBullpenSnapshot(raw).ok).toBe(false)
   })

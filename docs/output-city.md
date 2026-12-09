@@ -31,8 +31,8 @@ Public feed, sent by Bullpen (`POST /api/cms/output-world`, `Authorization: Bear
 - Schema and validation: `src/lib/outputWorld/feed.ts`. Route: `functions/api/cms/output-world.ts`.
 - `GET /api/output-world` is public and cached for 60 seconds: `{ world }` with the tiles (`id`, `project`,
   `day`, `q`, `r`), `totals` and `streaks`. `world` is `null` until the map has tiles.
-- D1: migration `0009_output_world.sql` (tables, and a trigger that refuses to change a placed tile) and
-  `0010_output_world_seed.sql` (the first data: the changes shipped so far, reduced to the public fields).
+- D1: migration `0010_output_world.sql` (tables, and a trigger that refuses to change a placed tile) and
+  `0011_output_world_seed.sql` (the first data: the changes shipped so far, reduced to the public fields).
 
 ## The saved map
 

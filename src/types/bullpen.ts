@@ -26,6 +26,8 @@ export interface BullpenSnapshot {
   agents: BullpenAgent[]
   projects: BullpenProject[]
   totals: { shipped_24h: number; runs_24h: number; triaged_24h: number }
+  /** Mail room: notes Leon delivered to Kevin today. Count only; absent until Bullpen sends it. */
+  mail?: { delivered_today: number }
 }
 
 export interface BullpenSnapshotResponse {

@@ -72,3 +72,55 @@ export async function forgetOldIpHashes(db: D1Database, now: Date): Promise<void
   const cutoff = new Date(now.getTime() - MAIL_RATE_LIMITS.IP_HASH_RETENTION_DAYS * DAY_MS).toISOString()
   await db.prepare('UPDATE mail_notes SET ip_hash = NULL WHERE ip_hash IS NOT NULL AND created_at < ?').bind(cutoff).run()
 }
+
+/** A note as Bullpen picks it up. Never includes the IP hash. Text is untrusted visitor data. */
+export interface PendingMailNote {
+  id: string
+  receipt_code: string
+  body: string
+  name: string | null
+  reply_to: string | null
+  created_at: string
+}
+
+export const MAIL_PICKUP_LIMITS = { DEFAULT: 50, MAX: 100 } as const
+
+/**
+ * Notes waiting for Bullpen (status `received`), oldest first. `since` (ISO time) skips notes
+ * created at or before it; a note stays pending until it is acked, whatever `since` says.
+ */
+export async function listPendingMailNotes(db: D1Database, since: string | null, limit: number): Promise<PendingMailNote[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, receipt_code, body, name, reply_to, created_at FROM mail_notes
+       WHERE status = 'received' AND created_at > ?
+       ORDER BY created_at, id LIMIT ?`,
+    )
+    .bind(since ?? '', limit)
+    .all<PendingMailNote>()
+  return results ?? []
+}
+
+export type MailLabel = 'ok' | 'spam' | 'abusive'
+export type AckResult = { found: false } | { found: true; status: string; label: MailLabel | null; delivered_at: string | null }
+
+/**
+ * Bullpen is done with a note. Label `ok` (the default) means Leon carried it to Kevin:
+ * status `delivered`. `spam` / `abusive` means it was not forwarded: status `picked_up`, so it
+ * only shows in the CMS inbox. Only a `received` note changes; acking again is a no-op.
+ */
+export async function ackMailNote(db: D1Database, id: string, label: MailLabel, now: Date): Promise<AckResult> {
+  const delivered = label === 'ok'
+  await db
+    .prepare(
+      `UPDATE mail_notes SET status = ?, label = ?, delivered_at = ?
+       WHERE id = ? AND status = 'received'`,
+    )
+    .bind(delivered ? 'delivered' : 'picked_up', label, delivered ? now.toISOString() : null, id)
+    .run()
+  const row = await db
+    .prepare('SELECT status, label, delivered_at FROM mail_notes WHERE id = ?')
+    .bind(id)
+    .first<{ status: string; label: MailLabel | null; delivered_at: string | null }>()
+  return row ? { found: true, ...row } : { found: false }
+}

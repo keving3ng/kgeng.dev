@@ -12,8 +12,10 @@ import RecipeDetail from '../pages/RecipeDetail'
 import Trips from '../pages/Trips'
 import TripDetail from '../pages/TripDetail'
 import Bullpen from '../pages/Bullpen'
+import Mail from '../pages/Mail'
 import CmsLogin from '../pages/CmsLogin'
 import CmsPosts from '../pages/CmsPosts'
+import CmsMail from '../pages/CmsMail'
 import NotFound from '../pages/NotFound'
 
 /** The 3D world loads on its own route only, so three.js stays out of every other page's bundle. */
@@ -41,8 +43,10 @@ export const appRoutes: AppRoute[] = [
   { path: '/trips/:slug', Component: TripDetail },
   { path: paths.bullpen, Component: Bullpen },
   { path: paths.world, Component: World },
+  { path: paths.mail, Component: Mail },
   { path: paths.cms, Component: CmsLogin },
   { path: paths.cmsPosts, Component: CmsPosts },
+  { path: paths.cmsMail, Component: CmsMail },
   /** Catch-all; must stay last. */
   { path: '*', Component: NotFound },
 ]

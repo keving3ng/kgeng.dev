@@ -40,6 +40,12 @@ function Bullpen() {
         <section aria-labelledby="bullpen-map" className="space-y-3">
           <h2 id="bullpen-map" className="text-content font-medium">map</h2>
           <BullpenMap snapshot={data?.snapshot ?? null} loading={snapshotLoading} />
+          <p className="text-xs text-content-muted">
+            <Link to={paths.mail} className="text-content hover:text-content-secondary transition-colors">
+              ✉ mail slot
+            </Link>{' '}
+            · leave kevin a private note; leon carries it to his desk.
+          </p>
         </section>
 
         <section aria-labelledby="bullpen-world" className="space-y-3">

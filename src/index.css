@@ -37,6 +37,32 @@
 }
 
 @layer components {
+  /* Mail room envelope on the /bullpen office map: walks from the mail slot to Kevin's desk. */
+  .mail-envelope-walk {
+    left: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mail-envelope-walk {
+      animation: mail-walk 6s ease-in-out infinite;
+    }
+  }
+  @keyframes mail-walk {
+    0% {
+      left: 0;
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      left: calc(100% - 1ch);
+      opacity: 0;
+    }
+  }
+
   .name-ripple-char {
     display: inline-block;
     transform-origin: 50% 85%;

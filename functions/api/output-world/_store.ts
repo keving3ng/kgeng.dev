@@ -1,4 +1,4 @@
-/** D1 reads and writes for the public output world (migration 0009). */
+/** D1 reads and writes for the public output world (migration 0010). */
 import type { PlacedTile } from '../../../src/lib/outputWorld/layout'
 import type { PublicTile } from '../../../src/lib/outputWorld/publicWorld'
 
