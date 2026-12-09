@@ -1,5 +1,5 @@
 import type { Point } from '../living/outline'
-import { FLOOR, INDOOR_ROOMS, PARAPET, ROOM_HEIGHT, ROOM_IDS, ROOM_WIDTH, stairOffset, type Building, type RoomId } from './building'
+import { FLOOR, INDOOR_ROOMS, ROOM_HEIGHT, ROOM_IDS, ROOM_WIDTH, roofOver, type Building, type RoomId } from './building'
 import { RACK_SPACES, type Crew } from './crew'
 import { Figure, figureMarkup, heightOf } from './figure'
 import { fillGoods, GOODS } from './goods'
@@ -17,10 +17,14 @@ const SVG = 'http://www.w3.org/2000/svg'
 const FIGURE_SCALE = 1.18
 const LABEL_PIXELS = 12
 const PUFFS = 4
-/** Where the oven's flue comes out of its ceiling. */
-const OVEN_FLUE = 180
+/** How far along the oven its chimney comes out of the roof. */
+const OVEN_FLUE = 60
 const PAPER_BALLS = 7
 const FLYING_GOODS = 8
+/** One lift platform per rider, so two people can pass in the shaft. The first one waits at the street when nobody rides. */
+const LIFT_CARS = 4
+const LIFT_CAR =
+  '<path data-cable="" stroke="#d9dfea" stroke-width="2"/><path d="M-27 0h54v7h-54z" fill="#ffd873"/><path d="M-27 7h54v4h-54z" fill="#b57700"/><path d="M-24 0v-80M24 0v-80" stroke="#ffd873" stroke-width="3"/><path d="M-27-82h54v6h-54z" fill="#ffd873"/>'
 const STARS = 46
 /** A paddle, with its face at 0 0 and its handle down towards the player's hand. */
 const PADDLE = '<g><path d="M0 0l-7 10" stroke="#7a3f24" stroke-width="3.5" stroke-linecap="round"/><circle r="7" fill="#e8322b" stroke="#2a1636" stroke-width="1.5"/></g>'
@@ -63,6 +67,7 @@ const CLOSED_SIGN = '<path d="M-34-30L0-48 34-30" fill="none" stroke="#fff6ea" s
 const FRONT = `<g data-camera="">
 ${roomGroup('oven', OVEN_FIRE)}<g data-draw="truck">${TRUCK}</g>
 ${roomGroup('dock', `<g data-draw="rack">${groups(RACK_SPACES)}</g>`)}
+<g data-draw="lifts">${groups(LIFT_CARS, LIFT_CAR)}</g>
 <g data-draw="people"></g>
 <g data-draw="barbell"><path d="M-26 0h52" stroke="#2a1636" stroke-width="4"/><path d="M-26-11v22M26-11v22" stroke="#2a1636" stroke-width="9" stroke-linecap="round"/></g>
 ${Object.entries(ROOM_FRONT_ART).map(([id, art]) => roomGroup(id as RoomId, art ?? '')).join('')}
@@ -121,7 +126,8 @@ export class Drawing {
     this.part('surroundings').innerHTML = surroundings(building)
     this.part('shell').innerHTML = shell(building)
     this.rooms.forEach((group) => move(group, building.rooms[group.getAttribute('data-room') as RoomId]))
-    move(this.part('chimney'), { x: building.rooms.oven.x + OVEN_FLUE, y: building.rooms.oven.y - PARAPET })
+    const chimney = building.columns === 4 ? building.rooms.oven.x + OVEN_FLUE : building.rooms.founder.x + ROOM_WIDTH - OVEN_FLUE / 2
+    move(this.part('chimney'), { x: chimney, y: roofOver(building, chimney) })
   }
 
   /** Keeps room names readable however far the camera is zoomed out. */
@@ -147,6 +153,7 @@ export class Drawing {
     this.drawOven(time)
     this.drawGames(time)
     this.drawLooseThings()
+    this.drawLifts()
     const { truck, open } = this.crew
     const dock = this.building.rooms.dock
     move(this.part('truck'), { x: dock.x + truck.x, y: dock.y + (truck.isHome ? 0 : Math.sin(time * 30)) })
@@ -182,10 +189,7 @@ export class Drawing {
     if (!visible) return
     const pose = poseOf(person, time)
     figure.pose(pose)
-    const onStairs = person.riding ? stairOffset(this.building, person.y) : null
-    const at = onStairs ? { x: person.x + onStairs.x, y: person.y } : person
-    const facing = onStairs ? onStairs.facing : person.facing
-    move(group, at, ` scale(${facing * FIGURE_SCALE} ${FIGURE_SCALE})`)
+    move(group, person, ` scale(${person.facing * FIGURE_SCALE} ${FIGURE_SCALE})`)
     if (!figure.item) return
     if (drawn.drawnItem !== person.item) {
       drawn.drawnItem = person.item
@@ -262,6 +266,20 @@ export class Drawing {
     const { x, y } = this.building.rooms.gym
     const lifting = this.crew.people.some((p) => p.room === 'gym' && p.state === 'busy' && p.activity === 'lift')
     move(this.part('barbell'), { x: x + 222, y: y + (lifting ? 100 - liftHeight(time) * 22 : FLOOR - 9) })
+  }
+
+  /** A platform under everybody riding up or down the shaft, hanging from a cable to the top. */
+  private drawLifts(): void {
+    const { shaft, tower, floorLevels } = this.building
+    const riders = this.crew.people.filter((person) => person.riding && person.state === 'walking')
+    const parked = floorLevels[floorLevels.length - 2]
+    Array.from(this.part('lifts').children).forEach((car, i) => {
+      const y = riders[i]?.y ?? (i === 0 ? parked : null)
+      show(car, y !== null)
+      if (y === null) return
+      move(car, { x: shaft, y })
+      car.querySelector('[data-cable]')?.setAttribute('d', `M0 -82V${(tower.top - y).toFixed(1)}`)
+    })
   }
 
   private drawLooseThings(): void {

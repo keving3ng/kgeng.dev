@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { FLOOR, INDOOR_ROOMS, planBuilding, ROOM_HEIGHT, ROOM_IDS, ROOM_WIDTH, roomAt, stairOffset } from './building'
+import { FLOOR, INDOOR_ROOMS, planBuilding, ROOM_HEIGHT, ROOM_IDS, ROOM_WIDTH, roofOver, roomAt } from './building'
 
-const ORDER_LINE = ['cafe', 'orders', 'bakeA', 'bakeB', 'oven', 'dock'] as const
+const STREET_LINE = ['cafe', 'orders', 'bakeA', 'bakeB', 'dock'] as const
 
 describe('planBuilding', () => {
   it.each([2, 4] as const)('gives every room its own space with %i columns', (columns) => {
@@ -14,12 +14,18 @@ describe('planBuilding', () => {
     })
   })
 
-  it('puts the whole order line on the street floor, left to right, on wide screens', () => {
+  it('walks an order along the street floor, down to the oven and back up to the dock on wide screens', () => {
     const { rooms, ground } = planBuilding(4)
-    const xs = ORDER_LINE.map((id) => rooms[id].x)
+    const xs = STREET_LINE.map((id) => rooms[id].x)
     expect(xs).toEqual([...xs].sort((a, b) => a - b))
-    ORDER_LINE.forEach((id) => expect(rooms[id].y).toBe(rooms.cafe.y))
+    STREET_LINE.forEach((id) => expect(rooms[id].y).toBe(rooms.cafe.y))
     expect(rooms.cafe.y + ROOM_HEIGHT).toBeLessThan(ground)
+    expect(rooms.oven.y).toBeGreaterThan(ground)
+    expect(rooms.oven.x).toBe(rooms.bakeA.x)
+  })
+
+  it('is no more than five rooms wide on wide screens', () => {
+    expect(planBuilding(4).width).toBeLessThan(ROOM_WIDTH * 6)
   })
 
   it.each([2, 4] as const)('keeps attic, second floor, street and basement in order with %i columns', (columns) => {
@@ -59,13 +65,11 @@ describe('roomAt', () => {
   })
 })
 
-describe('stairOffset', () => {
-  it('zigzags between the floors and faces the way the flight goes', () => {
+describe('roofOver', () => {
+  it('stands things on the highest roof above them', () => {
     const building = planBuilding(4)
-    const [, second, street] = building.floorLevels
-    const low = stairOffset(building, street - 10)
-    const high = stairOffset(building, second + 10)
-    expect(Math.sign(low.x)).not.toBe(Math.sign(high.x))
-    expect(stairOffset(building, (street + second) / 2).x).toBeCloseTo(0)
+    const { rooms } = building
+    expect(roofOver(building, rooms.founder.x + 10)).toBeLessThan(roofOver(building, rooms.gym.x + 10))
+    expect(roofOver(building, rooms.gym.x + 10)).toBeLessThan(roofOver(building, rooms.dock.x + 10))
   })
 })
