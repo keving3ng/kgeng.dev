@@ -48,6 +48,14 @@ describe('runs routes', () => {
     expect(runs?.runs).toHaveLength(1)
   })
 
+  it('counts a run sent under a second id once', async () => {
+    const year = new Date().getFullYear()
+    await call(onRequestPost as Handler, post([run('20713571792', `${year}-03-01T08:00:00`)]), env(t.db))
+    await call(onRequestPost as Handler, post([run('i220204046', `${year}-03-01T08:00:00`, { meters: 5100 })]), env(t.db))
+    const { runs } = await getRuns(env(t.db))
+    expect(runs).toMatchObject({ yearRuns: 1, yearKm: 5.1 })
+  })
+
   it.each([
     ['a wrong secret', [run('a', '2026-03-01T08:00:00')], 'nope', 401],
     ['the blog publish secret', [run('a', '2026-03-01T08:00:00')], PUBLISH_SECRET, 401],
