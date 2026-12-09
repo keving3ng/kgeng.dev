@@ -35,7 +35,14 @@ export default function About() {
         i’m a software engineer at <a href="https://faire.com/careers" className="text-link">faire</a>. i joined in may 2025.
       </PageHeader>
       <div className="max-w-prose space-y-5 text-lg">
-        {/* kevin: what you work on at faire goes here, in a sentence or two. */}
+        <p>
+          at faire we work as product engineers now: you own a problem from what the customer needs to what ships, not just the
+          ticket. i’ve leaned all the way into it, and it’s the part of the job i’m best at.
+        </p>
+        <p>
+          i’m ai-native in how i build. i use ai for a lot of my work, at faire and at home, where it runs a whole software
+          factory of agents. the bakery on this site is that factory, drawn.
+        </p>
         <p>before that i spent two years at quarksys, and before that i was at amazon. i studied software engineering at carleton.</p>
         <p>
           i’ve worked with {skills.frontend.slice(0, 2).join(' and ').toLowerCase()} on the front end, and{' '}
@@ -53,6 +60,9 @@ export default function About() {
         </ul>
       </div>
       <div id="cv" className="mt-16 text-lg">
+      <CvSection title="in short">
+        <p className="max-w-prose">software engineer at faire, working as a product engineer. ai-native: i build with ai every day, at work and on my own projects.</p>
+      </CvSection>
       <CvSection title="experience">
         {experiences.map((experience) => (
           <CvRow key={experience.company + experience.startDate} name={experience.company} role={experience.role} dates={experienceDates(experience)} />
