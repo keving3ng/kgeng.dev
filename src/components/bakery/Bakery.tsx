@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import BakeryBar from './BakeryBar'
 import BakeryCard, { type CardContent } from './BakeryCard'
 import { CARD_PARAM, cardFromParam, cardToParam } from './cardParam'
 import { paths } from '../../config/paths'
+import { canGoBack } from '../../lib/canGoBack'
 import type { SceneId } from '../../config/scenes'
 import { useBakery } from '../../hooks/useBakery'
 import { useBakeryNews } from '../../hooks/useBakeryNews'
@@ -15,13 +16,9 @@ interface BakeryProps {
   scene: SceneId
 }
 
-/** React Router's key for the first page of a visit: there is nothing to go back to. */
-const FIRST_PAGE_KEY = 'default'
-
 /** A window into the bakery on the homepage, and the whole building on its own page. The page works without it. */
 export default function Bakery({ wallRef, view, scene }: BakeryProps) {
   const navigate = useNavigate()
-  const { key } = useLocation()
   const stage = useRef<HTMLDivElement>(null)
   const back = useRef<SVGSVGElement>(null)
   const front = useRef<SVGSVGElement>(null)
@@ -38,7 +35,7 @@ export default function Bakery({ wallRef, view, scene }: BakeryProps) {
     onPick: (target) => (isBuilding ? setCard(target) : navigate(paths.bakery)),
   })
   const news = useBakeryNews(bakery)
-  const goBack = (): void => (key === FIRST_PAGE_KEY ? navigate(paths.home) : navigate(-1))
+  const goBack = useCallback((): void => (canGoBack() ? navigate(-1) : navigate(paths.home)), [navigate])
 
   const cardKey = card ? cardToParam(card) : null
   useEffect(() => {
@@ -51,12 +48,11 @@ export default function Bakery({ wallRef, view, scene }: BakeryProps) {
     const onEscape = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
       if (cardKey) setSearchParams({}, { replace: true })
-      else if (key === FIRST_PAGE_KEY) navigate(paths.home)
-      else navigate(-1)
+      else goBack()
     }
     window.addEventListener('keydown', onEscape)
     return () => window.removeEventListener('keydown', onEscape)
-  }, [isBuilding, cardKey, key, navigate, setSearchParams])
+  }, [isBuilding, cardKey, goBack, setSearchParams])
 
   return (
     <aside aria-label="the bakery" className="bakery">

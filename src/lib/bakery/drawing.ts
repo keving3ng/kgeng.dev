@@ -4,6 +4,7 @@ import { RACK_SPACES, type Crew } from './crew'
 import { Figure, figureMarkup, heightOf } from './figure'
 import { fillGoods, GOODS } from './goods'
 import type { Person } from './person'
+import { PADDLE_X, PADDLE_Y, PongMatch, type PongFrame, type Side } from './pong'
 import { liftHeight, poseOf } from './posing'
 import { between, clamp } from './random'
 import { OVEN_FIRE, PATTERNS, ROOM_ART, ROOM_FRONT_ART, TRUCK } from './roomArt'
@@ -18,6 +19,9 @@ const PUFFS = 4
 const PAPER_BALLS = 7
 const FLYING_GOODS = 8
 const STARS = 46
+/** A paddle, with its face at 0 0 and its handle down towards the player's hand. */
+const PADDLE = '<g><path d="M0 0l-7 10" stroke="#7a3f24" stroke-width="3.5" stroke-linecap="round"/><circle r="7" fill="#e8322b" stroke="#2a1636" stroke-width="1.5"/></g>'
+const PADDLE_SWING_DEGREES = 35
 const CARRIED_OVERHEAD: readonly string[] = ['dough', 'ticket']
 
 const ROOM_LABELS: Partial<Record<RoomId, string>> = {
@@ -59,6 +63,7 @@ ${roomGroup('dock', `<g data-draw="rack">${groups(RACK_SPACES)}</g>`)}
 <g data-draw="people"></g>
 <g data-draw="barbell"><path d="M-26 0h52" stroke="#2a1636" stroke-width="4"/><path d="M-26-11v22M26-11v22" stroke="#2a1636" stroke-width="9" stroke-linecap="round"/></g>
 ${Object.entries(ROOM_FRONT_ART).map(([id, art]) => roomGroup(id as RoomId, art ?? '')).join('')}
+<g data-draw="paddles">${PADDLE.repeat(2)}</g>
 <circle data-draw="pong" r="4" fill="#fff"/>
 <g data-draw="volleyball"><circle r="9" fill="#ffd35c"/><path d="M-9 0q9-6 18 0M0-9q-6 9 0 18" stroke="#1f5fd0" stroke-width="3" fill="none"/></g>
 <g data-draw="paper">${groups(PAPER_BALLS, '<circle r="5" fill="#fff" stroke="#c9cfe0"/>')}</g>
@@ -83,6 +88,9 @@ export class Drawing {
   private readonly people: DrawnPerson[]
   private readonly cameras: Element[]
   private readonly rooms: Element[]
+  private readonly pong = new PongMatch()
+  private pongTime: number | null = null
+  private shownScore = ''
 
   constructor(private readonly layers: StageLayers, private readonly crew: Crew, private building: Building) {
     layers.back.innerHTML = BACK
@@ -212,8 +220,38 @@ export class Drawing {
     move(ball, arc(start, end, beat % 1, height))
   }
 
+  /** A real game when two people are at the table: the ball bounces, misses count, and the scoreboard keeps up. */
+  private drawPong(time: number): void {
+    const playing = this.isPlaying('pong')
+    show(this.part('pong'), playing)
+    show(this.part('paddles'), playing)
+    if (!playing) {
+      this.pongTime = null
+      return
+    }
+    if (this.pongTime === null) this.pong.reset()
+    const seconds = this.pongTime === null ? 0 : Math.min(0.1, time - this.pongTime)
+    this.pongTime = time
+    this.drawPongFrame(this.pong.step(seconds))
+  }
+
+  private drawPongFrame({ ball, score, swinging }: PongFrame): void {
+    const corner = this.building.rooms.pong
+    move(this.part('pong'), { x: corner.x + ball.x, y: corner.y + ball.y })
+    Array.from(this.part('paddles').children).forEach((paddle, i) => {
+      const side = i as Side
+      const facing = side === 0 ? 1 : -1
+      const tilt = swinging[side] ? -PADDLE_SWING_DEGREES * facing : 0
+      move(paddle, { x: corner.x + PADDLE_X[side], y: corner.y + PADDLE_Y }, ` scale(${facing} 1) rotate(${tilt})`)
+    })
+    const shown = `${score[0]}:${score[1]}`
+    if (shown === this.shownScore) return
+    this.shownScore = shown
+    this.part('pongscore').textContent = shown
+  }
+
   private drawGames(time: number): void {
-    this.drawRally('pong', 'pong', time, 0.55, { x: 58, y: 110 }, 242, 24)
+    this.drawPong(time)
     this.drawRally('volleyball', 'court', time, 1.25, { x: 78, y: 96 }, 222, 52)
     const { x, y } = this.building.rooms.gym
     const lifting = this.crew.people.some((p) => p.room === 'gym' && p.state === 'busy' && p.activity === 'lift')

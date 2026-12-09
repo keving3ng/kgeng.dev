@@ -13,6 +13,14 @@ vi.mock('react-router-dom', async (original) => ({
   ),
 }))
 
+it('shows no back button on the first page of a visit, even after a redirect', async () => {
+  window.history.replaceState(null, '', '/cv')
+  render(<App />)
+  expect(await screen.findByRole('heading', { level: 1, name: 'what i do for work' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'back' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'home' })).toBeInTheDocument()
+})
+
 describe('old links', () => {
   it.each([
     ['/?type=project', 'projects'],

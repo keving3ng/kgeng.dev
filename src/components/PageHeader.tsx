@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { canGoBack } from '../lib/canGoBack'
 import PageControls from './PageControls'
 import SquashyText from './SquashyText'
 import { paths } from '../config/paths'
@@ -17,20 +18,18 @@ interface PageHeaderProps {
 }
 
 const HOME = { label: 'home', to: paths.home }
-/** React Router's key for the first page of a visit: there is nothing to go back to. */
-const FIRST_PAGE_KEY = 'default'
 
 /** Top of every page except the homepage. */
 export default function PageHeader({ title, back = HOME, actions, plain = false, children }: PageHeaderProps) {
   const navigate = useNavigate()
-  const { key } = useLocation()
-  const canGoBack = key !== FIRST_PAGE_KEY
+  useLocation()
+  const hasEarlierPage = canGoBack()
 
   return (
     <header className="mb-8">
       <div className="mb-8 flex min-h-[44px] items-center justify-between gap-4 md:mb-12">
         <nav aria-label="where you are" className="flex flex-wrap items-center gap-x-5">
-          {canGoBack && (
+          {hasEarlierPage && (
             <button type="button" onClick={() => navigate(-1)} className="text-link inline-flex min-h-[44px] items-center">
               back
             </button>
