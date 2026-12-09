@@ -4,6 +4,8 @@ import type { Activity } from './stations'
 
 const FAST_WALKER = 115
 const SHUT = 0.1
+/** How fast the legs go while climbing the stairs. */
+const CLIMB_STRIDE = 0.16
 
 /** What each activity looks like. `time` is in seconds. */
 const ACTIVITY_POSES: Record<Activity, (pose: Pose, person: Person, time: number) => void> = {
@@ -87,6 +89,7 @@ function poseFalling(pose: Pose): void {
 
 function poseWalking(pose: Pose, { character, stride, riding, goal, y }: Person): void {
   if (riding) {
+    stepFeet(pose, y * CLIMB_STRIDE, 6, character.bounce)
     pose.look.y = Math.sign(goal.y - y) * 1.8
     return
   }

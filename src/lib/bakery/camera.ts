@@ -1,4 +1,4 @@
-import { ROOM_HEIGHT, ROOM_WIDTH, type Building, type RoomId } from './building'
+import { planBuilding, ROOM_HEIGHT, ROOM_WIDTH, type Building, type RoomId } from './building'
 
 export interface View {
   /** Top left corner of what the camera sees. */
@@ -48,5 +48,10 @@ export function glide(view: View, goal: View, seconds: number): boolean {
   return false
 }
 
-/** More columns on a wide stage. */
-export const columnsFor = ({ width, height }: StageSize): 2 | 4 => (width > height * 1.05 ? 4 : 2)
+const LONG_HOUSE = planBuilding(4)
+const TALL_HOUSE = planBuilding(2)
+
+/** The long house on a stage where it shows bigger than the tall one, the tall house everywhere else. */
+export function columnsFor(size: StageSize): 2 | 4 {
+  return buildingView(LONG_HOUSE, size).scale > buildingView(TALL_HOUSE, size).scale ? 4 : 2
+}

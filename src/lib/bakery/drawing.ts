@@ -1,5 +1,5 @@
 import type { Point } from '../living/outline'
-import { FLOOR, INDOOR_ROOMS, ROOF_DECK, ROOM_HEIGHT, ROOM_IDS, ROOM_WIDTH, type Building, type RoomId } from './building'
+import { FLOOR, INDOOR_ROOMS, PARAPET, ROOM_HEIGHT, ROOM_IDS, ROOM_WIDTH, stairOffset, type Building, type RoomId } from './building'
 import { RACK_SPACES, type Crew } from './crew'
 import { Figure, figureMarkup, heightOf } from './figure'
 import { fillGoods, GOODS } from './goods'
@@ -17,6 +17,8 @@ const SVG = 'http://www.w3.org/2000/svg'
 const FIGURE_SCALE = 1.18
 const LABEL_PIXELS = 12
 const PUFFS = 4
+/** Where the oven's flue comes out of its ceiling. */
+const OVEN_FLUE = 180
 const PAPER_BALLS = 7
 const FLYING_GOODS = 8
 const STARS = 46
@@ -119,7 +121,7 @@ export class Drawing {
     this.part('surroundings').innerHTML = surroundings(building)
     this.part('shell').innerHTML = shell(building)
     this.rooms.forEach((group) => move(group, building.rooms[group.getAttribute('data-room') as RoomId]))
-    move(this.part('chimney'), { x: building.width - 92, y: ROOF_DECK - 4 })
+    move(this.part('chimney'), { x: building.rooms.oven.x + OVEN_FLUE, y: building.rooms.oven.y - PARAPET })
   }
 
   /** Keeps room names readable however far the camera is zoomed out. */
@@ -153,8 +155,8 @@ export class Drawing {
 
   /** Hangs the closed sign in the room being looked at, or over the front door. */
   hangClosedSign(room: RoomId | null): void {
-    const { rooms, shaft } = this.building
-    const at = room ? { x: rooms[room].x + ROOM_WIDTH / 2, y: rooms[room].y + ROOM_HEIGHT / 2 + 10 } : { x: shaft, y: rooms.founder.y + 70 }
+    const { rooms } = this.building
+    const at = room ? { x: rooms[room].x + ROOM_WIDTH / 2, y: rooms[room].y + ROOM_HEIGHT / 2 + 10 } : { x: rooms.cafe.x + ROOM_WIDTH / 2, y: rooms.cafe.y + 70 }
     move(this.part('closed'), at, room ? '' : ' scale(2)')
   }
 
@@ -180,7 +182,10 @@ export class Drawing {
     if (!visible) return
     const pose = poseOf(person, time)
     figure.pose(pose)
-    move(group, person, ` scale(${person.facing * FIGURE_SCALE} ${FIGURE_SCALE})`)
+    const onStairs = person.riding ? stairOffset(this.building, person.y) : null
+    const at = onStairs ? { x: person.x + onStairs.x, y: person.y } : person
+    const facing = onStairs ? onStairs.facing : person.facing
+    move(group, at, ` scale(${facing * FIGURE_SCALE} ${FIGURE_SCALE})`)
     if (!figure.item) return
     if (drawn.drawnItem !== person.item) {
       drawn.drawnItem = person.item
