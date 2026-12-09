@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import Person from './Person'
+import { neighbour } from './cardParam'
 import { roomCards } from '../../config/bakeryRooms'
 import { paths, projectPath } from '../../config/paths'
 import { findProject } from '../../config/projects'
@@ -33,7 +34,7 @@ function Staff({ onPick }: Pick<BakeryCardProps, 'onPick'>) {
   )
 }
 
-function PersonDetails({ id }: { id: CharacterId }) {
+function PersonDetails({ id, onPick }: { id: CharacterId } & Pick<BakeryCardProps, 'onPick'>) {
   const { name, job, trait, projectSlug } = CAST[id]
   const project = findProject(projectSlug)
   return (
@@ -44,6 +45,16 @@ function PersonDetails({ id }: { id: CharacterId }) {
       {id === 'leon' && <p>in real life, the chief of staff agent. <Link to={paths.bullpen} className="text-link">see who’s working</Link></p>}
       {id === 'kevin' && <p>hi, that’s me. <Link to={paths.about} className="text-link">what i do for work</Link></p>}
       {project && <p>in real life, {project.description} <Link to={projectPath(project.slug)} className="text-link">about {project.name}</Link></p>}
+      <nav aria-label="the rest of the staff" className="flex justify-between gap-4 pt-2">
+        {([-1, 1] as const).map((step) => {
+          const next = neighbour(id, step)
+          return (
+            <button key={step} type="button" onClick={() => onPick({ kind: 'person', id: next })} className="bakery-card-step">
+              {step === -1 ? `‹ ${CAST[next].name}` : `${CAST[next].name} ›`}
+            </button>
+          )
+        })}
+      </nav>
     </>
   )
 }
@@ -68,7 +79,7 @@ export default function BakeryCard({ content, onPick, onClose }: BakeryCardProps
     <section aria-label="details" className="bakery-card">
       <button ref={closeRef} type="button" onClick={onClose} className="text-link float-right min-h-[44px] pl-4">close</button>
       {content.kind === 'staff' && <Staff onPick={onPick} />}
-      {content.kind === 'person' && <PersonDetails id={content.id} />}
+      {content.kind === 'person' && <PersonDetails id={content.id} onPick={onPick} />}
       {content.kind === 'room' && <RoomDetails id={content.id} />}
     </section>
   )

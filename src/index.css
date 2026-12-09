@@ -393,6 +393,9 @@
     padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
     overscroll-behavior: contain;
   }
+  .bakery-card-step {
+    @apply min-h-[44px] rounded-full bg-surface-secondary px-4 font-bold hover:opacity-80;
+  }
   .bakery-card-title {
     @apply font-display text-4xl text-heading;
   }
