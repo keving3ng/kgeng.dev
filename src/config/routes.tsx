@@ -1,4 +1,4 @@
-import { lazy, type ComponentType } from 'react'
+import type { ComponentType } from 'react'
 import Home from '../pages/Home'
 import ProjectDetail from '../pages/ProjectDetail'
 import PostDetail from '../pages/PostDetail'
@@ -19,9 +19,9 @@ import CmsLogin from '../pages/CmsLogin'
 import CmsPosts from '../pages/CmsPosts'
 import CmsMail from '../pages/CmsMail'
 import NotFound from '../pages/NotFound'
-
-/** The 3D world loads on its own route only, so three.js stays out of every other page's bundle. */
-const World = lazy(() => import('../pages/World'))
+// Not lazy: /world paints its header without waiting for one more chunk (SITE-55). The page is small;
+// three.js and the engine load from inside it, on that route only.
+import World from '../pages/World'
 import { paths } from './paths'
 
 export interface AppRoute {

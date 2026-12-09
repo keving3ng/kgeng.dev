@@ -7,6 +7,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>· kevin geng ·</title>
     <meta name="description" content="kevin geng, a software engineer in toronto. at home i’m building a software factory of ai agents, drawn here as a bakery." />
+    <script>
+      // /world paints its header from this data; start it with the app code instead of after it (SITE-55).
+      // The page's own fetch('/api/output-world') picks up this preload.
+      if (location.pathname.replace(/\/$/, '') === '/world') {
+        const preload = document.createElement('link')
+        preload.rel = 'preload'
+        preload.as = 'fetch'
+        preload.crossOrigin = 'anonymous'
+        preload.href = '/api/output-world'
+        document.head.append(preload)
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { toEngineData } from './engineData'
 import type { PublicWorld } from './publicWorld'
+import { openingHeadline } from '../../world3d/headline'
 
 function world(tiles: PublicWorld['tiles']): PublicWorld {
   return { tiles, totals: { changes: tiles.length, days: 2 }, streaks: { current: 0, best: 0 }, updated: null }
 }
 
 describe('toEngineData', () => {
-  it('replays tiles by day, keeps each tile on its saved cell and gives unnamed land its own region', () => {
+  it('replays tiles by day, keeps each tile on its saved cell, gives unnamed land its own region and opens on the last day (SITE-55)', () => {
     const data = toEngineData(
       world([
         { id: 3, project: 'kwant', day: '2026-12-02', q: 5, r: 5 },
@@ -19,5 +20,6 @@ describe('toEngineData', () => {
     expect(data.days).toBe(2)
     expect(data.cells).toEqual([[1, 2], [3, 4], [5, 5]])
     expect(data.ships.map(([day, p]) => [day, data.names[p]])).toEqual([[0, 'unnamed'], [0, 'bullpen'], [1, 'kwant']])
+    expect(openingHeadline(data)).toEqual({ date: 'dec 2', count: '1 changes shipped' })
   })
 })

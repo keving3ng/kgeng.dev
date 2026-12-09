@@ -2,22 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toEngineData } from '../lib/outputWorld/engineData'
 import type { PublicWorld } from '../lib/outputWorld/publicWorld'
-import { canRunWorld } from '../lib/outputWorld/webgl'
+import { canCreateWebgl2, mightRunWorld } from '../lib/outputWorld/webgl'
 import { paths } from '../config/paths'
 import { getOutputWorld } from '../services/outputWorld'
 import type { WorldHandle } from '../world3d/mount'
+import { openingHeadline } from '../world3d/headline'
 
+// Fetched by mountWorld once the header is on screen. Not earlier: on a phone connection the engine and
+// the 1 MB of models would share the line with the tile data and hold back the header's first paint (SITE-55).
 const MODEL_URLS = { models: '/world/models.bin', index: '/world/models.json', atlas: '/world/atlas.png' }
 
-/**
- * Starts the big downloads (the 3D code and the 1 MB of models) while the tiles load, instead of after.
- * The browser keeps them (public/_headers), so mountWorld's own requests are answered from its cache.
- * A failed warm-up is ignored: mountWorld fetches again and reports any real error.
- */
-function warmUpWorld(): void {
-  import('../world3d/mount').catch(() => undefined)
-  Object.values(MODEL_URLS).forEach((url) => fetch(url).catch(() => undefined))
-}
+/** Resolves just after the next paint, so the header shows before the 3D downloads start (SITE-55). */
+const afterNextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))
 
 type Status = 'loading' | 'ready' | 'unsupported' | 'empty' | 'error'
 
@@ -55,15 +51,16 @@ function World() {
   const [status, setStatus] = useState<Status>('loading')
   const [world, setWorld] = useState<PublicWorld | null>(null)
   const engineData = useMemo(() => (world ? toEngineData(world) : null), [world])
+  // Shown as soon as the tiles arrive, while the 3D world loads; the engine then writes the same text.
+  const headline = useMemo(() => (engineData ? openingHeadline(engineData) : null), [engineData])
 
   useEffect(() => {
     let cancelled = false
-    if (canRunWorld()) warmUpWorld()
     getOutputWorld()
       .then((loaded) => {
         if (cancelled) return
         if (!loaded) setStatus('empty')
-        else if (!canRunWorld()) setStatus('unsupported')
+        else if (!mightRunWorld()) setStatus('unsupported')
         setWorld(loaded)
       })
       .catch(() => {
@@ -76,10 +73,11 @@ function World() {
 
   useEffect(() => {
     const root = rootRef.current
-    if (!root || !engineData || !canRunWorld()) return
+    if (!root || !engineData || !mightRunWorld()) return
     let cancelled = false
     let handle: WorldHandle | null = null
-    import('../world3d/mount')
+    afterNextPaint()
+      .then(() => import('../world3d/mount'))
       .then(({ mountWorld }) => mountWorld(root, { data: engineData, urls: MODEL_URLS }))
       .then((mounted) => {
         if (cancelled) {
@@ -91,7 +89,8 @@ function World() {
         setStatus('ready')
       })
       .catch(() => {
-        if (!cancelled) setStatus('error')
+        // a browser with WebGL 2 whose GPU is blocked fails here: show it the numbers instead
+        if (!cancelled) setStatus(canCreateWebgl2() ? 'error' : 'unsupported')
       })
     return () => {
       cancelled = true
@@ -121,8 +120,8 @@ function World() {
         <div className="pointer-events-auto flex max-w-xl items-stretch gap-2">
           <Link to={paths.bullpen} className={`${PANEL} flex items-center px-3 text-sm text-content-secondary hover:text-content`}>bullpen</Link>
           <button data-w="top" aria-expanded="false" className={`${PANEL} group flex min-h-11 flex-1 items-center gap-3 px-4 text-left text-base font-bold tabular-nums md:text-xl`}>
-            <span data-w="date" className="whitespace-nowrap" />
-            <span data-w="count" className="ml-auto whitespace-nowrap text-[13px] font-semibold sm:text-sm md:text-base" />
+            <span data-w="date" className="whitespace-nowrap">{headline?.date}</span>
+            <span data-w="count" className="ml-auto whitespace-nowrap text-[13px] font-semibold sm:text-sm md:text-base">{headline?.count}</span>
             <svg viewBox="0 0 14 14" aria-hidden="true" className="h-3.5 w-3.5 flex-none fill-none stroke-current stroke-[2.4] group-aria-expanded:rotate-180"><path d="M2 4l5 5 5-5" /></svg>
           </button>
         </div>

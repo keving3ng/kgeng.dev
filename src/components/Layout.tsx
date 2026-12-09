@@ -16,6 +16,8 @@ interface LayoutProps {
 }
 
 const bakeryViews: Partial<Record<string, BakeryView>> = { [paths.home]: 'window', [paths.bakery]: 'building' }
+/** Pages that cover the whole wall: its moving skin and letters would only cost a phone time (SITE-55). */
+const wallCovered = new Set<string>([paths.world])
 
 /** The wall, and the living page panel everything is read on. */
 function Layout({ children }: LayoutProps) {
@@ -29,23 +31,24 @@ function Layout({ children }: LayoutProps) {
 
   const scene = sceneOverride ?? sceneForPath(pathname)
   const bakeryView = bakeryViews[pathname]
+  const covered = wallCovered.has(pathname)
 
   usePageScroll(scrollerRef)
 
   useEffect(() => {
-    if (still || !scrollerRef.current) return
+    if (still || covered || !scrollerRef.current) return
     const letters = startLetters(scrollerRef.current)
     body.letters = letters
     return () => {
       letters.stop()
       body.letters = null
     }
-  }, [still, body])
+  }, [still, covered, body])
 
   return (
     <PageContext.Provider value={page}>
       <div ref={wallRef} className="wall" data-scene={scene} data-bakery={bakeryView}>
-        <LivingSkin wallRef={wallRef} panelRef={scrollerRef} still={still} />
+        {!covered && <LivingSkin wallRef={wallRef} panelRef={scrollerRef} still={still} />}
         <main ref={scrollerRef} tabIndex={-1} className="page-panel">
           <div className="page-content">{children}</div>
         </main>

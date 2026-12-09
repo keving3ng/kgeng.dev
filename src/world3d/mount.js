@@ -7,6 +7,7 @@ import { buildWorld, roadPiece, riverPiece } from './design.js';
 import { Scene3D } from './scene.js';
 import { CameraRig } from './camera.js';
 import { toCell, key as cellKey } from './hexgrid.js';
+import { countLabel, dayLabel } from './headline.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -41,9 +42,8 @@ export async function mountWorld(root, { data, urls }) {
   const { models, atlas } = await loadModels(urls);
   if (signal.aborted) return { destroy() {} };
 
-  const DAYS = data.days, FIRST = data.first.split('-').map(Number);
-  const dateOf = d => new Date(FIRST[0], FIRST[1] - 1, FIRST[2] + d, 12);
-  const fmt = d => dateOf(d).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }).toLowerCase().replace('.', '');
+  const DAYS = data.days;
+  const fmt = d => dayLabel(data.first, d);
   const nameOf = p => data.names[p];
 
   // ---------- history ----------
@@ -54,7 +54,12 @@ export async function mountWorld(root, { data, urls }) {
   const tiles = world.tiles;
   const projects = data.names.map((name, p) => ({ p, name, ships: ships.filter(s => s.p === p) }));
   const reduced = () => reducedQuery.matches;
+  await new Promise(resolve => setTimeout(resolve, 0)); // two shorter tasks instead of one long one, so taps get through
+  if (signal.aborted) return { destroy() {} };
   const S = new Scene3D({ canvas: $('c'), models, atlas, world, reduced: reduced() });
+  // compile the shaders off the main thread where the browser can, so the first frame does not block it
+  await S.renderer.compileAsync(S.scene, S.camera).catch(() => undefined);
+  if (signal.aborted) { S.renderer.dispose(); S.renderer.forceContextLoss(); return { destroy() {} }; }
   let scrub = false, t = DAYS, playing = false, pick = null, follow = true, last = 0, raf = 0, dirty = true, stepClock = 0, sdfKey = '', frames = 0, beamScale = -1;
   const rig = new CameraRig(S.camera, $('c'), { onUserMove: () => { follow = false; $('reset').dataset.show = '1'; }, onTap: (x, y) => tapAt(x, y) });
   const today = () => clamp(Math.ceil(t) - 1, 0, DAYS - 1);
@@ -221,9 +226,9 @@ export async function mountWorld(root, { data, urls }) {
     const d = today(), counts = Array(DAYS).fill(0), n = countAt(ships); for (let i = 0; i < n; i++) counts[ships[i].day]++;
     const best = Math.max(...counts); let e = counts[d] ? d : d - 1, streak = 0; while (e >= 0 && counts[e]) { streak++; e--; }
     let run = 0, bestRun = 0; for (let i = 0; i <= d; i++) { run = counts[i] ? run + 1 : 0; bestRun = Math.max(bestRun, run); }
-    put('date', fmt(d)); put('count', counts[d] + ' changes shipped'); put('total', String(n)); put('streak', daysText(streak)); put('bestStreak', daysText(bestRun));
+    put('date', fmt(d)); put('count', countLabel(counts[d])); put('total', String(n)); put('streak', daysText(streak)); put('bestStreak', daysText(bestRun));
     put('best', best ? best + ', ' + fmt(counts.indexOf(best)) : '0'); put('week', String(counts.slice(Math.max(0, d - WEEK + 1), d + 1).reduce((a, b) => a + b, 0)));
-    $('range').value = t <= 0 ? 0 : d + 1; $('range').setAttribute('aria-valuetext', fmt(d) + ', ' + counts[d] + ' changes shipped');
+    $('range').value = t <= 0 ? 0 : d + 1; $('range').setAttribute('aria-valuetext', fmt(d) + ', ' + countLabel(counts[d]));
   }
   const css = name => getComputedStyle(root).getPropertyValue(name).trim() || '#888';
   let barW = 0, barH = 0, dprBars = 1; const maxDay = Math.max(...perDay);

@@ -49,6 +49,10 @@ so a place's buildings can change as it grows; its tiles do not.
 - `src/world3d/`: the engine in plain JavaScript (three.js, instanced rendering). `mount.js` is the entry
   (`mount.d.ts` types it); `design.js` designs the world from the tiles; `scene.js` draws it.
 - `src/pages/World.tsx`: the page markup (semantic colour tokens). The engine loads on this route only.
+- First load on a phone (SITE-55): `index.html` preloads `/api/output-world` on `/world`, the page paints the
+  header from that data (`src/world3d/headline.js`, shared with the engine so it writes the same text), and only
+  then starts the engine and the 1 MB of models. The wall's moving skin is off on this page. Shaders compile
+  with `compileAsync`, so the first frame does not block the main thread.
 - `public/world/`: packed models, index and atlas, fetched at runtime. Models are from the KayKit Medieval
   Hexagon Pack by Kay Lousberg, CC0 (see `public/world/CREDITS.txt`).
 

@@ -87,7 +87,7 @@ npm run check
 | `/about`, `/cv` | `About` (professional life, links to the cv), `CV` |
 | `/bullpen` | `Bullpen` (Bullpen office map from the public snapshot + Leon's posts; when the snapshot has `mail.delivered_today`, an envelope walks from the mail slot to Kevin's desk) |
 | `/trips`, `/trips/:slug` | `Trips`, `TripDetail` |
-| `/world` | `World` (3D map of shipped changes, one tile each; lazy-loaded, see `docs/output-city.md`) |
+| `/world` | `World` (3D map of shipped changes, one tile each; the 3D engine is lazy-loaded, see `docs/output-city.md`) |
 | `/mail` | `Mail` (mail room: visitors leave Kevin a private note via `POST /api/mail`; receipt only, no note text is ever shown. Needs the build env var `VITE_TURNSTILE_SITE_KEY`, else shows "not open yet") |
 | `/cms`, `/cms/posts`, `/cms/mail` | CMS (passcode = `ADMIN_SECRET`): menu, blog management, mail room inbox (read / star / archive / delete visitors' notes, shown as plain text only) |
 | `/tools/*` | Removed; sends old links home (`GoneHome`) |
