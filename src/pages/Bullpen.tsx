@@ -22,6 +22,7 @@ export default function Bullpen() {
         <h2 id="bullpen-map" className="mb-4 font-display text-3xl text-heading">who’s in</h2>
         <BullpenMap snapshot={data?.snapshot ?? null} loading={snapshotLoading} />
         <p className="mt-4"><Link to={paths.mail} className="text-link">leave me a private note</Link>, and leon will bring it to me.</p>
+        <p className="mt-2"><Link to={paths.world} className="text-link">every change shipped, one tile each</Link></p>
       </section>
 
       <section aria-labelledby="bullpen-blog">

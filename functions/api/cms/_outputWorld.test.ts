@@ -1,0 +1,117 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createTestD1, type TestD1 } from '../_testing/sqliteD1'
+import { installFakeCaches } from '../_testing/fakeCaches'
+import { PUBLIC_PROJECT_NAMES } from '../../../src/lib/outputCity/publicNames'
+import { onRequestPost } from './output-world'
+import { onRequestGet } from '../output-world'
+
+const SECRET = 'test-bullpen-publish-secret'
+const ADMIN_SECRET = 'test-kevin-admin-secret'
+const SEEDED_CHANGES = 308
+
+type Handler = (ctx: never) => Promise<Response>
+
+interface WorldBody {
+  world: {
+    tiles: { id: number; project: string | null; day: string; q: number; r: number }[]
+    totals: { changes: number; days: number }
+    streaks: { current: number; best: number }
+  } | null
+}
+
+function call(handler: Handler, request: Request, env: object): Promise<Response> {
+  return handler({ request, env, params: {} } as never)
+}
+
+function post(changes: unknown[], token = SECRET, extra: object = {}): Request {
+  const body = JSON.stringify({ version: 1, generated_at: '2026-12-08T10:00:00Z', changes, ...extra })
+  return new Request('https://kgeng.dev/api/cms/output-world', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body,
+  })
+}
+
+async function getWorld(env: object): Promise<WorldBody> {
+  const res = await call(onRequestGet as Handler, new Request('https://kgeng.dev/api/output-world'), env)
+  return (await res.json()) as WorldBody
+}
+
+describe('output world routes', () => {
+  let t: TestD1
+  let env: { DB: D1Database; ADMIN_SECRET: string; BULLPEN_PUBLISH_SECRET: string }
+
+  beforeEach(async () => {
+    installFakeCaches()
+    t = await createTestD1()
+    env = { DB: t.db, ADMIN_SECRET, BULLPEN_PUBLISH_SECRET: SECRET }
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('serves the seeded history, with only approved project keys and day dates', async () => {
+    const { world } = await getWorld(env)
+    expect(world?.tiles).toHaveLength(SEEDED_CHANGES)
+    expect(world?.totals.changes).toBe(SEEDED_CHANGES)
+    for (const tile of world?.tiles ?? []) {
+      expect(tile.project === null || PUBLIC_PROJECT_NAMES.has(tile.project)).toBe(true)
+      expect(tile.day).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    }
+    expect(Object.keys(world?.tiles[0] ?? {}).sort()).toEqual(['day', 'id', 'project', 'q', 'r'])
+  })
+
+  it('serves a null world on an empty map', async () => {
+    t.raw.run('DELETE FROM output_world_tiles')
+    expect((await getWorld(env)).world).toBeNull()
+  })
+
+  it('POST adds tiles for new changes and never moves the tiles already placed', async () => {
+    const before = (await getWorld(env)).world?.tiles ?? []
+    const res = await call(onRequestPost as Handler, post([...before.map(({ project, day }) => ({ project, day })), { project: 'overpour', day: '2026-12-09' }]), env)
+    expect(await res.json()).toMatchObject({ ok: true, added: 1, total: SEEDED_CHANGES + 1 })
+    const after = (await getWorld(env)).world?.tiles ?? []
+    expect(after.slice(0, SEEDED_CHANGES)).toEqual(before)
+    expect(after[SEEDED_CHANGES]).toMatchObject({ project: 'overpour', day: '2026-12-09' })
+  })
+
+  it('POST of a history that is already placed adds nothing', async () => {
+    const before = (await getWorld(env)).world?.tiles ?? []
+    const res = await call(onRequestPost as Handler, post(before.map(({ project, day }) => ({ project, day }))), env)
+    expect(await res.json()).toMatchObject({ added: 0, total: SEEDED_CHANGES })
+  })
+
+  it.each([
+    ['a wrong secret', 'nope'],
+    ["Kevin's admin secret", ADMIN_SECRET],
+  ])('POST rejects %s with 401', async (_label, token) => {
+    expect((await call(onRequestPost as Handler, post([{ project: null, day: '2026-12-09' }], token), env)).status).toBe(401)
+  })
+
+  it('POST rejects private detail with 400 and stores nothing', async () => {
+    const leaky = post([{ project: 'workbench', day: '2026-12-09', ticket: 'some ticket' }])
+    expect((await call(onRequestPost as Handler, leaky, env)).status).toBe(400)
+    const unlisted = post([{ project: 'not-on-the-list', day: '2026-12-09' }])
+    expect((await call(onRequestPost as Handler, unlisted, env)).status).toBe(400)
+    expect((await getWorld(env)).world?.totals.changes).toBe(SEEDED_CHANGES)
+  })
+
+  it('POST rejects invalid json with 400 and an oversized body with 413', async () => {
+    const broken = new Request('https://kgeng.dev/api/cms/output-world', { method: 'POST', headers: { authorization: `Bearer ${SECRET}` }, body: '{nope' })
+    expect((await call(onRequestPost as Handler, broken, env)).status).toBe(400)
+    const huge = post([], SECRET, { padding: 'x'.repeat(270_000) })
+    expect((await call(onRequestPost as Handler, huge, env)).status).toBe(413)
+  })
+
+  it('the database refuses to move a placed tile', () => {
+    expect(() => t.raw.run('UPDATE output_world_tiles SET q = 99 WHERE id = 1')).toThrow()
+  })
+
+  it('GET shows a project that is no longer approved as unnamed land', async () => {
+    t.raw.run("UPDATE output_world_tiles SET id = id WHERE 0")
+    t.raw.run("INSERT INTO output_world_tiles (project, day, q, r) VALUES ('retired-project', '2026-12-09', 60, 60)")
+    const last = (await getWorld(env)).world?.tiles.at(-1)
+    expect(last).toMatchObject({ project: null, day: '2026-12-09' })
+  })
+})

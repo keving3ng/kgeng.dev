@@ -1,38 +1,60 @@
-# Output city — approved design and build plan (SITE-36)
+# Output world
 
-**Status:** design and public project names approved by Kevin on 2026-12-08 ("Approved, file build
-tickets"), after trying the local preview built from real history
-(`node scripts/output-city/build-preview.ts`). Nothing is published yet; the build tickets below do that.
+A 3D map of what has shipped, at `/world` (linked from `/bullpen`). One shipped change is one hex tile,
+grouped into places by project. A time slider replays the map from empty. It replaces the earlier
+isometric city idea.
 
-## Approved design
+## What the page shows
 
-- An isometric city beside the Bullpen map. One neighbourhood per project; streets are commit scopes.
-- Each **shipped change** (a ticket, not a commit; dated by when its last commit landed) adds a floor.
-  Full buildings (8 floors) start a new one beside them, so busy streets become blocks.
-- Cranes on buildings that grew that day, lit windows for ships in the last 7 days, dark districts after
-  30 quiet days, a grey sign on neighbourhoods with partial history.
-- A time slider replays the city from an empty lot, with a daily activity strip under it.
-- **Public:** the city, totals, streaks and approved project names. Floor dates only: no ticket ids or
-  text, authors or street names (`toPublicCity` in `src/lib/outputCity/history.ts`).
-- **Private, behind Kevin's login:** click a building to see what shipped, why, who built it, and usage
-  where known.
+- Public only. Text is labels and numbers: project names, "changes shipped", dates and streaks. Tapping a
+  tile shows its project name and day. Nothing else about a change is stored or served.
+- Approved project names are in `src/lib/outputCity/publicNames.ts` (`PUBLIC_PROJECT_NAMES`). Every other
+  project's changes share one unnamed place (the mountains) and carry no name anywhere.
+- Today's tiles get scaffolding and a light beam that shows from the overview.
+- Phone and desktop show the same map. `prefers-reduced-motion` shows the settled map and replays in steps.
+  Without WebGL 2 the page lists the totals per project instead.
 
-## Approved public project names
+## Data
 
-`src/lib/outputCity/publicNames.ts` (`PUBLIC_PROJECT_NAMES`): the 17 projects Bullpen already shows on
-`/bullpen`. Any project not on the list shows as an unnamed neighbourhood until Kevin adds it.
+Public feed, sent by Bullpen (`POST /api/cms/output-world`, `Authorization: Bearer <BULLPEN_PUBLISH_SECRET>`):
 
-## Build tickets
+```json
+{ "version": 1, "generated_at": "2026-12-08T10:00:00Z", "changes": [{ "project": "workbench", "day": "2026-12-07" }] }
+```
 
-1. **Bullpen: export daily shipped-change history.** Per project and day, the shipped changes from
-   Workbench completed tickets (by completion date; imported historical tickets must not count as shipped
-   on their import date), Keg releases and Bullpen runs. Push it to kgeng.dev with the existing publish
-   secret. Private fields (title, why, who, usage) travel separately from public counts.
-2. **kgeng.dev: store history and serve the public city.** D1 table for shipped changes, an authenticated
-   `POST /api/cms/output-city` for Bullpen, and a cached public `GET /api/output-city` returning only
-   `toPublicCity` output filtered by `PUBLIC_PROJECT_NAMES`, plus totals and streaks.
-3. **kgeng.dev: public city page.** Port the preview renderer to a React page beside `/bullpen` (semantic
-   colour tokens, lowercase copy): city, time slider, activity strip, totals and streaks.
-4. **kgeng.dev: private building detail.** Behind Kevin's CMS login: an authenticated detail route and the
-   click-a-building panel (what shipped, why, who, usage where known).
-5. **Later, optional: BULLPEN-59 tie-in.** Jonas as the power plant, services as buildings.
+- One entry per shipped change: an approved project key or `null`, and the calendar day it shipped (the
+  day in Kevin's time zone, `America/Toronto`). No ticket ids, titles, authors, usage or times.
+- Send the whole history each time. Changes that already have a tile are skipped, new ones add tiles.
+  Unknown fields and project keys that are not approved are rejected with 400 and nothing is stored.
+  Bullpen's history feed (`src/history/feed.ts`, days of shipped changes) maps onto it by dropping every
+  field except `project` and the day, and sending `null` for projects that are not approved.
+- Schema and validation: `src/lib/outputWorld/feed.ts`. Route: `functions/api/cms/output-world.ts`.
+- `GET /api/output-world` is public and cached for 60 seconds: `{ world }` with the tiles (`id`, `project`,
+  `day`, `q`, `r`), `totals` and `streaks`. `world` is `null` until the map has tiles.
+- D1: migration `0010_output_world.sql` (tables, and a trigger that refuses to change a placed tile) and
+  `0011_output_world_seed.sql` (the first data: the changes shipped so far, reduced to the public fields).
+
+## The saved map
+
+A placed tile never moves, and new changes only add tiles. `src/lib/outputWorld/layout.ts` is the only
+place that decides where an added tile lands. It is deterministic. Each project has an anchor on the map
+(already reserved for approved projects that have no changes yet); a new tile takes the free cell next to
+existing land that is cheapest for its project (near its anchor, inside its own territory, snug against
+land). The four middle cells stay water, so land around them makes the lake. The map holds tiles up to 16
+steps from the middle. The page designs terrain, roads, the river and props from the tiles (`src/world3d/design.js`),
+so a place's buildings can change as it grows; its tiles do not.
+
+## Code
+
+- `src/world3d/`: the engine in plain JavaScript (three.js, instanced rendering). `mount.js` is the entry
+  (`mount.d.ts` types it); `design.js` designs the world from the tiles; `scene.js` draws it.
+- `src/pages/World.tsx`: the page markup (semantic colour tokens). The engine loads on this route only.
+- `public/world/`: packed models, index and atlas, fetched at runtime. Models are from the KayKit Medieval
+  Hexagon Pack by Kay Lousberg, CC0 (see `public/world/CREDITS.txt`).
+
+## Release steps
+
+1. `npm run d1:migrate:remote` (adds the tables and the seed).
+2. Pages secret `BULLPEN_PUBLISH_SECRET` must be set (already used by the other Bullpen routes).
+3. Push the code; Pages deploys it.
+4. Bullpen sends its feed to `POST /api/cms/output-world` when it is ready; until then the seed is the data.

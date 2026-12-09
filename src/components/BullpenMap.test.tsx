@@ -47,4 +47,17 @@ describe('BullpenMap', () => {
     render(<BullpenMap snapshot={{ ...snapshot, generated_at }} loading={false} now={NOW} />)
     expect(screen.getByText(/last seen 2h ago/)).toBeInTheDocument()
   })
+
+  it.each([
+    ['no mail field (older bullpen)', undefined, null, false],
+    ['nothing delivered today', 0, 'no notes delivered today', false],
+    ['notes delivered today', 3, '3 notes delivered to kevin today', true],
+  ])('mail room envelopes: %s', (_case, delivered, text, walking) => {
+    const mail = delivered === undefined ? undefined : { delivered_today: delivered }
+    render(<BullpenMap snapshot={{ ...snapshot, mail }} loading={false} now={NOW} />)
+    const group = screen.queryByRole('group', { name: 'mail room' })
+    if (text === null) expect(group).toBeNull()
+    else expect(group).toHaveTextContent(text)
+    expect(screen.queryByTestId('walking-envelope') !== null).toBe(walking)
+  })
 })

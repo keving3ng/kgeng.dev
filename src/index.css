@@ -82,6 +82,32 @@
 }
 
 @layer components {
+  /* Mail room envelope on the /bullpen office map: walks from the mail slot to Kevin's desk. */
+  .mail-envelope-walk {
+    left: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mail-envelope-walk {
+      animation: mail-walk 6s ease-in-out infinite;
+    }
+  }
+  @keyframes mail-walk {
+    0% {
+      left: 0;
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      left: calc(100% - 1ch);
+      opacity: 0;
+    }
+  }
+
   /* The page panel scrolls, not the document: the wall stays put around it. */
   .wall {
     --panel-width: calc(100vw - 1rem);

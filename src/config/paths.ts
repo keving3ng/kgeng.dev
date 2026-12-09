@@ -14,6 +14,7 @@ export const paths = {
   bullpen: '/bullpen',
   /** The whole bakery, zoomed out from the window on the homepage. */
   bakery: '/bakery',
+  world: '/world',
   mail: '/mail',
   cms: '/cms',
   cmsPosts: '/cms/posts',

@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { lazy, type ComponentType } from 'react'
 import Home from '../pages/Home'
 import ProjectDetail from '../pages/ProjectDetail'
 import PostDetail from '../pages/PostDetail'
@@ -19,6 +19,9 @@ import CmsLogin from '../pages/CmsLogin'
 import CmsPosts from '../pages/CmsPosts'
 import CmsMail from '../pages/CmsMail'
 import NotFound from '../pages/NotFound'
+
+/** The 3D world loads on its own route only, so three.js stays out of every other page's bundle. */
+const World = lazy(() => import('../pages/World'))
 import { paths } from './paths'
 
 export interface AppRoute {
@@ -42,6 +45,7 @@ export const appRoutes: AppRoute[] = [
   { path: '/trips/:slug', Component: TripDetail },
   { path: paths.bullpen, Component: Bullpen },
   { path: paths.bakery, Component: BakeryPage },
+  { path: paths.world, Component: World },
   { path: paths.mail, Component: Mail },
   { path: paths.cms, Component: CmsLogin },
   { path: paths.cmsPosts, Component: CmsPosts },
