@@ -12,9 +12,15 @@ interface RunRow {
 /** More than a year of running, and plenty for this year's totals. */
 const ROWS_READ = 1000
 
+/** The stored shape, or null when there is none or it can't be read (one bad row must not break the page). */
 function parseShape(text: string | null): number[] | null {
   if (text === null) return null
-  const value: unknown = JSON.parse(text)
+  let value: unknown
+  try {
+    value = JSON.parse(text)
+  } catch {
+    return null
+  }
   return Array.isArray(value) && value.every((n) => typeof n === 'number') ? value : null
 }
 

@@ -67,6 +67,16 @@ describe('runs routes', () => {
     expect(res.status).toBe(status)
   })
 
+  it('still serves runs when a stored shape is corrupt', async () => {
+    const year = new Date().getFullYear()
+    await call(onRequestPost as Handler, post([run('a', `${year}-03-01T08:00:00`), run('b', `${year}-03-02T08:00:00`)]), env(t.db))
+    await t.db.prepare("UPDATE runs SET shape = '[0.1, not json' WHERE id = 'b'").run()
+    const res = await call(onRequestGet as Handler, new Request('https://kgeng.dev/api/runs'), env(t.db))
+    expect(res.status).toBe(200)
+    const { runs } = (await res.json()) as { runs: { yearRuns: number } }
+    expect(runs.yearRuns).toBe(2)
+  })
+
   it('serves null before any run arrives', async () => {
     expect((await getRuns(env(t.db))).runs).toBeNull()
   })
