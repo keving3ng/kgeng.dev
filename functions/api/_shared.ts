@@ -128,38 +128,48 @@ export function parseStringArray(raw: string): string[] {
   }
 }
 
+interface RateLimitWindow {
+  count: number
+  windowStart: number
+}
+
 /**
- * Simple rate limiter using Cloudflare Cache API
- * Returns true if request should be allowed, false if rate limited
+ * Per-IP rate limit with a fixed window, kept in the Cloudflare Cache API.
+ * Each address may make MAX_REQUESTS requests per WINDOW_SECONDS window; the window starts at its
+ * first request and ends on its own, however often the address keeps asking. Refused requests are
+ * not counted.
  */
 export async function checkRateLimit(
   request: Request,
   endpoint: string
 ): Promise<{ allowed: boolean; remaining: number }> {
   const { MAX_REQUESTS, WINDOW_SECONDS } = API_CONFIG.RATE_LIMIT
+  const windowMs = WINDOW_SECONDS * 1000
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown'
   const cacheKey = `https://rate-limit.internal/${endpoint}/${ip}`
   const cache = caches.default
+  const now = Date.now()
 
   try {
     const cached = await cache.match(cacheKey)
-    let count = 1
+    const stored = cached ? ((await cached.json()) as Partial<RateLimitWindow>) : null
+    const windowIsCurrent =
+      typeof stored?.windowStart === 'number' && typeof stored.count === 'number' && now - stored.windowStart < windowMs
+    const current: RateLimitWindow = windowIsCurrent
+      ? { count: stored.count as number, windowStart: stored.windowStart as number }
+      : { count: 0, windowStart: now }
 
-    if (cached) {
-      const data = await cached.json() as { count: number }
-      count = data.count + 1
-    }
+    if (current.count >= MAX_REQUESTS) return { allowed: false, remaining: 0 }
 
-    // Update the cache with new count
-    const response = new Response(JSON.stringify({ count }), {
-      headers: {
-        'Cache-Control': `max-age=${WINDOW_SECONDS}`,
-        'Content-Type': 'application/json',
-      },
-    })
-    await cache.put(cacheKey, response)
-
-    return { allowed: count <= MAX_REQUESTS, remaining: Math.max(0, MAX_REQUESTS - count) }
+    const next: RateLimitWindow = { count: current.count + 1, windowStart: current.windowStart }
+    const secondsLeft = Math.max(1, Math.ceil((next.windowStart + windowMs - now) / 1000))
+    await cache.put(
+      cacheKey,
+      new Response(JSON.stringify(next), {
+        headers: { 'Cache-Control': `max-age=${secondsLeft}`, 'Content-Type': 'application/json' },
+      })
+    )
+    return { allowed: true, remaining: MAX_REQUESTS - next.count }
   } catch {
     // On cache error, allow the request
     return { allowed: true, remaining: MAX_REQUESTS }
