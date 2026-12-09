@@ -6,7 +6,7 @@ import { CmsPublishEnv, guardPublishRequest } from './_publishAuth'
 
 /**
  * POST /api/cms/runs — the daily job sends recent runs for the homepage.
- * Auth: `Authorization: Bearer <BULLPEN_PUBLISH_SECRET>`, like the other routes Bullpen's jobs call.
+ * Auth: `Authorization: Bearer <RUNS_FEED_SECRET>`, a secret only this route accepts (botkit holds it).
  * Body: `{ version: 1, runs: [{ id, startedAt, meters, movingSeconds, altitude?, speed? }] }` (src/lib/runs/runFeed.ts).
  * Sending a run again updates it. Samples become a 72-point shape and are not kept. Unknown fields are refused.
  * 200 stored, 400 invalid, 401 bad secret, 413 too large, 503 secret unset.

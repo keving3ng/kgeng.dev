@@ -4,8 +4,9 @@ import { installFakeCaches } from '../_testing/fakeCaches'
 import { onRequestPost } from './runs'
 import { onRequestGet } from '../runs'
 
-const SECRET = 'test-bullpen-publish-secret'
-const env = (db: D1Database) => ({ DB: db, ADMIN_SECRET: 'test-admin', BULLPEN_PUBLISH_SECRET: SECRET })
+const SECRET = 'test-runs-feed-secret'
+const PUBLISH_SECRET = 'test-bullpen-publish-secret'
+const env = (db: D1Database) => ({ DB: db, ADMIN_SECRET: 'test-admin', BULLPEN_PUBLISH_SECRET: PUBLISH_SECRET, RUNS_FEED_SECRET: SECRET })
 type Handler = (ctx: never) => Promise<Response>
 const call = (handler: Handler, request: Request, e: object): Promise<Response> => handler({ request, env: e, params: {} } as never)
 
@@ -49,6 +50,7 @@ describe('runs routes', () => {
 
   it.each([
     ['a wrong secret', [run('a', '2026-03-01T08:00:00')], 'nope', 401],
+    ['the blog publish secret', [run('a', '2026-03-01T08:00:00')], PUBLISH_SECRET, 401],
     ['a name', [run('a', '2026-03-01T08:00:00', { name: 'with dana' })], SECRET, 400],
     ['heart rate', [run('a', '2026-03-01T08:00:00', { heartRate: [150] })], SECRET, 400],
     ['a bad time', [run('a', 'yesterday')], SECRET, 400],

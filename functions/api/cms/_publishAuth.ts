@@ -2,6 +2,7 @@
  * Auth for the routes Bullpen (Leon) may call: PUT /api/cms/posts/<slug>,
  * PUT /api/cms/bullpen-snapshot (both BULLPEN_PUBLISH_SECRET) and the mail pickup routes
  * GET /api/cms/mail, POST /api/cms/mail/<id>/ack (BULLPEN_MAIL_SECRET).
+ * Also the runs feed, POST /api/cms/runs (RUNS_FEED_SECRET), which botkit sends from Jonas.
  *
  * Bullpen holds these secrets, not Kevin's ADMIN_SECRET. They are deliberately separate:
  * each Bullpen secret is accepted only on its own routes (no admin UI login), Kevin's admin
@@ -15,9 +16,10 @@ import { TripsEnv, getTripCorsHeaders, timingSafeEqual } from '../trips/_helpers
 export interface CmsPublishEnv extends TripsEnv {
   BULLPEN_PUBLISH_SECRET?: string
   BULLPEN_MAIL_SECRET?: string
+  RUNS_FEED_SECRET?: string
 }
 
-type BullpenSecretName = 'BULLPEN_PUBLISH_SECRET' | 'BULLPEN_MAIL_SECRET'
+type BullpenSecretName = 'BULLPEN_PUBLISH_SECRET' | 'BULLPEN_MAIL_SECRET' | 'RUNS_FEED_SECRET'
 
 interface BullpenRouteConfig {
   /** Rate-limit bucket, distinct from the per-URL buckets the admin routes use. */
@@ -34,7 +36,12 @@ export const BULLPEN_ROUTES = {
   posts: { bucket: 'cms-bullpen-publish', secret: 'BULLPEN_PUBLISH_SECRET', mustDiffer: ['ADMIN_SECRET'], feature: 'publishing' },
   snapshot: { bucket: 'cms-bullpen-snapshot', secret: 'BULLPEN_PUBLISH_SECRET', mustDiffer: ['ADMIN_SECRET'], feature: 'publishing' },
   world: { bucket: 'cms-output-world', secret: 'BULLPEN_PUBLISH_SECRET', mustDiffer: ['ADMIN_SECRET'], feature: 'publishing' },
-  runs: { bucket: 'cms-runs', secret: 'BULLPEN_PUBLISH_SECRET', mustDiffer: ['ADMIN_SECRET'], feature: 'publishing' },
+  runs: {
+    bucket: 'cms-runs',
+    secret: 'RUNS_FEED_SECRET',
+    mustDiffer: ['ADMIN_SECRET', 'BULLPEN_PUBLISH_SECRET', 'BULLPEN_MAIL_SECRET'],
+    feature: 'the runs feed',
+  },
   mail: {
     bucket: 'cms-bullpen-mail',
     secret: 'BULLPEN_MAIL_SECRET',
@@ -44,6 +51,12 @@ export const BULLPEN_ROUTES = {
 } as const satisfies Record<string, BullpenRouteConfig>
 
 export type PublishRoute = keyof typeof BULLPEN_ROUTES
+
+const INVALID_SECRET_MESSAGE: Record<BullpenSecretName, string> = {
+  BULLPEN_PUBLISH_SECRET: 'invalid publish secret',
+  BULLPEN_MAIL_SECRET: 'invalid mail secret',
+  RUNS_FEED_SECRET: 'invalid runs feed secret',
+}
 
 function readBearerToken(request: Request): string {
   const authHeader = request.headers.get('Authorization') ?? ''
@@ -72,7 +85,7 @@ function verifyBullpenSecret(
 
   const token = readBearerToken(request)
   if (!token || !timingSafeEqual(token, secret)) {
-    return errorResponse(401, route.secret === 'BULLPEN_MAIL_SECRET' ? 'invalid mail secret' : 'invalid publish secret', corsHeaders)
+    return errorResponse(401, INVALID_SECRET_MESSAGE[route.secret], corsHeaders)
   }
   return null
 }
