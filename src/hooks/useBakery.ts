@@ -31,8 +31,6 @@ export function useBakery(refs: BakeryRefs, wallRef: RefObject<HTMLElement>, vie
       if (cancelled || !wall || !stage || !back || !front || !bubble) return
       const started = startBakery({ wall, stage, back, front, bubble }, {
         onPick: (target) => latest.current.events.onPick(target),
-        onReplayBeat: (beat) => latest.current.events.onReplayBeat(beat),
-        onReplayEnd: () => latest.current.events.onReplayEnd(),
       }, latest.current)
       stop = started.stop
       setBakery(started)

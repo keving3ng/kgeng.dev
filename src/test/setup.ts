@@ -19,6 +19,9 @@ if (typeof window !== 'undefined') {
     dispatchEvent: () => false,
   })
 
+  // Nor scrollIntoView.
+  Element.prototype.scrollIntoView = () => {}
+
   // Nor ResizeObserver; nothing has a size in jsdom anyway.
   window.ResizeObserver = class {
     observe(): void {}

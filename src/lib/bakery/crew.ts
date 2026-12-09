@@ -40,7 +40,6 @@ const VISIT_LINES = ['how’s it going in here?', 'status?', 'is it done or done
 const PARTNER_CHANCE = 0.4
 const PAIR_STATIONS = ['pong', 'court'] as const
 const HOP = 12
-const HURRY = 2.2
 const EDGE = 14
 const THROW_SECONDS = 2.1
 const PAPER_KEPT = 7
@@ -58,8 +57,6 @@ export class Crew {
   /** Set while the small window is showing: only these people move. */
   onStage: Person[] | null = null
   open = true
-  /** During a replay everybody hurries, and bakers stay at their bench. */
-  replaying = false
   onSpeak: (person: Person, line: string) => void = () => {}
   private scene: WindowScene | null = null
   private working: ReadonlySet<CharacterId> = new Set()
@@ -206,9 +203,8 @@ export class Crew {
   }
 
   tick(seconds: number): void {
-    const hurry = this.replaying ? HURRY : 1
     for (const person of this.onStage ?? this.people) {
-      const isDone = stepPerson(person, seconds, this.building.shaft, hurry)
+      const isDone = stepPerson(person, seconds, this.building.shaft, 1)
       if (isDone && !this.onStage && this.open) this.decide(person)
     }
     this.tickPaper(seconds)
@@ -352,10 +348,6 @@ export class Crew {
     if (!bench || !person.character.good) return false
     this.release(person)
     person.station = bench
-    if (this.replaying) {
-      this.walkTo(person, bench.room, bench.x, () => this.knead(person, bench))
-      return true
-    }
     this.walkTo(person, 'orders', between(170, 240), () => {
       person.item = 'ticket'
       keepBusy(person, 'stand', 1, () => this.walkTo(person, bench.room, bench.x, () => this.knead(person, bench)))
@@ -366,7 +358,6 @@ export class Crew {
   private knead(person: Person, bench: Station): void {
     person.item = null
     person.facing = bench.facing
-    if (this.replaying) return keepBusy(person, 'knead', 4)
     keepBusy(person, 'knead', between(14, 24), () => {
       person.item = 'dough'
       person.station = null
@@ -429,7 +420,7 @@ export class Crew {
   }
 
   private startDelivery(): void {
-    if (this.delivery || !this.open || this.replaying || !this.truck.isHome) return
+    if (this.delivery || !this.open || !this.truck.isHome) return
     const baker = this.deliveries.shift()
     if (!baker) return
     const person = this.person(baker)

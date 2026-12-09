@@ -84,7 +84,6 @@ export function startCompanions({ panel, svg, bubble, body }: CompanionParts, st
     lastFrame = now
     time += seconds
     company.tick(seconds)
-    if (company.ballIsLoose) body.skin?.lookAt(toScreen(company.ball), 0.25)
     if (speech) speech.secondsLeft -= seconds
     if (speech && speech.secondsLeft <= 0) speech = null
     draw()

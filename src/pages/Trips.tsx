@@ -4,6 +4,7 @@ import PageHeader from '../components/PageHeader'
 import { useTripAdmin } from '../hooks/useTripAdmin'
 import { createTrip, getTrips } from '../services/trips'
 import { paths, tripPath } from '../config/paths'
+import { IN_PROGRESS_LABEL, tripsInProgress } from '../config/tripsInProgress'
 import type { TripSummary } from '../types/trip'
 
 export default function Trips() {
@@ -147,6 +148,7 @@ export default function Trips() {
               {trip.subtitle && (
                 <p className="mt-2 text-sm text-content-secondary">{trip.subtitle}</p>
               )}
+              {tripsInProgress.has(trip.slug) && <p className="mt-2 text-sm font-semibold text-content">{IN_PROGRESS_LABEL}</p>}
             </Link>
           ))}
         </div>

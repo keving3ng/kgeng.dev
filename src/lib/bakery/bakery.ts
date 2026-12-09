@@ -8,8 +8,6 @@ import { aboveHead, Drawing } from './drawing'
 import type { BakeryNews } from './live'
 import type { Person } from './person'
 import { between, clamp, pick } from './random'
-import type { Replay, ReplayBeat } from './replay'
-import { ReplayShow } from './replayShow'
 import { windowScene } from './scenes'
 import { hourNow, skyAt } from './sky'
 
@@ -28,8 +26,6 @@ export interface BakeryParts {
 export interface BakeryEvents {
   /** A room or person was tapped. */
   onPick: (target: BakeryTarget) => void
-  onReplayBeat: (beat: ReplayBeat) => void
-  onReplayEnd: () => void
 }
 
 export interface Bakery {
@@ -39,7 +35,6 @@ export interface Bakery {
   setStill: (still: boolean) => void
   /** Moves the camera closer to something, or back out. */
   lookAt: (target: BakeryTarget | null) => void
-  play: (replay: Replay | null) => void
   stop: () => void
 }
 
@@ -57,8 +52,6 @@ const SIDE_CARD_WIDTH = 380
 const BOTTOM_CARD_SHARE = 0.5
 /** A closed bakery is closed for the night, whatever the time. */
 const MIDNIGHT = 0
-const DAY_STARTS = 7
-const DAY_HOURS = 14
 /** Lets everybody find something to do before the curtain opens. */
 const WARM_UP_SECONDS = 25
 
@@ -74,7 +67,6 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
   let { view, scene, still } = first
   let news: BakeryNews = { open: true, working: new Set(), shipped: [] }
   let target: BakeryTarget | null = null
-  let show: ReplayShow | null = null
   let speech: { person: Person; secondsLeft: number } | null = null
   let quietFor = between(4, 8)
   let time = 0
@@ -109,7 +101,7 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
 
   function paintSky(): void {
     const hour = news.open ? hourNow() : MIDNIGHT
-    const { sky, hills, dark } = skyAt(show ? DAY_STARTS + show.progress * DAY_HOURS : hour)
+    const { sky, hills, dark } = skyAt(hour)
     stage.style.setProperty('--bakery-sky', sky)
     stage.style.setProperty('--bakery-hills', hills)
     stage.toggleAttribute('data-dark', dark)
@@ -137,32 +129,22 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
       if (speech.secondsLeft <= 0) speech = null
       return
     }
-    if (view === 'window' || !crew.open || show) return
+    if (view === 'window' || !crew.open) return
     quietFor -= seconds
     if (quietFor > 0) return
     const speakers = crew.people.filter(({ state, activity }) => state === 'busy' && activity !== 'nap')
     if (speakers.length > 0) speak(pick(speakers), null)
   }
 
-  function tickReplay(seconds: number): void {
-    if (!show) return
-    const isRunning = show.tick(seconds)
-    paintSky()
-    if (isRunning) return
-    endReplay()
-    events.onReplayEnd()
-  }
-
   function onFrame(now: number): void {
     frame = 0
-    if (now - lastTouch > REST_AFTER_MS[view] && !show) return
+    if (now - lastTouch > REST_AFTER_MS[view]) return
     const elapsed = now - lastFrame
     frame = requestAnimationFrame(onFrame)
     if (view === 'window' && elapsed < WINDOW_FRAME_MS) return
     lastFrame = now
     const seconds = clamp(elapsed / 1000, 0, MAX_FRAME_SECONDS)
     time += seconds
-    tickReplay(seconds)
     crew.tick(seconds)
     tickSpeech(seconds)
     glide(camera, cameraGoal(), seconds)
@@ -216,19 +198,11 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
   }
 
   function applyNews(): void {
-    if (show) return
     crew.setOpen(news.open)
     crew.setWorking(news.working)
     if (view === 'window') crew.playScene(windowScene(scene, news.working))
     drawing.hangClosedSign(view === 'window' ? currentRoom() : null)
     paintSky()
-  }
-
-  function endReplay(): void {
-    show = null
-    crew.replaying = false
-    crew.rack.length = 0
-    applyNews()
   }
 
   function enterView(): void {
@@ -314,7 +288,6 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
       if (next === view) return
       view = next
       target = null
-      if (show) endReplay()
       enterView()
       layout()
       wake()
@@ -343,11 +316,6 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
     lookAt: (next) => {
       target = next
       if (next?.kind === 'person' && !still) crew.person(next.id).hop = 12
-      wake()
-    },
-    play: (replay) => {
-      if (show) endReplay()
-      if (replay && !still) show = new ReplayShow(crew, replay, events.onReplayBeat)
       wake()
     },
     stop: () => {

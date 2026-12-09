@@ -19,7 +19,7 @@ function HomePage() {
         <SquashyText text={NAME} />
       </h1>
       <p className="max-w-[26em] text-xl font-semibold leading-snug text-pretty md:text-2xl">
-        i’m a software engineer at faire. at home, i’m building an autonomous software factory.
+        canadian, living in toronto. i’m building a software factory at home, plus every other idea i can think of. i also work at faire, supporting brands.
       </p>
       <p className="mt-6"><Link to={paths.about} className="button">what i do for work</Link></p>
       <NowList />

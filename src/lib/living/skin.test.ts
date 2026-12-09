@@ -7,7 +7,7 @@ const BREATHING_ROOM = 8
 describe('Skin', () => {
   it('stretches a long way when pulled, then settles back into breathing', () => {
     const skin = new Skin()
-    skin.reshape(panelOutline({ left: 0, top: 0, right: 375, bottom: 800, radius: 28, headX: 290 }), 2)
+    skin.reshape(panelOutline({ left: 0, top: 0, right: 375, bottom: 800, radius: 28 }), 2)
     const grabbed = skin.nearestHome({ x: 120, y: 0 })
     const stretch = (): number => {
       const { x, y } = skin.offsetNear(grabbed)

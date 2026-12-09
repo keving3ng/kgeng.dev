@@ -7,15 +7,6 @@ interface LivingSkinProps {
   still: boolean
 }
 
-function Eye() {
-  return (
-    <g data-eye="" className="pointer-events-none">
-      <circle r="10" className="fill-eye stroke-pupil" strokeWidth="1.5" />
-      <circle r="5" className="fill-pupil" />
-    </g>
-  )
-}
-
 /** The soft body behind the page. Loads after the text; until then (or if it fails) the panel has a plain background. */
 export default function LivingSkin({ wallRef, panelRef, still }: LivingSkinProps) {
   const svgRef = useRef<SVGSVGElement>(null)
@@ -31,8 +22,7 @@ export default function LivingSkin({ wallRef, panelRef, still }: LivingSkinProps
       const flesh = svg?.querySelector<SVGPathElement>('.flesh')
       const rim = svg?.querySelector<SVGPathElement>('.rim')
       if (cancelled || !wall || !panel || !svg || !flesh || !rim) return
-      const eyes = Array.from(svg.querySelectorAll<SVGGElement>('[data-eye]'))
-      const page = startLivingPage({ wall, panel, flesh, rim, eyes }, still)
+      const page = startLivingPage({ wall, panel, flesh, rim }, still)
       body.skin = page
       stop = () => {
         page.stop()
@@ -52,8 +42,6 @@ export default function LivingSkin({ wallRef, panelRef, still }: LivingSkinProps
     <svg ref={svgRef} aria-hidden="true" className="living-skin">
       <path className="flesh" />
       <path className="rim" />
-      <Eye />
-      <Eye />
     </svg>
   )
 }

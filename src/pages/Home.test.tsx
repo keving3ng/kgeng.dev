@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
 
@@ -19,7 +19,7 @@ describe('old links', () => {
     ['/?type=post', 'writing'],
     ['/?type=tool', 'kevin geng'],
     ['/tools/splits', 'kevin geng'],
-    ['/cv', 'cv'],
+    ['/cv', 'what i do for work'],
   ])('%s opens "%s", even with the api down', async (url, title) => {
     window.history.replaceState(null, '', url)
     render(<App />)
@@ -30,6 +30,6 @@ describe('old links', () => {
 it('holds still when the visitor asks for reduced motion', async () => {
   const { matchMedia } = window
   vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ ...matchMedia(query), matches: query.includes('reduced-motion') }))
-  render(<App />)
-  expect(await screen.findByRole('button', { name: 'move again' })).toBeInTheDocument()
+  const { container } = render(<App />)
+  await waitFor(() => expect(container.querySelector('.wall')).toHaveAttribute('data-alive', 'still'))
 })

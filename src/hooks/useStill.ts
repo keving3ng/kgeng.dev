@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
-/** Whether the page should hold still. Starts from, and follows, the visitor's system setting. */
-export function useStill(): [still: boolean, setStill: (still: boolean) => void] {
+/** Whether the page should hold still: follows the visitor's reduced motion setting. */
+export function useStill(): boolean {
   const [still, setStill] = useState(() => window.matchMedia(REDUCED_MOTION).matches)
 
   useEffect(() => {
@@ -13,5 +13,5 @@ export function useStill(): [still: boolean, setStill: (still: boolean) => void]
     return () => query.removeEventListener('change', follow)
   }, [])
 
-  return [still, setStill]
+  return still
 }

@@ -23,9 +23,9 @@ function Layout({ children }: LayoutProps) {
   const wallRef = useRef<HTMLDivElement>(null)
   const scrollerRef = useRef<HTMLElement>(null)
   const [sceneOverride, setScene] = useState<SceneId | null>(null)
-  const [still, setStill] = useStill()
+  const still = useStill()
   const [body] = useState(createPageBody)
-  const page = useMemo(() => ({ scrollerRef, body, setScene, still, setStill }), [body, still, setStill])
+  const page = useMemo(() => ({ scrollerRef, body, setScene, still }), [body, still])
 
   const scene = sceneOverride ?? sceneForPath(pathname)
   const bakeryView = bakeryViews[pathname]

@@ -41,7 +41,6 @@ npm run check
 | `npm run lint` | ESLint, zero warnings. |
 | `npm run test` | Test budget guard, then Vitest single run (CI-style). |
 | `npm run test:watch` | Vitest watch mode. |
-| `npm run ship-log` | Rewrites `src/config/shipLog.ts`, which the bakery replays play, from the git history of the approved projects on this machine. Day, project and count only. Run by hand until Bullpen exports its history (SITE-43). |
 | `npm run preview` | Preview production `dist` with Wrangler Pages. |
 
 **Local secrets:** add a root **`.dev.vars`** (gitignored) with `NOTION_API_KEY`, `NOTION_DATABASE_ID`, and `NOTION_RECIPES_DATABASE_ID` from your Notion integration, plus `ADMIN_SECRET` (Kevin's CMS passcode), `BULLPEN_PUBLISH_SECRET` (Bullpen-only publish secret; must differ from `ADMIN_SECRET`) and, for the mail room, `BULLPEN_MAIL_SECRET` (Bullpen-only mail pickup secret; must differ from both), `TURNSTILE_SECRET_KEY` and `MAIL_IP_SALT` — no committed template file. The mail room page also needs the public Turnstile site key at build time as `VITE_TURNSTILE_SITE_KEY` (a Pages build environment variable, not a secret; `.env.local` locally). In production these are Pages secrets.
@@ -82,7 +81,7 @@ npm run check
 | Path | Page / behavior |
 |------|-----------------|
 | `/` | `Home`: intro, the "right now" list, then one section per line of `homeSections.ts` |
-| `/bakery` | `BakeryPage`: the whole building, with staff cards and replays. `/` shows one room of it at a time |
+| `/bakery` | `BakeryPage`: the whole building, with staff cards. `/` shows one room of it at a time |
 | `/work`, `/work/:slug` | `Work` (every project), `ProjectDetail` |
 | `/writing`, `/post/:slug` | `Writing`, `PostDetail` |
 | `/about`, `/cv` | `About` (professional life, links to the cv), `CV` |
@@ -124,7 +123,6 @@ Old `/?type=…` links redirect (see `legacyTypePaths` in `paths.ts`).
 
 - Add a baker: a character in **`src/lib/bakery/cast.ts`**, plus its project key in `PROJECT_BAKERS`. Projects missing from that map never appear (kwant, on purpose).
 - Room cards: **`src/config/bakeryRooms.ts`**. Room positions: `building.ts`; drawings: `roomArt.ts`; what a homepage section shows: `scenes.ts` (all in `src/lib/bakery/`).
-- Add a replay window: one line in `REPLAY_WINDOWS` in `src/lib/bakery/replay.ts`.
 - Real data decides who bakes and when the truck leaves. Idle behaviour is made up. A missing or old feed closes the bakery.
 
 ### Add or extend **unit tests**
@@ -150,9 +148,9 @@ Old `/?type=…` links redirect (see `legacyTypePaths` in `paths.ts`).
 
 **Layout pattern:** `Layout` is a coloured wall with one page panel on it. The panel scrolls, not the document: use `PageContext`'s `scrollerRef`, never `window.scrollY`. `data-scene` on the wall sets the palette; the homepage changes it as you scroll.
 
-**Living page:** `src/lib/living/` is plain TypeScript with no React: `livingPage.ts` (breathing edge and eyes, loaded after the text by `LivingSkin`), `letters.ts` (squashy headings, through `SquashyText`), `hill.ts` (run hill). Everything must stop when `usePage().still` is true (reduced motion, or the hold still button) and while the tab is hidden. Posts use `<PageHeader plain>`: no squashy letters.
+**Living page:** `src/lib/living/` is plain TypeScript with no React: `livingPage.ts` (breathing edge, loaded after the text by `LivingSkin`), `letters.ts` (squashy headings, through `SquashyText`), `hill.ts` (run hill). Everything must stop when `usePage().still` is true (the visitor's reduced motion setting) and while the tab is hidden. Posts use `<PageHeader plain>`: no squashy letters.
 
-**Bakery and companions:** also plain TypeScript, loaded after the text. `src/lib/bakery/` draws the building (`bakery.ts` starts it, `live.ts` reads the Bullpen feed, `crew.ts` moves the staff, `replay.ts` plans replays); React parts are in `src/components/bakery/`. `src/lib/companions/` is Kevin, leon and the volleyball on the homepage headings. Keep them calm: one moves at a time, and the ball and speech only react to touch. Leave at least 80px between a homepage link and the heading below it, so nobody stands on a link. No page may depend on either.
+**Bakery and companions:** also plain TypeScript, loaded after the text. `src/lib/bakery/` draws the building (`bakery.ts` starts it, `live.ts` reads the Bullpen feed, `crew.ts` moves the staff); React parts are in `src/components/bakery/`. `src/lib/companions/` is Kevin, leon and the volleyball on the homepage headings. Keep them calm: one moves at a time, and the ball and speech only react to touch. Leave at least 80px between a homepage link and the heading below it, so nobody stands on a link. No page may depend on either.
 
 **Notion rendering:** `NotionRenderer.tsx` maps API blocks to React. Bullpen (Leon) posts have no blocks; `MarkdownRenderer.tsx` renders their markdown through `src/lib/markdown.ts` (marked + DOMPurify; model-written, always sanitized). They list on `/bullpen`, not `/writing`.
 

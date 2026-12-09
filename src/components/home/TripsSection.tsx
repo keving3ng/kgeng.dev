@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { paths, tripPath } from '../../config/paths'
+import { IN_PROGRESS_LABEL, tripsInProgress } from '../../config/tripsInProgress'
 import { getTrips } from '../../services/trips'
 import type { TripSummary } from '../../types/trip'
 
@@ -22,6 +23,7 @@ export default function TripsSection() {
             <Link to={tripPath(slug)} className="font-display text-4xl text-heading underline decoration-4 underline-offset-4">
               {title.toLowerCase()}
             </Link>
+            {tripsInProgress.has(slug) && <span className="ml-3 text-base text-content-secondary">{IN_PROGRESS_LABEL}</span>}
           </li>
         ))}
       </ul>

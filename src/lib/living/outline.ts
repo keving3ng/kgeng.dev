@@ -11,8 +11,6 @@ export interface PanelBox {
   right: number
   bottom: number
   radius: number
-  /** Where the head pokes up from the top edge, if there is one. */
-  headX: number | null
 }
 
 /** Points along the top edge. They come first in the outline. */
@@ -20,8 +18,6 @@ export const TOP_POINTS = 60
 const SIDE_POINTS = 30
 const BOTTOM_POINTS = 22
 const CORNER_POINTS = 7
-const HEAD_HEIGHT = 29
-const HEAD_HALF_WIDTH = 31
 
 function edge(from: Point, to: Point, count: number): Point[] {
   return Array.from({ length: count }, (_, i) => ({
@@ -37,16 +33,12 @@ function corner(centre: Point, radius: number, startDegrees: number): Point[] {
   })
 }
 
-function headBump(x: number, headX: number): number {
-  return HEAD_HEIGHT * Math.exp(-(((x - headX) / HEAD_HALF_WIDTH) ** 4))
-}
-
 /** Clockwise from the top left. */
-export function panelOutline({ left, top, right, bottom, radius, headX }: PanelBox): Point[] {
+export function panelOutline({ left, top, right, bottom, radius }: PanelBox): Point[] {
   const [x0, x1, y0, y1] = [left + radius, right - radius, top + radius, bottom - radius]
   const topEdge = edge({ x: x0, y: top }, { x: x1, y: top }, TOP_POINTS)
   return [
-    ...(headX === null ? topEdge : topEdge.map(({ x, y }) => ({ x, y: y - headBump(x, headX) }))),
+    ...topEdge,
     ...corner({ x: x1, y: y0 }, radius, -90),
     ...edge({ x: right, y: y0 }, { x: right, y: y1 }, SIDE_POINTS),
     ...corner({ x: x1, y: y1 }, radius, 0),

@@ -19,9 +19,8 @@ interface PageContextValue {
   body: PageBody
   /** Overrides the route's scene, e.g. while scrolling the homepage. `null` goes back to the route's own. */
   setScene: (scene: SceneId | null) => void
-  /** True when nothing should move: the visitor's system setting, or the hold still button. */
+  /** True when nothing should move: the visitor asked their system for reduced motion. */
   still: boolean
-  setStill: (still: boolean) => void
 }
 
 export const PageContext = createContext<PageContextValue>({
@@ -29,7 +28,6 @@ export const PageContext = createContext<PageContextValue>({
   body: createPageBody(),
   setScene: () => {},
   still: true,
-  setStill: () => {},
 })
 
 export function usePage(): PageContextValue {
