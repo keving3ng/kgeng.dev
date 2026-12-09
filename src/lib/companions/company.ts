@@ -56,7 +56,10 @@ export class Company {
   private sinceScroll = SCROLL_REST_SECONDS
   /** Hits the friends will still return. */
   private rally = 0
+  /** Keep-ups in the current rally: touches while the ball is in the air. */
   private hits = 0
+  /** The ball was in the air when it was picked up, so throwing it counts as a keep-up. */
+  private wasLiftedFromAir = false
   private lostFor = 0
 
   constructor(private readonly body: PageBody) {}
@@ -107,12 +110,21 @@ export class Company {
     this.leon.secondsLeft = Math.min(this.leon.secondsLeft, 0.5)
   }
 
+  /** Somebody grabbed the ball. */
+  liftBall(): void {
+    this.wasLiftedFromAir = this.ballIsLoose
+    this.ball.held = true
+    this.ball.platform = null
+  }
+
+  /** A touch on a ball in the air is a keep-up; a throw from the ground starts a new count. */
   throwBall(speed: Point): void {
+    const isInAir = this.ball.held ? this.wasLiftedFromAir : this.ballIsLoose
+    this.hits = isInAir ? this.hits + 1 : 0
     this.ball.held = false
     this.ball.platform = null
     this.ball.speed = { x: clamp(speed.x * 0.7, -MAX_THROW.x, MAX_THROW.x), y: clamp(speed.y * 0.7, -MAX_THROW.y, MAX_THROW.y) }
     this.rally = RALLY_LENGTH
-    this.hits += 1
     this.callKevin()
   }
 
@@ -361,8 +373,6 @@ export class Company {
       ball.turn += ball.speed.x * seconds * 3.8
       ball.speed.x *= Math.exp(-seconds * 1.6)
     } else {
-      if (this.hits > 2) this.onSpeak(this.leon.platform === platform ? this.leon : this.kevin, `${this.hits} in a row.`)
-      this.hits = 0
       ball.speed.x = 0
     }
     if (ball.x < platform.left - 4 || ball.x > platform.right + 4) {
@@ -380,8 +390,15 @@ export class Company {
     ball.speed.x *= -0.7
   }
 
+  /** The ball touched the ground: the keep-ups are over. */
+  private endKeepUps(platform: Platform): void {
+    if (this.hits > 2) this.onSpeak(this.leon.platform === platform ? this.leon : this.kevin, `${this.hits} in a row.`)
+    this.hits = 0
+  }
+
   private bounceOn(platform: Platform): void {
     const { ball } = this
+    this.endKeepUps(platform)
     stomp(platform, ball.x, Math.min(9, ball.speed.y / 75), this.body)
     ball.y = this.ground(platform, ball.x) - BALL_RADIUS
     ball.speed.x = ball.speed.x * 0.86 + between(-14, 14)

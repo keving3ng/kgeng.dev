@@ -118,10 +118,7 @@ export function startCompanions({ panel, svg, bubble, body }: CompanionParts, st
   function makeBallTouchable(): void {
     const { ball } = company
     makeGrabbable(ballGroup, locate, {
-      onLift: () => {
-        ball.held = true
-        ball.platform = null
-      },
+      onLift: () => company.liftBall(),
       onMove: ({ x, y }) => {
         ball.x = clamp(x, BALL_RADIUS, panel.clientWidth - BALL_RADIUS)
         ball.y = Math.min(y, panel.scrollHeight - BALL_RADIUS)
