@@ -95,6 +95,9 @@
 @keyframes toy-pop {
   40% { transform: scale(1.25) translateY(-6px); }
 }
+@keyframes baker-bob {
+  50% { transform: translateY(-3px) scaleY(1.04); }
+}
 @keyframes toy-spin {
   to { transform: rotate(360deg); }
 }
@@ -427,6 +430,13 @@
     .bakery-toy.is-playing[data-toy='pop'] { animation: toy-pop 0.6s ease-out; }
     .bakery-toy.is-playing[data-toy='ring'] { animation: toy-wiggle 0.5s linear; }
     .bakery-toy.is-playing[data-toy='spin'] { animation: toy-spin 1.2s ease-out; }
+  }
+  /* The agents beside each project on /work, breathing. */
+  .work-baker {
+    transform-origin: 50% 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .work-baker { animation: baker-bob 2.2s ease-in-out infinite; }
   }
   .bakery-card-step {
     @apply min-h-[44px] rounded-full bg-surface-secondary px-4 font-bold hover:opacity-80;

@@ -133,3 +133,9 @@ export const PROJECT_BAKERS: ReadonlyMap<string, CharacterId> = new Map([
   ['partiful-api', 'temp'],
   ['tv-but-better', 'temp'],
 ])
+
+/** Who looks after a project on /work: its own baker, else whoever has it in PROJECT_BAKERS, else the temp. */
+export function bakerOfProject(slug: string): CharacterId {
+  const own = CHARACTER_IDS.find((id) => CAST[id].projectSlug === slug)
+  return own ?? PROJECT_BAKERS.get(slug) ?? 'temp'
+}

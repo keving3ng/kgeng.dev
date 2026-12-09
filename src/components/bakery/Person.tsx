@@ -1,14 +1,15 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import type { CharacterId } from '../../lib/bakery/cast'
 import { Figure, figureMarkup, standing } from '../../lib/bakery/figure'
 
 interface PersonProps {
   id: CharacterId
   className: string
+  style?: CSSProperties
 }
 
 /** One of the staff, standing still. */
-export default function Person({ id, className }: PersonProps) {
+export default function Person({ id, className, style }: PersonProps) {
   const groupRef = useRef<SVGGElement>(null)
 
   useEffect(() => {
@@ -18,7 +19,7 @@ export default function Person({ id, className }: PersonProps) {
   }, [id])
 
   return (
-    <svg aria-hidden="true" viewBox="-32 -80 64 84" className={className}>
+    <svg aria-hidden="true" viewBox="-32 -80 64 84" className={className} style={style}>
       <g ref={groupRef} />
     </svg>
   )
