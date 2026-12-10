@@ -23,10 +23,10 @@ function LastShipped({ snapshot, count }: { snapshot: BullpenSnapshot; count: nu
   return (
     <>
       last shipped:{' '}
-      {recentlyShipped(snapshot, count, Date.now()).map(({ slug, name, age }, i) => (
-        <span key={slug}>
+      {recentlyShipped(snapshot, count, Date.now()).map(({ key, slug, name, age }, i) => (
+        <span key={key}>
           {i > 0 && ', '}
-          <Link to={projectPath(slug)} className="text-link">{name}</Link> {age}
+          {slug ? <Link to={projectPath(slug)} className="text-link">{name}</Link> : name} {age}
         </span>
       ))}
     </>

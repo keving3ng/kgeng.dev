@@ -113,7 +113,7 @@ Old `/?type=…` links redirect (see `legacyTypePaths` in `paths.ts`).
 
 ### Change the **homepage**
 
-- The "right now" list: edit **`src/config/now.ts`**. Live items (last shipped, shipped today, latest post) fill themselves.
+- The "right now" list: edit **`src/config/now.ts`**. Live items (last shipped, shipped today, latest post) fill themselves. "last shipped" lists every Bullpen project (no page → name unlinked) so it agrees with the 24h count; site releases made outside Bullpen count in neither.
 - Add a section: write its component in `src/components/home/`, then add a line to **`src/config/homeSections.ts`**.
 - Add a colour scene: a `SceneId` in **`src/config/scenes.ts`** and one line per theme in `src/index.css`.
 - Runs on the hill: **`src/config/runs.ts`**. Distance, pace and shape only: never maps or heart rate.

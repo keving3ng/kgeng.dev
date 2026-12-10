@@ -7,7 +7,7 @@ const project = (key: string, last_shipped_at: string | null): BullpenSnapshot['
 })
 
 describe('recentlyShipped', () => {
-  it('lists the newest ships first and leaves out plumbing and projects that never shipped', () => {
+  it('lists the newest ships first, pages or not, and leaves out projects that never shipped', () => {
     const snapshot: BullpenSnapshot = {
       version: 1,
       generated_at: '2026-12-07T12:00:00Z',
@@ -22,8 +22,8 @@ describe('recentlyShipped', () => {
       ],
     }
     expect(recentlyShipped(snapshot, 2, Date.parse('2026-12-07T12:00:00Z'))).toEqual([
-      { slug: 'vivoot', name: 'vivoot', age: '1h ago' },
-      { slug: 'overpour', name: 'overpour', age: '4h ago' },
+      { key: 'partiful-api', name: 'partiful-api', age: '30m ago' },
+      { key: 'vivoot', slug: 'vivoot', name: 'vivoot', age: '1h ago' },
     ])
   })
 })
