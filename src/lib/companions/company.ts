@@ -39,6 +39,17 @@ const RALLY_LENGTH = 8
 const LOST_SECONDS = 1
 const MAX_THROW: Point = { x: 630, y: 770 }
 const SPEED = { kevin: 120, leon: 78 }
+/**
+ * Rests that decide how often a friend starts something new (seconds, as [min, max] or exact).
+ * Kevin asked for about half as many switches as before (SITE-57), so these are twice the old ones.
+ * Reactions to touches and leon's quick letter fix keep their own short timings.
+ */
+const PASTIME_SECONDS: [number, number] = [18, 30]
+const EATING_SECONDS = 8
+const PAUSE_SECONDS: [number, number] = [12, 24]
+const SETTLE_SECONDS: [number, number] = [4, 8]
+const RECHECK_SECONDS = 2
+const ARRIVAL_SECONDS = { kevin: 12, leon: 20 }
 const KEVIN_LINES = ['hi!', 'is this in the half marathon plan?', 'what did i come in here for?', 'throw me the ball.']
 const FIXING_LINES = ['who did that?', 'no. straight.', 'every time.']
 
@@ -147,7 +158,7 @@ export class Company {
     friend.platform = platform
     friend.x = clamp(x, platform.left + EDGE, platform.right - EDGE)
     friend.y = this.ground(platform, friend.x)
-    if (friend.state !== 'resting') this.rest(friend, 'stand', between(2, 4))
+    if (friend.state !== 'resting') this.rest(friend, 'stand', between(...SETTLE_SECONDS))
   }
 
   private arrive(): void {
@@ -156,10 +167,10 @@ export class Company {
     const next = this.platforms[this.platforms.indexOf(first) + 1]
     const along = ({ left, right }: Platform, share: number): number => left + (right - left) * share
     this.standOn(this.kevin, first, along(first, 0.3))
-    this.rest(this.kevin, 'sit', 6)
+    this.rest(this.kevin, 'sit', ARRIVAL_SECONDS.kevin)
     const leonsPlace = next && !isHill(next) ? next : first
     this.standOn(this.leon, leonsPlace, along(leonsPlace, 0.78))
-    this.rest(this.leon, 'stand', 10)
+    this.rest(this.leon, 'stand', ARRIVAL_SECONDS.leon)
     this.placeBall(first, along(first, 0.54))
   }
 
@@ -215,10 +226,10 @@ export class Company {
     const onScreen = this.platforms.filter((platform) => this.isOnScreen(platform))
     const other = friend === this.kevin ? this.leon : this.kevin
     if (friend === this.leon && this.fixLetter(onScreen)) return
-    if (other.state !== 'resting' || this.sinceScroll < SCROLL_REST_SECONDS || onScreen.length === 0) return this.rest(friend, friend.pastime, 1)
+    if (other.state !== 'resting' || this.sinceScroll < SCROLL_REST_SECONDS || onScreen.length === 0) return this.rest(friend, friend.pastime, RECHECK_SECONDS)
     if (friend.platform && onScreen.includes(friend.platform)) return this.amble(friend, other)
     if (friend === this.kevin) this.flyTo(friend, onScreen.find(isHill) ?? onScreen[0])
-    else this.rest(friend, 'stand', 1)
+    else this.rest(friend, 'stand', RECHECK_SECONDS)
   }
 
   /** A crooked letter bothers leon until it is straight. */
@@ -237,7 +248,7 @@ export class Company {
       if (Math.random() < 0.6) this.onSpeak(this.leon, pick(FIXING_LINES))
       this.rest(this.leon, 'push', 0.8, () => {
         this.body.letters?.straighten(step.element)
-        this.rest(this.leon, 'stand', between(6, 12))
+        this.rest(this.leon, 'stand', between(...PAUSE_SECONDS))
       })
     })
     return true
@@ -250,7 +261,7 @@ export class Company {
     const x = isTaken ? other.x + (wanted < other.x ? -PERSONAL_SPACE : PERSONAL_SPACE) : wanted
     const pastime = pick<Pastime>(friend === this.leon ? ['note', 'sit', 'stand'] : ['sit', 'sit', 'eat', 'nap'])
     this.walkTo(friend, x, 0.7, () => {
-      this.rest(friend, pastime, pastime === 'eat' ? 4 : between(9, 15))
+      this.rest(friend, pastime, pastime === 'eat' ? EATING_SECONDS : between(...PASTIME_SECONDS))
       if (pastime === 'eat') friend.item = pick(['mug', 'croissant'])
     })
   }
@@ -278,7 +289,7 @@ export class Company {
     friend.y = fromY + (ground - fromY) * ease - (isKevin ? Math.sin(progress * Math.PI) * 60 : 0)
     if (progress < 1) return
     stomp(platform, toX, isKevin ? 8 : 4, this.body)
-    this.rest(friend, 'stand', crookedStep(platform, this.body) ? 0.4 : between(6, 12))
+    this.rest(friend, 'stand', crookedStep(platform, this.body) ? 0.4 : between(...PAUSE_SECONDS))
   }
 
   private fall(friend: Friend, seconds: number): void {
@@ -316,7 +327,7 @@ export class Company {
     }
     friend.x = friend.goalX
     const then = friend.then
-    this.rest(friend, 'stand', between(6, 12))
+    this.rest(friend, 'stand', between(...PAUSE_SECONDS))
     then?.()
   }
 
