@@ -1,3 +1,4 @@
+import type { Point } from '../living/outline'
 import { planBuilding, ROOM_HEIGHT, ROOM_WIDTH, type Building, type RoomId } from './building'
 
 export interface View {
@@ -46,6 +47,54 @@ export function glide(view: View, goal: View, seconds: number): boolean {
   if (distance > 0.002) return true
   Object.assign(view, goal)
   return false
+}
+
+/** A trip from one picture to another, holding on to one point of the drawing the whole way. */
+export interface Flight {
+  /** Where the held point sat on screen when the trip began. */
+  fromX: number
+  fromY: number
+  fromScale: number
+  seconds: number
+  duration: number
+}
+
+const FLIGHT_MIN_SECONDS = 0.9
+const FLIGHT_MAX_SECONDS = 1.6
+/** Screen pixels the held point crosses per extra second. */
+const FLIGHT_PIXELS_PER_SECOND = 1400
+
+/** Starts a trip from `view` towards `goal`, holding on to the drawing's point `at` (say the person clicked). */
+export function startFlight(view: View, goal: View, at: Point): Flight {
+  const [fromX, fromY] = [(at.x - view.x) * view.scale, (at.y - view.y) * view.scale]
+  const [toX, toY] = [(at.x - goal.x) * goal.scale, (at.y - goal.y) * goal.scale]
+  const zoom = Math.abs(Math.log(goal.scale / view.scale))
+  const duration = FLIGHT_MIN_SECONDS + zoom * 0.3 + Math.hypot(toX - fromX, toY - fromY) / FLIGHT_PIXELS_PER_SECOND
+  return { fromX, fromY, fromScale: view.scale, seconds: 0, duration: Math.min(duration, FLIGHT_MAX_SECONDS) }
+}
+
+const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+
+/**
+ * Moves `view` along `flight`. `at` slides in a straight line across the screen to where `goal` shows it,
+ * while the zoom changes at an even pace, so the camera heads straight for `at` from the first frame,
+ * panning and zooming together. `at` and `goal` may move during the trip (a person walking): the camera keeps up.
+ * Returns false once it is there.
+ */
+export function fly(view: View, flight: Flight, goal: View, at: Point, seconds: number): boolean {
+  flight.seconds += seconds
+  const t = Math.min(1, flight.seconds / flight.duration)
+  if (t >= 1) {
+    Object.assign(view, goal)
+    return false
+  }
+  const p = easeInOut(t)
+  const [toX, toY] = [(at.x - goal.x) * goal.scale, (at.y - goal.y) * goal.scale]
+  const scale = flight.fromScale * (goal.scale / flight.fromScale) ** p
+  const screenX = flight.fromX + (toX - flight.fromX) * p
+  const screenY = flight.fromY + (toY - flight.fromY) * p
+  Object.assign(view, { scale, x: at.x - screenX / scale, y: at.y - screenY / scale })
+  return true
 }
 
 const LONG_HOUSE = planBuilding(4)

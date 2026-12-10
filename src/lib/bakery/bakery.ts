@@ -1,7 +1,7 @@
 import type { SceneId } from '../../config/scenes'
 import type { Point } from '../living/outline'
 import { planBuilding, roomAt, FLOOR, ROOM_WIDTH, type RoomId } from './building'
-import { buildingView, closeUp, columnsFor, glide, roomView, type StageSize, type View } from './camera'
+import { buildingView, closeUp, columnsFor, fly, glide, roomView, startFlight, type Flight, type StageSize, type View } from './camera'
 import type { CharacterId } from './cast'
 import { Crew } from './crew'
 import { aboveHead, Drawing } from './drawing'
@@ -71,6 +71,8 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
   let { view, scene, still } = first
   let news: BakeryNews = { open: true, working: new Set(), shipped: [] }
   let target: BakeryTarget | null = null
+  /** A trip to (or back out from) something that was clicked, holding on to `heldOn` the whole way. */
+  let flight: { trip: Flight; heldOn: BakeryTarget } | null = null
   let speech: { person: Person; secondsLeft: number } | null = null
   let quietFor = between(4, 8)
   let time = 0
@@ -151,7 +153,8 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
     time += seconds
     crew.tick(seconds)
     tickSpeech(seconds)
-    glide(camera, cameraGoal(), seconds)
+    if (flight && !fly(camera, flight.trip, cameraGoal(), positionOf(flight.heldOn), seconds)) flight = null
+    if (!flight) glide(camera, cameraGoal(), seconds)
     draw()
   }
 
@@ -170,6 +173,7 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
 
   /** Straight to the final picture. */
   function snap(): void {
+    flight = null
     Object.assign(camera, cameraGoal())
     draw()
   }
@@ -294,6 +298,7 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
       if (next === view) return
       view = next
       target = null
+      flight = null
       enterView()
       layout()
       wake()
@@ -320,7 +325,9 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
       wake()
     },
     lookAt: (next) => {
+      const heldOn = next ?? target
       target = next
+      flight = heldOn && view === 'building' ? { trip: startFlight(camera, cameraGoal(), positionOf(heldOn)), heldOn } : null
       if (next?.kind === 'person' && !still) crew.person(next.id).hop = 12
       wake()
     },
