@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { canGoBack } from '../lib/canGoBack'
 import PageControls from './PageControls'
 import SquashyText from './SquashyText'
@@ -24,6 +25,7 @@ export default function PageHeader({ title, back = HOME, actions, plain = false,
   const navigate = useNavigate()
   useLocation()
   const hasEarlierPage = canGoBack()
+  usePageTitle(title)
 
   return (
     <header className="mb-8">
