@@ -6,6 +6,7 @@ import PageHeader from '../components/PageHeader'
 import { formatShortDate } from '../config/indexRows'
 import { paths, postPath } from '../config/paths'
 import { usePost } from '../hooks/usePosts'
+import { readingMinutes } from '../lib/readingTime'
 import type { PostWithContent } from '../types/post'
 
 const COPIED_MESSAGE_MS = 2000
@@ -45,6 +46,7 @@ export default function PostDetail() {
       <PageHeader plain title={post.title.trim().toLowerCase()} back={back}>
         <p className="flex flex-wrap gap-x-5 gap-y-1 text-base">
           {post.date && <span>{formatShortDate(post.date)}</span>}
+          <span>{readingMinutes(post)} min read</span>
           {byLeon && <span>by leon, <Link to={paths.bullpen} className="text-link">an ai agent</Link></span>}
           {post.tags.map((tag) => <span key={tag}>#{tag.toLowerCase()}</span>)}
           <CopyLinkButton slug={post.slug} />
