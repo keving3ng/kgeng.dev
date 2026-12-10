@@ -1,8 +1,9 @@
 import type { Point } from '../living/outline'
 import type { RoomId } from './building'
 import { CAST, type Character, type CharacterId } from './cast'
+import { liftStandingX } from './lift'
 import type { Good } from './goods'
-import { between, clamp } from './random'
+import { between } from './random'
 import type { Activity, Station } from './stations'
 
 export interface Person {
@@ -20,7 +21,10 @@ export interface Person {
   /** What happens on arrival, or when done. Without it they decide for themselves. */
   then: (() => void) | null
   goal: Point
+  /** In the lift car. The lift moves them up and down. */
   riding: boolean
+  /** Which place in the shaft they stand in while queuing for or riding the lift. */
+  liftSlot: number | null
   /** Grows while walking, and drives the legs. */
   stride: number
   hop: number
@@ -33,7 +37,6 @@ export interface Person {
 const GRAVITY = 1500
 const BLINK_SECONDS = 0.12
 const STRIDE_PER_UNIT = 0.16
-const MIN_LIFT_SPEED = 130
 const DIZZY_SECONDS = 1
 
 export function createPerson(id: CharacterId): Person {
@@ -50,6 +53,7 @@ export function createPerson(id: CharacterId): Person {
     then: null,
     goal: { x: 0, y: 0 },
     riding: false,
+    liftSlot: null,
     stride: Math.random() * 6,
     hop: 0,
     fallSpeed: 0,
@@ -72,26 +76,21 @@ function finish(person: Person): void {
   then?.()
 }
 
-/** Walks to the goal, by way of the lift when it is on another floor. */
+/** Walks to the goal, by way of the lift when it is on another floor. The lift itself carries them up and down. */
 function walk(person: Person, seconds: number, shaft: number, hurry: number): void {
   const distance = person.character.speed * hurry * seconds
   const otherFloor = Math.abs(person.y - person.goal.y) > 2
-  const goalX = otherFloor ? shaft : person.goal.x
+  const goalX = otherFloor ? liftStandingX(shaft, person.liftSlot) : person.goal.x
   const gap = goalX - person.x
-  person.riding = false
   if (Math.abs(gap) > distance) {
     person.facing = gap > 0 ? 1 : -1
     person.x += person.facing * distance
-    person.stride += distance * STRIDE_PER_UNIT
+    if (!person.riding) person.stride += distance * STRIDE_PER_UNIT
     return
   }
   person.x = goalX
-  if (otherFloor) {
-    const climb = Math.max(MIN_LIFT_SPEED, person.character.speed * 1.4) * hurry * seconds
-    person.riding = true
-    person.y += clamp(person.goal.y - person.y, -climb, climb)
-    return
-  }
+  if (otherFloor) return
+  person.riding = false
   person.y = person.goal.y
   const then = person.then
   keepBusy(person, 'stand', 1)

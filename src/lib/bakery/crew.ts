@@ -2,6 +2,7 @@ import type { Point } from '../living/outline'
 import { FLOOR, INDOOR_ROOMS, ROOM_WIDTH, roomAt, type Building, type RoomId } from './building'
 import { CHARACTER_IDS, type CharacterId, type Pastime } from './cast'
 import type { Good } from './goods'
+import { Lift } from './lift'
 import { createPerson, keepBusy, stepPerson, type Person } from './person'
 import { between, clamp, pick } from './random'
 import type { WindowScene } from './scenes'
@@ -48,9 +49,15 @@ const TRUCK_DOOR = { x: 150, y: 86 }
 const DRIVER_SEAT = 248
 const GRAB_OFFSET = 26
 
+function newLift({ shaft, floorLevels }: Building): Lift {
+  return new Lift(floorLevels[floorLevels.length - 2], shaft)
+}
+
 export class Crew {
   readonly people: Person[] = CHARACTER_IDS.map(createPerson)
   readonly truck = new Truck()
+  /** The one car everybody shares. */
+  lift: Lift
   readonly rack: Good[] = []
   flying: FlyingGood[] = []
   paper: PaperBall[] = []
@@ -65,6 +72,7 @@ export class Crew {
   private throwIn = 0
 
   constructor(private building: Building) {
+    this.lift = newLift(building)
     this.scatter()
   }
 
@@ -81,6 +89,7 @@ export class Crew {
   /** Moves everybody over to a building with a different number of columns. */
   moveTo(building: Building): void {
     this.building = building
+    this.lift = newLift(building)
     if (this.open) this.scatter()
     else this.goHome()
     if (this.scene) this.playScene(this.scene)
@@ -204,10 +213,12 @@ export class Crew {
   }
 
   tick(seconds: number): void {
-    for (const person of this.onStage ?? this.people) {
+    const group = this.onStage ?? this.people
+    for (const person of group) {
       const isDone = stepPerson(person, seconds, this.building.shaft, 1)
       if (isDone && !this.onStage && this.open) this.decide(person)
     }
+    this.lift.step(group, seconds)
     this.tickPaper(seconds)
     this.flying.forEach((thing) => {
       thing.progress += seconds * 1.3

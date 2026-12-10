@@ -22,8 +22,6 @@ const PUFFS = 4
 const OVEN_FLUE = 60
 const PAPER_BALLS = 7
 const FLYING_GOODS = 8
-/** One lift platform per rider, so two people can pass in the shaft. The first one waits at the street when nobody rides. */
-const LIFT_CARS = 4
 const LIFT_CAR =
   '<path data-cable="" stroke="#d9dfea" stroke-width="2"/><path d="M-27 0h54v7h-54z" fill="#ffd873"/><path d="M-27 7h54v4h-54z" fill="#b57700"/><path d="M-24 0v-80M24 0v-80" stroke="#ffd873" stroke-width="3"/><path d="M-27-82h54v6h-54z" fill="#ffd873"/>'
 const STARS = 46
@@ -63,7 +61,7 @@ const CLOSED_SIGN = '<path d="M-34-30L0-48 34-30" fill="none" stroke="#fff6ea" s
 const FRONT = `<g data-camera="">
 ${roomGroup('oven', OVEN_FIRE)}<g data-draw="truck">${TRUCK}</g>
 ${roomGroup('dock', `<g data-draw="rack">${groups(RACK_SPACES)}</g>`)}
-<g data-draw="lifts">${groups(LIFT_CARS, LIFT_CAR)}</g>
+<g data-draw="lifts">${LIFT_CAR}</g>
 <g data-draw="people"></g>
 <g data-draw="barbell"><path d="M-26 0h52" stroke="#2a1636" stroke-width="4"/><path d="M-26-11v22M26-11v22" stroke="#2a1636" stroke-width="9" stroke-linecap="round"/></g>
 ${Object.entries(ROOM_FRONT_ART).map(([id, art]) => roomGroup(id as RoomId, art ?? '')).join('')}
@@ -264,18 +262,13 @@ export class Drawing {
     move(this.part('barbell'), { x: x + 222, y: y + (lifting ? 100 - liftHeight(time) * 22 : FLOOR - 9) })
   }
 
-  /** A platform under everybody riding up or down the shaft, hanging from a cable to the top. */
+  /** The shared car, hanging from a cable to the top. It stays wherever it last stopped. */
   private drawLifts(): void {
-    const { shaft, tower, floorLevels } = this.building
-    const riders = this.crew.people.filter((person) => person.riding && person.state === 'walking')
-    const parked = floorLevels[floorLevels.length - 2]
-    Array.from(this.part('lifts').children).forEach((car, i) => {
-      const y = riders[i]?.y ?? (i === 0 ? parked : null)
-      show(car, y !== null)
-      if (y === null) return
-      move(car, { x: shaft, y })
-      car.querySelector('[data-cable]')?.setAttribute('d', `M0 -82V${(tower.top - y).toFixed(1)}`)
-    })
+    const { shaft, tower } = this.building
+    const { y } = this.crew.lift
+    const car = this.part('lifts')
+    move(car, { x: shaft, y })
+    car.querySelector('[data-cable]')?.setAttribute('d', `M0 -82V${(tower.top - y).toFixed(1)}`)
   }
 
   private drawLooseThings(): void {
