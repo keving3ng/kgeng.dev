@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const MAX_TEST_LINES = 1800 // non-blank lines across all *.test.ts(x); 946 after the SITE-35 audit, raised for the mail room API tests (SITE-47), for the Bullpen mail pickup API auth and ack tests (SITE-48), for the mail room page send/error/closed tests (SITE-49), and for the CMS mail inbox auth, retention cleanup and plain-text rendering tests (SITE-50), and for the snapshot mail-count allowlist and office map envelope tests (SITE-51), and for the output world feed, layout and API tests, and for the homepage keep-up count regression test (SITE-58), and for the bakery card status wording (SITE-64), and for the bakery camera's straight-path test (SITE-65), and for the homepage companions pace test (SITE-57)
+const MAX_TEST_LINES = 1810 // non-blank lines across all *.test.ts(x); 946 after the SITE-35 audit, raised for the mail room API tests (SITE-47), for the Bullpen mail pickup API auth and ack tests (SITE-48), for the mail room page send/error/closed tests (SITE-49), and for the CMS mail inbox auth, retention cleanup and plain-text rendering tests (SITE-50), and for the snapshot mail-count allowlist and office map envelope tests (SITE-51), and for the output world feed, layout and API tests, and for the homepage keep-up count regression test (SITE-58), and for the bakery card status wording (SITE-64), and for the bakery camera's straight-path test (SITE-65), and for the homepage companions pace test (SITE-57), and for the homepage window room label test (SITE-59)
 const ROOTS = ['src', 'functions']
 const TEST_FILE = /\.test\.tsx?$/
 const BANNED = [

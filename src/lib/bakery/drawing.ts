@@ -8,6 +8,7 @@ import { PADDLE_X, PADDLE_Y, PongMatch, type PongFrame, type Side } from './pong
 import { liftHeight, poseOf } from './posing'
 import { between, clamp } from './random'
 import { OVEN_FIRE, PATTERNS, ROOM_ART, ROOM_FRONT_ART, TRUCK } from './roomArt'
+import { ROOM_NAMES } from './rooms'
 import { shell, surroundings } from './shellArt'
 import { TOYS } from './toys'
 
@@ -31,11 +32,6 @@ const PADDLE = '<g><path d="M0 0l-7 10" stroke="#7a3f24" stroke-width="3.5" stro
 const PADDLE_SWING_DEGREES = 35
 const CARRIED_OVERHEAD: readonly string[] = ['dough', 'ticket']
 
-const ROOM_LABELS: Partial<Record<RoomId, string>> = {
-  founder: 'founder’s office', press: 'publishing house', gym: 'gym', leon: 'leon’s office', lunch: 'lunchroom', pong: 'ping pong',
-  cafe: 'cafe', orders: 'orders', bakeA: 'bakery', oven: 'jonas, the oven', dock: 'deliveries',
-}
-
 const arc = (from: Point, to: Point, progress: number, height: number): Point => ({
   x: from.x + (to.x - from.x) * progress,
   y: from.y + (to.y - from.y) * progress - Math.sin(progress * Math.PI) * height,
@@ -50,7 +46,7 @@ const groups = (count: number, markup = ''): string => `<g>${markup}</g>`.repeat
 const roomGroup = (id: RoomId, markup: string): string => `<g data-room="${id}">${markup}</g>`
 
 const label = (id: RoomId): string =>
-  ROOM_LABELS[id] ? `<g data-label="" class="bakery-label" transform="translate(5 5)"><rect rx="4" fill="#fff"/><text fill="#2a1636" font-weight="700">${ROOM_LABELS[id]}</text></g>` : ''
+  ROOM_NAMES[id] ? `<g data-label="" class="bakery-label" transform="translate(5 5)"><rect rx="4" fill="#fff"/><text fill="#2a1636" font-weight="700">${ROOM_NAMES[id]}</text></g>` : ''
 
 const roofSpotArea = '<rect y="40" width="300" height="114" fill="transparent"/>'
 const backdrop = (id: RoomId): string => roomGroup(id, `${id === 'court' || id === 'garden' ? roofSpotArea : ''}${ROOM_ART[id]}${TOYS[id] ?? ''}${label(id)}`)

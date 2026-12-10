@@ -9,6 +9,8 @@ import type { SceneId } from '../../config/scenes'
 import { useBakery } from '../../hooks/useBakery'
 import { useBakeryNews } from '../../hooks/useBakeryNews'
 import type { BakeryView } from '../../lib/bakery/bakery'
+import { windowLabel } from '../../lib/bakery/rooms'
+import { windowScene } from '../../lib/bakery/scenes'
 
 interface BakeryProps {
   wallRef: RefObject<HTMLElement>
@@ -60,7 +62,7 @@ export default function Bakery({ wallRef, view, scene }: BakeryProps) {
         <svg ref={back} className="bakery-layer" />
         <svg ref={front} className="bakery-layer pointer-events-none" />
         <div ref={bubble} hidden className="speech" />
-        {!isBuilding && <p className="bakery-window-label">my ai agents at work, drawn as a bakery</p>}
+        {!isBuilding && <p className="bakery-window-label">{windowLabel(windowScene(scene, news.news?.working ?? new Set()).room)}</p>}
       </div>
       {isBuilding ? (
         <BakeryBar status={news.line} onBack={goBack} onStaff={() => setCard({ kind: 'staff' })} />
