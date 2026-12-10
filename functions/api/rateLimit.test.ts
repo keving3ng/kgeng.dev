@@ -31,4 +31,13 @@ describe('checkRateLimit', () => {
     vi.advanceTimersByTime(WINDOW_MS / 2)
     expect(await ask()).toBe(true)
   })
+
+  // Bug prevented: a broken cache silently turned the limit off with nothing in the logs.
+  it('lets the request through but logs when the cache fails', async () => {
+    vi.stubGlobal('caches', { default: { match: async () => { throw new Error('cache down') }, put: async () => {} } })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(await ask()).toBe(true)
+    expect(warn).toHaveBeenCalledOnce()
+    warn.mockRestore()
+  })
 })
