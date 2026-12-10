@@ -120,6 +120,7 @@ export class Crew {
       const person = this.person(id)
       this.release(person)
       this.place(person, scene.room, x)
+      this.claimSpot(person, scene.room, x, activity)
       keepBusy(person, activity, FOREVER)
       person.facing = facing
       person.item = item
@@ -283,6 +284,11 @@ export class Crew {
     person.then = then
   }
 
+  /** A window spot on a station holds that station like any other use, so nobody joins them there afterwards. */
+  private claimSpot(person: Person, room: RoomId, x: number, activity: Activity): void {
+    person.station = STATIONS.find((s) => s.room === room && s.x === x && s.activity === activity) ?? null
+  }
+
   private isFree(station: Station): boolean {
     return this.people.every((person) => person.station !== station)
   }
@@ -399,6 +405,7 @@ export class Crew {
   private returnToSpot(person: Person, scene: WindowScene): void {
     const spot = scene.spots.find(({ id }) => id === person.id)
     if (this.scene !== scene || !spot || !this.open) return
+    this.claimSpot(person, scene.room, spot.x, spot.activity)
     this.walkTo(person, scene.room, spot.x, () => {
       keepBusy(person, spot.activity, FOREVER)
       person.facing = spot.facing
