@@ -22,8 +22,8 @@ export function cardFromParam(param: string | null): CardContent | null {
   return null
 }
 
-/** The next or previous person, going round. */
-export function neighbour(id: CharacterId, step: 1 | -1): CharacterId {
-  const index = CHARACTER_IDS.indexOf(id)
-  return CHARACTER_IDS[(index + step + CHARACTER_IDS.length) % CHARACTER_IDS.length]
+/** The next or previous person or room, going round. */
+export function neighbour<T>(ids: readonly T[], id: T, step: 1 | -1): T {
+  const index = ids.indexOf(id)
+  return ids[(index + step + ids.length) % ids.length]
 }

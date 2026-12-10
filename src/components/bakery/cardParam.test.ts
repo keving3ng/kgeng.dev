@@ -13,7 +13,7 @@ describe('bakery card in the address', () => {
 
   it('goes round the staff in both directions', () => {
     const last = CHARACTER_IDS[CHARACTER_IDS.length - 1]
-    expect(neighbour(last, 1)).toBe(CHARACTER_IDS[0])
-    expect(neighbour(CHARACTER_IDS[0], -1)).toBe(last)
+    expect(neighbour(CHARACTER_IDS, last, 1)).toBe(CHARACTER_IDS[0])
+    expect(neighbour(CHARACTER_IDS, CHARACTER_IDS[0], -1)).toBe(last)
   })
 })

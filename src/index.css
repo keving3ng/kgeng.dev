@@ -408,11 +408,22 @@
       @apply flex min-h-0 flex-1 items-center;
     }
   }
+  /* One fixed height for every card, so the arrows pinned to its bottom stay in one spot. Long text scrolls. */
   .bakery-card {
-    @apply absolute inset-x-0 bottom-0 z-20 space-y-3 overflow-y-auto rounded-t-3xl bg-surface px-6 pt-4 text-content;
-    max-height: 60%;
+    @apply absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 rounded-t-3xl bg-surface px-6 pt-4 text-content;
+    height: min(100%, max(18rem, 50%));
     padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+  .bakery-card-body {
+    @apply min-h-0 flex-1 space-y-3 overflow-y-auto;
     overscroll-behavior: contain;
+  }
+  .bakery-card-status {
+    @apply shrink-0 rounded-2xl bg-surface-secondary px-4 py-2 text-sm leading-snug;
+    min-height: 4.75rem;
+  }
+  .bakery-card-steps {
+    @apply grid shrink-0 grid-cols-2 gap-4;
   }
   /* Things in the rooms that move when tapped (src/lib/bakery/toys.ts). */
   .bakery-toy {
@@ -439,7 +450,7 @@
     .work-baker { animation: baker-bob 2.2s ease-in-out infinite; }
   }
   .bakery-card-step {
-    @apply min-h-[44px] rounded-full bg-surface-secondary px-4 font-bold hover:opacity-80;
+    @apply min-h-[44px] truncate rounded-full bg-surface-secondary px-4 font-bold hover:opacity-80;
   }
   .bakery-card-title {
     @apply font-display text-4xl text-heading;
@@ -449,7 +460,7 @@
       @apply rounded-3xl;
       inset: 16px 16px auto auto;
       width: 350px;
-      max-height: calc(100% - 100px);
+      height: min(32rem, calc(100% - 100px));
     }
   }
 

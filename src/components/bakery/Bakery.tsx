@@ -63,14 +63,14 @@ export default function Bakery({ wallRef, view, scene }: BakeryProps) {
         {!isBuilding && <p className="bakery-window-label">my ai agents at work, drawn as a bakery</p>}
       </div>
       {isBuilding ? (
-        <BakeryBar status={news} onBack={goBack} onStaff={() => setCard({ kind: 'staff' })} />
+        <BakeryBar status={news.line} onBack={goBack} onStaff={() => setCard({ kind: 'staff' })} />
       ) : (
         <div className="bakery-strip">
           <Link to={paths.bakery} className="button">see the whole bakery</Link>
-          <p className="bakery-news">{news}</p>
+          <p className="bakery-news">{news.line}</p>
         </div>
       )}
-      {isBuilding && card && <BakeryCard content={card} onPick={setCard} onClose={() => setCard(null)} />}
+      {isBuilding && card && <BakeryCard content={card} live={{ bakery, news: news.news, snapshot: news.snapshot }} onPick={setCard} onClose={() => setCard(null)} />}
     </aside>
   )
 }

@@ -1,6 +1,6 @@
 import type { SceneId } from '../../config/scenes'
 import type { Point } from '../living/outline'
-import { planBuilding, FLOOR, ROOM_WIDTH, type RoomId } from './building'
+import { planBuilding, roomAt, FLOOR, ROOM_WIDTH, type RoomId } from './building'
 import { buildingView, closeUp, columnsFor, glide, roomView, type StageSize, type View } from './camera'
 import type { CharacterId } from './cast'
 import { Crew } from './crew'
@@ -8,6 +8,7 @@ import { aboveHead, Drawing } from './drawing'
 import type { BakeryNews } from './live'
 import type { Person } from './person'
 import { between, clamp, pick } from './random'
+import type { Whereabouts } from './status'
 import { playToy } from './toys'
 import { windowScene } from './scenes'
 import { hourNow, skyAt } from './sky'
@@ -36,6 +37,8 @@ export interface Bakery {
   setStill: (still: boolean) => void
   /** Moves the camera closer to something, or back out. */
   lookAt: (target: BakeryTarget | null) => void
+  /** Where everybody is in the drawing, right now. */
+  whereabouts: () => Whereabouts[]
   stop: () => void
 }
 
@@ -321,6 +324,9 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
       if (next?.kind === 'person' && !still) crew.person(next.id).hop = 12
       wake()
     },
+    whereabouts: () => crew.people.map(({ id, state, activity, x, y, room }) => ({
+      id, state, activity, place: roomAt(building, { x, y: y - FLOOR / 2 }), headingTo: room, driving: id === 'keg' && !crew.truck.isHome,
+    })),
     stop: () => {
       listeners.abort()
       resizing.disconnect()
