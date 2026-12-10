@@ -19,7 +19,11 @@ function HomePage() {
         <SquashyText text={NAME} />
       </h1>
       <p className="max-w-[26em] text-xl font-semibold leading-snug text-pretty md:text-2xl">
-        canadian, living in toronto. i’m building a software factory at home, plus every other idea i can think of. i also work at faire, supporting brands.
+        based in toronto. software engineer. right now i’m trying to get good at{' '}
+        <Link to={`${paths.home}#running`} className="text-link">running</Link>, volleyball, and pottery.
+        i’m building every idea i can think of, and{' '}
+        <Link to={paths.bullpen} className="text-link">the software factory</Link> that does all the work for me.
+        i also work at <a href="https://faire.com" className="text-link">faire</a>, supporting our brands.
       </p>
       <p className="mt-6"><Link to={paths.about} className="button">what i do for work</Link></p>
       <NowList />
