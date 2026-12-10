@@ -170,8 +170,12 @@ export async function checkRateLimit(
       })
     )
     return { allowed: true, remaining: MAX_REQUESTS - next.count }
-  } catch {
+  } catch (err) {
     // On cache error, allow the request
+    logger.warn('rate limit cache failed; allowing the request', {
+      endpoint,
+      error: err instanceof Error ? err.message : 'unknown',
+    })
     return { allowed: true, remaining: MAX_REQUESTS }
   }
 }

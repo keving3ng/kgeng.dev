@@ -5,6 +5,7 @@ import {
   fetchNotionPostPages,
   fetchNotionPostWithBlocks,
 } from '../../posts/_notion'
+import { parseSyncBody } from './_syncBody'
 import { upsertNotionPosts } from '../../posts/_store'
 import { TripsEnv, guardRequest, handleOptions } from '../../trips/_helpers'
 
@@ -24,13 +25,9 @@ export const onRequestPost: PagesFunction<SyncEnv> = async ({ request, env }) =>
   }
 
   try {
-    let notionPageId: string | undefined
-    try {
-      const body = (await request.json()) as { notionPageId?: string }
-      notionPageId = body.notionPageId?.trim() || undefined
-    } catch {
-      // Empty body means sync all posts
-    }
+    const body = parseSyncBody(await request.text())
+    if (!body.ok) return errorResponse(400, body.message, corsHeaders)
+    const { notionPageId } = body
 
     const pages = notionPageId
       ? [await fetchNotionPageById(env.NOTION_API_KEY, notionPageId)]
