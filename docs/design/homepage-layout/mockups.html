@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- throwaway layout mockups for the homepage design pass; not part of the site build -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#f3a5b6;--mint:#b4eedc;--plum:#6a2a55;--ink:#2a1f2d;--cream:#fdf3e3}
+*{box-sizing:border-box;margin:0}
+body{background:var(--pink);font-family:'Instrument Sans',sans-serif;color:var(--ink);min-height:100vh}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:2px}
+h1{font-family:'Bagel Fat One';color:var(--plum);font-weight:400;line-height:.9}
+h2{font-family:'Bagel Fat One';color:var(--plum);font-weight:400;font-size:24px;margin-bottom:12px}
+.card{background:var(--mint);border-radius:40px}
+.btn{display:inline-block;background:var(--plum);color:#fff;border-radius:999px;padding:12px 22px;font-weight:600;text-decoration:none;font-size:16px}
+.scene{width:100%;aspect-ratio:496/280;background:url(current-desktop.png) no-repeat;outline:10px solid var(--cream);border-radius:6px}
+.bio{font-size:22px;line-height:1.45;font-weight:500;max-width:34ch}
+ul{list-style:none;padding:0} li{margin:9px 0;font-size:17px}
+.muted{opacity:.75}
+.info{background:var(--cream);border-radius:24px;padding:20px 22px;font-size:15px;line-height:1.5}
+.info b{font-family:'Bagel Fat One';font-weight:400;color:var(--plum);font-size:28px;display:block}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9a8;margin-right:6px}
+.v{display:none}
+body.a .va,body.b .vb,body.c .vc{display:block}
+/* A: scene as full-width hero band */
+.va .band{padding:26px 16px 30px;display:flex;justify-content:center}.va .band .scene{width:min(100%,600px)}
+.va .card{margin:0 16px 16px;padding:48px 64px;display:grid;grid-template-columns:1.4fr 1fr;gap:56px}
+.va h1{font-size:110px;margin-bottom:20px}
+/* B: two columns, right column = scene + info box */
+.vb{padding:16px}.vb .wrap{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}
+.vb .card{padding:56px 64px}.vb h1{font-size:120px;margin-bottom:24px}
+.vb .right{display:flex;flex-direction:column;gap:16px}
+.vb .right .scenebox{background:var(--cream);border-radius:28px;padding:10px}
+.vb .right .scenebox .scene{outline:0;border-radius:20px}
+/* C: single centred column, scene as an inline window */
+.vc{padding:24px 16px}.vc .card{max-width:820px;margin:0 auto;padding:56px 64px}
+.vc h1{font-size:104px;margin-bottom:20px}.vc .scene{margin:36px 0;border-radius:24px}
+.vc .cols{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.label{position:fixed;right:12px;bottom:12px;background:var(--ink);color:#fff;padding:6px 12px;border-radius:999px;font-size:13px;z-index:9}
+@media (max-width:600px){
+ .va .card,.vc .cols{grid-template-columns:1fr;gap:28px}
+ .va .card,.vb .card,.vc .card{padding:28px 22px;border-radius:28px}
+ .va h1,.vb h1,.vc h1{font-size:60px}.bio{font-size:19px}
+ .va .band{padding:20px 20px 22px}
+ .va .card{margin:12px 10px}
+ .vb{padding:10px}.vb .wrap{grid-template-columns:1fr}
+ .vc{padding:10px}.vc .scene{margin:22px 0}
+}
+</style></head>
+<body>
+<script>document.body.className=(location.hash.slice(1)||'a')</script>
+<div class="label" id="lbl"></div>
+<script>document.getElementById('lbl').textContent='mockup '+document.body.className</script>
+
+<!-- A -->
+<div class="v va">
+ <div class="band"><div class="scene"></div></div>
+ <div class="card">
+  <div><h1>kevin geng</h1>
+   <p class="bio">based in toronto. software engineer. right now i'm trying to get good at <a href="#">running</a>, volleyball, and pottery. i'm building every idea i can think of, and <a href="#">the software factory</a> that does all the work for me. i also work at <a href="#">faire</a>.</p>
+   <p style="margin-top:24px"><a class="btn" href="#">what i do for work</a> &nbsp; <a class="btn" href="#" style="background:transparent;color:var(--plum);border:2px solid var(--plum)">see the whole bakery</a></p></div>
+  <div><h2>what i'm building right now</h2>
+   <ul><li><a href="#">an office of ai agents, one for each project</a></li><li class="muted">this site, which is slowly turning into a bakery</li><li><a href="#">a city with one tile for every change the agents ship</a></li></ul>
+   <div class="info" style="margin-top:22px"><span class="dot"></span>nobody's baking right now<b>19 shipped today</b>last: <a href="#">bullpen</a> 25m ago, <a href="#">workbench</a> 2h ago<br>latest post: <a href="#">rebecoming a runner</a></div></div>
+ </div>
+</div>
+
+<!-- B -->
+<div class="v vb"><div class="wrap">
+ <div class="card"><h1>kevin geng</h1>
+  <p class="bio">based in toronto. software engineer. right now i'm trying to get good at <a href="#">running</a>, volleyball, and pottery. i'm building every idea i can think of, and <a href="#">the software factory</a> that does all the work for me. i also work at <a href="#">faire</a>.</p>
+  <p style="margin:24px 0 40px"><a class="btn" href="#">what i do for work</a></p>
+  <h2>what i'm building right now</h2>
+  <ul><li><a href="#">an office of ai agents, one for each project</a></li><li class="muted">this site, which is slowly turning into a bakery</li><li><a href="#">a city with one tile for every change the agents ship</a></li><li>latest post: <a href="#">rebecoming a runner</a></li></ul></div>
+ <div class="right">
+  <div class="scenebox"><div class="scene"></div></div>
+  <div class="info"><span class="dot"></span>nobody's baking right now<b>19 things shipped since yesterday</b>last: <a href="#">bullpen</a> 25m ago · <a href="#">workbench</a> 2h ago · <a href="#">overpour</a> 4h ago<p style="margin-top:14px"><a class="btn" href="#">see the whole bakery</a></p></div>
+ </div>
+</div></div>
+
+<!-- C -->
+<div class="v vc"><div class="card">
+ <h1>kevin geng</h1>
+ <p class="bio" style="max-width:40ch">based in toronto. software engineer. right now i'm trying to get good at <a href="#">running</a>, volleyball, and pottery. i'm building every idea i can think of, and <a href="#">the software factory</a> that does all the work for me. i also work at <a href="#">faire</a>.</p>
+ <div class="scene"></div>
+ <div class="cols">
+  <div><h2>building right now</h2><ul><li><a href="#">an office of ai agents</a></li><li class="muted">this site, slowly a bakery</li><li><a href="#">a city of shipped changes</a></li></ul></div>
+  <div><h2>lately</h2><ul><li>shipped <a href="#">bullpen</a> 25m ago</li><li>19 things in the last day</li><li>wrote <a href="#">rebecoming a runner</a></li></ul></div>
+ </div>
+ <p style="margin-top:28px"><a class="btn" href="#">what i do for work</a> &nbsp; <a class="btn" href="#">see the whole bakery</a></p>
+</div></div>
+<script>for(const e of document.querySelectorAll('.v .scene')){const w=e.clientWidth;if(!w)continue;const k=w/496;e.style.backgroundSize=(1440*k)+'px auto';e.style.backgroundPosition=(-904*k)+'px '+(-276*k)+'px'}</script></body></html>
