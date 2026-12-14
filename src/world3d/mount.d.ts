@@ -28,4 +28,11 @@ export interface WorldHandle {
   debug: Record<string, unknown>
 }
 
-export function mountWorld(root: HTMLElement, options: { data: WorldData; urls: WorldUrls }): Promise<WorldHandle>
+export interface WorldOptions {
+  data: WorldData
+  urls: WorldUrls
+  /** Called when a tile is picked: its region id and how many of that region's changes the replay has shown. */
+  onProject: (region: string, count: number) => void
+}
+
+export function mountWorld(root: HTMLElement, options: WorldOptions): Promise<WorldHandle>

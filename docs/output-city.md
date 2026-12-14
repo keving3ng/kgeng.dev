@@ -11,6 +11,9 @@ isometric city idea.
 - Approved project names are in `src/lib/outputCity/publicNames.ts` (`PUBLIC_PROJECT_NAMES`). Every other
   project's changes share one unnamed place (the mountains) and carry no name anywhere.
 - Today's tiles get scaffolding and a light beam that shows from the overview.
+- The project panel (tap a tile, then the project button) is on trial in three designs behind `?story=timeline|skyline|chapters`
+  (SITE-67, `src/components/world/ProjectStory.tsx`, logic in `src/lib/outputWorld/story.ts`; see
+  `docs/design/world-project-stories/`). Without the flag it is the old list of ship days.
 - Phone and desktop show the same map. `prefers-reduced-motion` shows the settled map and replays in steps.
   Without WebGL 2 the page lists the totals per project instead.
 

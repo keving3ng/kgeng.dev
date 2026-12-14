@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { createPortal } from 'react-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ProjectStory } from '../components/world/ProjectStory'
 import { toEngineData } from '../lib/outputWorld/engineData'
 import type { PublicWorld } from '../lib/outputWorld/publicWorld'
+import { UNNAMED_REGION } from '../lib/outputWorld/engineData'
+import { STORY_VARIANTS, type StoryChange, type StoryVariant } from '../lib/outputWorld/story'
 import { canCreateWebgl2, mightRunWorld } from '../lib/outputWorld/webgl'
 import { paths } from '../config/paths'
 import { getOutputWorld } from '../services/outputWorld'
@@ -45,6 +49,16 @@ function NumbersOnly({ world }: { world: PublicWorld }) {
   )
 }
 
+/** A region's changes in replay order (day, then placement), as far as the replay has shown them. */
+function regionChanges(world: PublicWorld, region: string, count: number): StoryChange[] {
+  const project = region === UNNAMED_REGION ? null : region
+  return world.tiles
+    .filter((tile) => tile.project === project)
+    .sort((a, b) => a.day.localeCompare(b.day) || a.id - b.id)
+    .slice(0, count)
+    .map((tile) => ({ day: tile.day, title: tile.title?.toLowerCase() ?? null }))
+}
+
 /** /world: one hex tile per shipped change, grouped by project, with a replay. */
 function World() {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -53,6 +67,13 @@ function World() {
   const engineData = useMemo(() => (world ? toEngineData(world) : null), [world])
   // Shown as soon as the tiles arrive, while the 3D world loads; the engine then writes the same text.
   const headline = useMemo(() => (engineData ? openingHeadline(engineData) : null), [engineData])
+  // The project panel's design is a prototype choice until Kevin picks one (SITE-67): ?story=timeline|skyline|chapters
+  const [searchParams] = useSearchParams()
+  const storyParam = searchParams.get('story')
+  const variant: StoryVariant = STORY_VARIANTS.find((v) => v === storyParam) ?? 'list'
+  const [opened, setOpened] = useState<{ region: string; count: number } | null>(null)
+  const [listBox, setListBox] = useState<HTMLDivElement | null>(null)
+  const openedChanges = useMemo(() => (world && opened ? regionChanges(world, opened.region, opened.count) : []), [world, opened])
 
   useEffect(() => {
     let cancelled = false
@@ -78,7 +99,7 @@ function World() {
     let handle: WorldHandle | null = null
     afterNextPaint()
       .then(() => import('../world3d/mount'))
-      .then(({ mountWorld }) => mountWorld(root, { data: engineData, urls: MODEL_URLS }))
+      .then(({ mountWorld }) => mountWorld(root, { data: engineData, urls: MODEL_URLS, onProject: (region, count) => setOpened({ region, count }) }))
       .then((mounted) => {
         if (cancelled) {
           mounted.destroy()
@@ -167,8 +188,9 @@ function World() {
           <h1 id="world-project-name" data-w="name" className="min-w-0 truncate text-lg font-bold" />
           <span data-w="pcount" className="ml-auto font-bold tabular-nums" />
         </div>
-        <div data-w="list" className="flex-1 overflow-auto overscroll-contain border-t border-border" />
+        <div data-w="list" ref={setListBox} className="flex-1 overflow-auto overscroll-contain border-t border-border" />
       </section>
+      {listBox && opened && createPortal(<ProjectStory key={`${opened.region}-${opened.count}`} region={opened.region} changes={openedChanges} variant={variant} />, listBox)}
     </div>
   )
 }

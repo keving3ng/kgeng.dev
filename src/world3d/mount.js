@@ -30,8 +30,8 @@ const SMALL_LABEL_DIST = 48;
 
 // Starts the world inside `root`. `data` is the saved map in replay order:
 //   { first: 'YYYY-MM-DD', days, names: [region id per project], cells: [[q, r]], lake: [[q, r]], ships: [[dayIndex, projectIndex]] }
-// `urls` locates the packed models. Resolves once the first frame is drawn; `destroy()` releases everything.
-export async function mountWorld(root, { data, urls }) {
+// `urls` locates the packed models. `onProject(region, count)` is called when a tile is picked or the replay moves. Resolves once the first frame is drawn; `destroy()` releases everything.
+export async function mountWorld(root, { data, urls, onProject }) {
   const ac = new AbortController();
   const { signal } = ac;
   const $ = id => root.querySelector(`[data-w="${id}"]`);
@@ -175,9 +175,8 @@ export async function mountWorld(root, { data, urls }) {
   function render() {
     if (!pick) return; const P = projects[pick.p], k = countAt(P.ships);
     $('card').hidden = false; put('what', P.name); put('info', fmt(pick.day)); put('allName', P.name); put('allCount', String(k));
-    put('name', P.name); put('pcount', String(k)); const box = $('list'); box.textContent = ''; box.scrollTop = 0;
-    const ol = el('ol', '', box, 'mx-auto max-w-2xl px-4 pb-10');
-    for (const s of P.ships.slice(0, k).reverse()) el('li', fmt(s.day), ol, 'border-b border-border py-3 text-sm');
+    put('name', P.name); put('pcount', String(k)); $('list').scrollTop = 0;
+    onProject(nameOf(P.p), k); // the page draws the project's story from its first k changes
   }
   $('all').onclick = () => { $('project').hidden = false; $('back').focus({ preventScroll: true }); };
   const leave = () => { $('project').hidden = true; $('all').focus({ preventScroll: true }); };

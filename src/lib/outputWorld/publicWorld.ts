@@ -6,6 +6,11 @@ import type { PlacedTile } from './layout'
 export interface PublicTile extends PlacedTile {
   /** Placement order. Never reused or changed. */
   id: number
+  /**
+   * Public one-line summary of the change. Not served yet: the Bullpen feed has to send titles it marks
+   * public first (SITE-67 follow-up). The project panel shows it when present.
+   */
+  title?: string | null
 }
 
 export interface PublicWorld {
