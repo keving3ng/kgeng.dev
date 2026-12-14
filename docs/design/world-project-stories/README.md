@@ -1,5 +1,8 @@
 # World project pages: three story designs (SITE-67)
 
+**Decision (2026-12-14): Kevin picked A, timeline with streaks.** It is now the only project panel on /world; the
+`?story=` flag, skyline and chapters are gone. The rest of this page is the record of the choice.
+
 On /world, tapping a tile and then the project button opened a list of dates and nothing else
 (`current-kgeng-dev.png`). These are three replacements. All three are live behind a flag, so you can try them on
 your phone with real data:

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { ProjectStory } from '../components/world/ProjectStory'
 import { toEngineData } from '../lib/outputWorld/engineData'
 import type { PublicWorld } from '../lib/outputWorld/publicWorld'
 import { UNNAMED_REGION } from '../lib/outputWorld/engineData'
-import { STORY_VARIANTS, type StoryChange, type StoryVariant } from '../lib/outputWorld/story'
+import type { StoryChange } from '../lib/outputWorld/story'
 import { canCreateWebgl2, mightRunWorld } from '../lib/outputWorld/webgl'
 import { paths } from '../config/paths'
 import { getOutputWorld } from '../services/outputWorld'
@@ -67,10 +67,6 @@ function World() {
   const engineData = useMemo(() => (world ? toEngineData(world) : null), [world])
   // Shown as soon as the tiles arrive, while the 3D world loads; the engine then writes the same text.
   const headline = useMemo(() => (engineData ? openingHeadline(engineData) : null), [engineData])
-  // The project panel's design is a prototype choice until Kevin picks one (SITE-67): ?story=timeline|skyline|chapters
-  const [searchParams] = useSearchParams()
-  const storyParam = searchParams.get('story')
-  const variant: StoryVariant = STORY_VARIANTS.find((v) => v === storyParam) ?? 'list'
   const [opened, setOpened] = useState<{ region: string; count: number } | null>(null)
   const [listBox, setListBox] = useState<HTMLDivElement | null>(null)
   const openedChanges = useMemo(() => (world && opened ? regionChanges(world, opened.region, opened.count) : []), [world, opened])
@@ -190,7 +186,7 @@ function World() {
         </div>
         <div data-w="list" ref={setListBox} className="flex-1 overflow-auto overscroll-contain border-t border-border" />
       </section>
-      {listBox && opened && createPortal(<ProjectStory key={`${opened.region}-${opened.count}`} region={opened.region} changes={openedChanges} variant={variant} />, listBox)}
+      {listBox && opened && createPortal(<ProjectStory key={`${opened.region}-${opened.count}`} region={opened.region} changes={openedChanges} />, listBox)}
     </div>
   )
 }

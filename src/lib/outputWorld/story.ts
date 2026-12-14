@@ -4,10 +4,6 @@
  */
 import { dayFromSerial, daySerial } from './stats'
 
-/** Project panel designs on trial (SITE-67), picked with `?story=` on /world. 'list' is the old list of days. */
-export const STORY_VARIANTS = ['timeline', 'skyline', 'chapters'] as const
-export type StoryVariant = (typeof STORY_VARIANTS)[number] | 'list'
-
 export interface StoryChange {
   day: string
   /** Public one-line summary of the change; absent until the feed carries it. */
@@ -39,10 +35,6 @@ export interface Run extends Span {
   changes: number
 }
 
-export interface Chapter extends Run {
-  activeDays: StoryDay[]
-}
-
 export interface Story {
   first: string
   last: string
@@ -60,13 +52,10 @@ export interface Story {
   /** Gaps between ship days of at least QUIET_DAYS days, oldest first. */
   quiets: Span[]
   longestQuiet: Span | null
-  /** Bursts of work separated by quiet spells of at least CHAPTER_BREAK days. */
-  chapters: Chapter[]
 }
 
 const MILESTONES = [1, 10, 25, 50, 100, 250, 500, 1000]
 export const QUIET_DAYS = 3
-export const CHAPTER_BREAK = 5
 
 function span(start: number, end: number): Span {
   return { start: dayFromSerial(start), end: dayFromSerial(end), days: end - start + 1 }
@@ -90,15 +79,9 @@ export function storyOf(changes: readonly StoryChange[]): Story | null {
   const serials = days.map((d) => daySerial(d.day))
   const runs: Run[] = []
   const quiets: Span[] = []
-  const chapters: Chapter[] = []
   let runStart = 0
-  let chapterStart = 0
   const closeRun = (end: number) => {
     if (end > runStart) runs.push({ ...span(serials[runStart], serials[end]), changes: days.slice(runStart, end + 1).reduce((n, d) => n + d.changes.length, 0) })
-  }
-  const closeChapter = (end: number) => {
-    const activeDays = days.slice(chapterStart, end + 1)
-    chapters.push({ ...span(serials[chapterStart], serials[end]), changes: activeDays.reduce((n, d) => n + d.changes.length, 0), activeDays })
   }
   for (let i = 1; i <= serials.length; i++) {
     const gap = i < serials.length ? serials[i] - serials[i - 1] - 1 : Infinity
@@ -107,10 +90,6 @@ export function storyOf(changes: readonly StoryChange[]): Story | null {
       runStart = i
     }
     if (i < serials.length && gap >= QUIET_DAYS) quiets.push(span(serials[i - 1] + 1, serials[i] - 1))
-    if (gap >= CHAPTER_BREAK) {
-      closeChapter(i - 1)
-      chapterStart = i
-    }
   }
 
   const first = days[0].day
@@ -129,7 +108,6 @@ export function storyOf(changes: readonly StoryChange[]): Story | null {
     bestRun: runs.reduce((a, b) => (b.days > a.days || (b.days === a.days && b.changes > a.changes) ? b : a), single),
     quiets,
     longestQuiet: quiets.reduce<Span | null>((a, b) => (a === null || b.days > a.days ? b : a), null),
-    chapters,
   }
 }
 
