@@ -185,6 +185,63 @@
   .wall[data-alive='moving'] .rim:active {
     cursor: grabbing;
   }
+  /*
+   * Page turns (src/lib/pageTurn.ts). Only the panel's text and the bakery are captured: the rest of the page
+   * stays live, so the wall, the skin and the letters keep moving and can be clicked mid-turn.
+   */
+  :root {
+    view-transition-name: none;
+  }
+  ::view-transition {
+    pointer-events: none;
+  }
+  .page-panel {
+    view-transition-name: page;
+  }
+  .bakery {
+    view-transition-name: bakery;
+  }
+  /* Follows the live panel while its edges glide, instead of stretching a picture of it. */
+  ::view-transition-group(page) {
+    animation: none;
+  }
+  ::view-transition-old(page) {
+    animation: page-out 100ms ease-in both;
+  }
+  ::view-transition-new(page) {
+    animation: page-in 220ms cubic-bezier(0.2, 0.7, 0.3, 1) 30ms both;
+  }
+  ::view-transition-group(bakery),
+  ::view-transition-old(bakery),
+  ::view-transition-new(bakery) {
+    animation-duration: 300ms;
+    animation-timing-function: ease;
+  }
+  /* The panel's edges, and the skin drawn on them, glide to where the next page puts them (the bakery). */
+  :root[data-page-turn] .page-panel {
+    transition:
+      top 300ms ease,
+      right 300ms ease,
+      bottom 300ms ease,
+      left 300ms ease,
+      border-radius 300ms ease,
+      background-color 0.5s;
+  }
+  /* The whole building covers the wall and its panel is only for screen readers: the old text just fades. */
+  [data-bakery='building'] .page-panel {
+    view-transition-name: none;
+  }
+  @keyframes page-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
   .page-content {
     @apply mx-auto w-full max-w-4xl pt-5 md:pt-9;
     padding-inline: var(--page-padding);
@@ -290,6 +347,13 @@
 
   [data-bakery='window'] {
     --window-height: calc(min(47vw, 30vh) + env(safe-area-inset-top));
+  }
+  /* Covers the wall, so a page turn fades the window and its strip in or out as one. */
+  [data-bakery='window'] .bakery {
+    @apply pointer-events-none absolute inset-0;
+  }
+  [data-bakery='window'] .bakery-stage {
+    pointer-events: auto;
   }
   [data-bakery='window'] .bakery-label {
     visibility: hidden;

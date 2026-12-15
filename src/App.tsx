@@ -1,14 +1,15 @@
 import { Suspense } from 'react'
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { Routes, Route } from 'react-router-dom'
 import { ThemeProvider } from './contexts/ThemeContext'
 import Layout from './components/Layout'
+import PageTurnRouter from './components/PageTurnRouter'
 import ErrorBoundary from './components/ErrorBoundary'
 import { appRoutes } from './config/routes'
 
 function App() {
   return (
     <ThemeProvider>
-      <Router>
+      <PageTurnRouter>
         <ErrorBoundary>
           <Layout>
             <Suspense fallback={null}>
@@ -20,7 +21,7 @@ function App() {
             </Suspense>
           </Layout>
         </ErrorBoundary>
-      </Router>
+      </PageTurnRouter>
     </ThemeProvider>
   )
 }
