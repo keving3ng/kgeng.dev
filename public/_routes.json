@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "Functions run for every page path (functions/[[path]].ts answers 404 for unknown ones); hashed assets and static files skip them.",
+  "include": ["/*"],
+  "exclude": ["/assets/*", "/world/*", "/favicon.ico", "/favicon.svg", "/robots.txt"]
+}

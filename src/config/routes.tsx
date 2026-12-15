@@ -23,35 +23,41 @@ import NotFound from '../pages/NotFound'
 // three.js and the engine load from inside it, on that route only.
 import World from '../pages/World'
 import { paths } from './paths'
+import { routePatterns, type RoutePattern } from './routePatterns'
 
 export interface AppRoute {
   path: string
   Component: ComponentType
 }
 
-/** Register client routes here; `App.tsx` maps over this list. */
-export const appRoutes: AppRoute[] = [
-  { path: paths.home, Component: Home },
-  { path: '/work/:slug', Component: ProjectDetail },
-  { path: '/post/:slug', Component: PostDetail },
-  { path: paths.cv, Component: CV },
-  { path: paths.about, Component: About },
-  { path: paths.work, Component: Work },
-  { path: paths.writing, Component: Writing },
-  { path: paths.picks, Component: Picks },
-  { path: paths.recipes, Component: Recipes },
-  { path: '/picks/recipes/:id', Component: RecipeDetail },
-  { path: paths.trips, Component: Trips },
-  { path: '/trips/:slug', Component: TripDetail },
-  { path: paths.bullpen, Component: Bullpen },
-  { path: paths.bakery, Component: BakeryPage },
-  { path: paths.world, Component: World },
-  { path: paths.mail, Component: Mail },
-  { path: paths.cms, Component: CmsLogin },
-  { path: paths.cmsPosts, Component: CmsPosts },
-  { path: paths.cmsMail, Component: CmsMail },
+/** One page per pattern; add the pattern to `routePatterns.ts` first, and TypeScript asks for its page here. */
+const pages: Record<RoutePattern, ComponentType> = {
+  [paths.home]: Home,
+  '/work/:slug': ProjectDetail,
+  '/post/:slug': PostDetail,
+  [paths.cv]: CV,
+  [paths.about]: About,
+  [paths.work]: Work,
+  [paths.writing]: Writing,
+  [paths.picks]: Picks,
+  [paths.recipes]: Recipes,
+  '/picks/recipes/:id': RecipeDetail,
+  [paths.trips]: Trips,
+  '/trips/:slug': TripDetail,
+  [paths.bullpen]: Bullpen,
+  [paths.bakery]: BakeryPage,
+  [paths.world]: World,
+  [paths.mail]: Mail,
+  [paths.cms]: CmsLogin,
+  [paths.cmsPosts]: CmsPosts,
+  [paths.cmsMail]: CmsMail,
   /** The tools were deleted. */
-  { path: '/tools/*', Component: GoneHome },
-  /** Catch-all; must stay last. */
+  '/tools/*': GoneHome,
+}
+
+/** Register client routes in `routePatterns.ts` and `pages`; `App.tsx` maps over this list. */
+export const appRoutes: AppRoute[] = [
+  ...routePatterns.map((path) => ({ path, Component: pages[path] })),
+  /** Catch-all; must stay last. The server answers 404 for these paths too (`functions/[[path]].ts`). */
   { path: '*', Component: NotFound },
 ]
