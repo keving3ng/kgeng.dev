@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createTestD1 } from './api/_testing/sqliteD1'
 import { onRequest as catchAll } from './[[path]]'
 import { onRequest as postPage } from './post/[slug]'
+import * as feed from './feed.xml'
+import * as sitemap from './sitemap.xml'
 
 const shell = () => new Response('<html><head><title>x</title></head></html>', { headers: { 'Content-Type': 'text/html' } })
 
@@ -25,6 +27,11 @@ describe('SITE-79: unknown pages and posts return 404 with the app shell', () =>
   it('leaves static files alone', async () => {
     const asset = () => new Response('x', { headers: { 'Content-Type': 'image/png' } })
     expect((await catchAll(context('/nope.png', {}, {}, asset))).status).toBe(200)
+  })
+
+  it.each([['sitemap', sitemap], ['feed', feed]] as const)('%s answers HEAD itself instead of falling through to the 404', async (_, fn) => {
+    const res = await (fn as { onRequestHead?: typeof catchAll }).onRequestHead?.(context('/x'))
+    expect(res?.status).toBe(200)
   })
 
   it.each([

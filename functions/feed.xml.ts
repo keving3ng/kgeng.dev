@@ -30,3 +30,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     },
   })
 }
+
+/** HEAD gets the same answer; without it HEAD falls through to the catch-all 404 (SITE-79). */
+export const onRequestHead = onRequestGet
