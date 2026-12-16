@@ -5,7 +5,7 @@ import { runs as savedRuns } from '../../config/runs'
 import { useRunSummary } from '../../hooks/useRunSummary'
 import type { RunSummary } from '../../lib/runs/runLog'
 
-const NEXT_RACE = 'next is the 2027 toronto waterfront marathon.'
+const NEXT_RACE = 'next is the brooklyn experience half marathon on april 25, 2027.'
 const SAVED_LINE = `55 runs and 423.4 km between may 5 and race day on oct 18. ${NEXT_RACE}`
 
 function yearLine({ yearRuns, yearKm }: RunSummary): string {
