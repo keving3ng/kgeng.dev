@@ -236,3 +236,38 @@ Each scene has a day and an evening palette in `src/index.css`. Fonts: `font-dis
 ## 11. Duplication policy
 
 **Do not** copy this file into other markdown files. **`CLAUDE.md`** exists only so tools that auto-load it can be pointed at the same rules; it should remain a short pointer to this document.
+
+---
+
+## Code Review Rules
+
+For human and AI reviewers (Gauntlet, Codex, Claude). A nested `AGENTS.md` adds rules for its own folder; the nearest one wins on conflict. Cite the rule when you flag something.
+
+### Blockers (do not merge)
+
+- **`npm run check` fails**: type errors, any ESLint warning, a failing test, or `scripts/check-test-budget.mjs` failing (`.only`/`.skip`/`.todo`, snapshots, over `MAX_TEST_LINES` without a reason in the commit).
+- **Secrets**: a key, token or `.dev.vars` content committed or logged. A route that lets one secret stand in for another: each of `ADMIN_SECRET`, `BULLPEN_PUBLISH_SECRET`, `BULLPEN_MAIL_SECRET`, `RUNS_FEED_SECRET` works only on its own routes, and Bullpen/runs routes go through `functions/api/cms/_publishAuth.ts` (503 when unset or equal to a secret it must differ from).
+- **Untrusted text rendered unsafely**: mail notes, Bullpen markdown or Notion content reaching the DOM without escaping or `src/lib/markdown.ts` (DOMPurify). Any new `dangerouslySetInnerHTML` outside `MarkdownRenderer.tsx`.
+- **Private data leaking**: mail note text or IP hashes in a public response or log; runs carrying maps, places, names or heart rate.
+- **API contract broken**: a strict allowlist schema loosened (unknown keys must still 400), a public route losing `guardPublicRead`/rate limiting, or a changed route not updated in §8.
+- **New D1 migration** without saying in the commit that `npm run d1:migrate:remote` was run first (Pages builds do not apply migrations).
+- **Motion that ignores stillness**: anything in `src/lib/living/`, `bakery/` or `companions/` that keeps moving when `usePage().still` is true or the tab is hidden.
+- **Removing the only test** that guards a regression, security control or API contract (§4 rule 8).
+
+### Must fix (convention breaks, not blockers on their own)
+
+- Hardcoded colours (`bg-white`, `dark:…`, hex in JSX) instead of semantic tokens (§10).
+- UI copy not lowercase.
+- `fetch` in `src/components/` or `src/pages/`; calls go through `src/services/`.
+- Path literals outside `src/config/paths.ts`; routes not registered in `routes.tsx`.
+- `window.scrollY` or document scrolling instead of `PageContext`'s `scrollerRef`.
+- A new page without `PageHeader` and a scene in `scenes.ts`.
+- Docs out of date: a changed route, command or env var not reflected in this file.
+
+### Tests expected
+
+- **Bug fix**: a regression test named after the bug (ticket id or one line) that fails without the fix.
+- **New or changed API route**: tests for the happy path, auth rejection (wrong secret, other secrets), bad body (400) and rate limit or size limit where the route has one, using `functions/api/_testing/`.
+- **New logic in `src/lib/` or `src/hooks/`**: behaviour tests through exported functions; components only when they branch on data.
+- **Not expected**: tests for constants, static copy, thin wrappers or framework behaviour (§4 rule 4). Flag tests that assert on mock call arguments or private helpers, duplicate an existing test, or copy-paste variants instead of `it.each`.
+- Docs-only and copy-only changes need no tests.
