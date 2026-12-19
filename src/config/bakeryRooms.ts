@@ -1,7 +1,6 @@
 import type { RoomId } from '../lib/bakery/building'
 import { paths, projectPath } from './paths'
 
-/** The card that opens when a room in the bakery is tapped. `link` is the page the room stands for. */
 export interface RoomCard {
   title: string
   text: string

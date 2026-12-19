@@ -3,7 +3,6 @@ import { useLocation, useNavigationType } from 'react-router-dom'
 
 const HOLD_MS = 3000
 
-/** Posts and live lines load late and push the page down: keeps the old spot until they are in, or until the visitor does something. */
 function holdScroll(scroller: HTMLElement, position: number): () => void {
   const listeners = new AbortController()
   const { signal } = listeners
@@ -21,7 +20,6 @@ function holdScroll(scroller: HTMLElement, position: number): () => void {
   return release
 }
 
-/** Browsers only restore document scroll, so the page panel does it here: back returns to the old spot, links start at the top or at their #anchor. */
 export function usePageScroll(scrollerRef: RefObject<HTMLElement>): void {
   const { key, hash } = useLocation()
   const navigationType = useNavigationType()

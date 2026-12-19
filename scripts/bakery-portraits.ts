@@ -1,8 +1,3 @@
-// BULLPEN-124: square portraits of the bakery cast, for use as Telegram bot profile pictures.
-// Draws with the site's own figure code (src/lib/bakery/figure.ts), never by hand, so rerun it when the cast changes:
-//   npx vite-node scripts/bakery-portraits.ts            (all of the cast)
-//   npx vite-node scripts/bakery-portraits.ts leon keg   (only these ids)
-// Writes docs/bakery-portraits/<id>.png, 1024x1024, on a plain background that reads well as a small circle.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
@@ -12,9 +7,7 @@ import { figureMarkup, heightOf } from '../src/lib/bakery/figure'
 const OUTPUT_DIR = join(import.meta.dirname, '..', 'docs', 'bakery-portraits')
 const PORTRAIT_PIXELS = 1024
 const BACKGROUND = '#fff4e0'
-/** The figure fills this share of the square, so a circular crop never clips a hat or the feet. */
 const FIGURE_SHARE = 0.75
-/** Feet are at 0 0 and everything else is above them, so the figure is shifted down by half its height. */
 const SQUARE_UNITS = 100
 const FOOT_ROOM = 6
 

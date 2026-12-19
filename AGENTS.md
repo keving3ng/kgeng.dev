@@ -15,7 +15,8 @@ npm run check
 (`check` runs **build** → **lint** → **test`.)
 
 - **Build** runs `tsc && vite build` (typecheck + production bundle).
-- **Lint** uses ESLint with **zero warnings** (`--max-warnings 0`). Fix or remove unused disables.
+- **Lint** uses ESLint with **zero warnings** (`--max-warnings 0`) over ts, tsx, js, mjs and cjs, then `scripts/check-no-comments.mjs` for css, html, yaml, toml, sql, `tsconfig*.json`, `.gitignore`, `.editorconfig` and `public/_headers`.
+- **No comments** in code, tests, styles, templates, config or migrations (AGENTCONFIG-47): `keg/no-comment` (local plugin in `tools/eslint-plugin-keg/`) and the checker above fail on any. Suppression directives (`eslint-disable`, `@ts-ignore`) count too: fix the code instead. Rewrite code until it needs no explanation; a reason or shortcut goes on the ticket. Exempt: shebang lines, generated or vendored files, Markdown.
 - **Test** runs Vitest once (`vitest run`); use `npm run test:watch` while iterating.
 
 ---
@@ -38,7 +39,7 @@ npm run check
 | `npm run dev` | Full stack: Vite + Wrangler Pages dev (**localhost:8788**). |
 | `npm run check` | **build** + **lint** + **test** — run this before finishing substantive work. |
 | `npm run build` | TypeScript + Vite production build. |
-| `npm run lint` | ESLint, zero warnings. |
+| `npm run lint` | ESLint (zero warnings, no comments), then the no-comment check for non-JS files. |
 | `npm run test` | Test budget guard, then Vitest single run (CI-style). |
 | `npm run test:watch` | Vitest watch mode. |
 | `npm run preview` | Preview production `dist` with Wrangler Pages. |
@@ -51,12 +52,12 @@ npm run check
 
 ## 4. Tests (Vitest)
 
-- **Config:** `vite.config.ts` (`test` block). **Discovery:** `src/**/*.test.{ts,tsx}` and `functions/**/*.test.ts`.
+- **Config:** `vite.config.ts` (`test` block). **Discovery:** `src/**/*.test.{ts,tsx}`, `functions/**/*.test.ts` and `scripts/**/*.test.ts`.
 - **Shared setup:** `src/test/setup.ts` (jsdom files only) loads jest-dom matchers, runs Testing Library `cleanup`, and stubs `matchMedia`; don't repeat these per file.
 - **Functions helpers:** `functions/api/_testing/sqliteD1.ts` (sql.js-backed D1 with all migrations applied) and `fakeCaches.ts` (Workers Cache API stand-in for rate limiting).
 - **Placement:** Co-locate tests beside the module under test (e.g. `_mapsParser.test.ts` next to `_mapsParser.ts`).
 - **Imports:** Use `import { describe, it, expect } from 'vitest'` (no global test APIs—ESLint stays simple).
-- **Environment:** Default is **`node`** (fast, no DOM). For components or DOM-dependent hooks, put `// @vitest-environment jsdom` at the **top** of that test file.
+- **Environment:** chosen by file name in `vite.config.ts` (two projects). `*.test.ts` runs in **`node`** (fast, no DOM); `*.test.tsx` and `*.dom.test.ts` run in **jsdom** with the shared setup.
 - **Workers / E2E:** not wired; add `@cloudflare/vitest-pool-workers` or Playwright only when you need them.
 
 ### Testing rules (keep the suite small and useful)
@@ -245,7 +246,7 @@ For human and AI reviewers (Gauntlet, Codex, Claude). A nested `AGENTS.md` adds 
 
 ### Blockers (do not merge)
 
-- **`npm run check` fails**: type errors, any ESLint warning, a failing test, or `scripts/check-test-budget.mjs` failing (`.only`/`.skip`/`.todo`, snapshots, over `MAX_TEST_LINES` without a reason in the commit).
+- **`npm run check` fails**: type errors, any ESLint warning, a comment in code, styles or config (see §1), a failing test, or `scripts/check-test-budget.mjs` failing (`.only`/`.skip`/`.todo`, snapshots, over `MAX_TEST_LINES` without a reason in the commit).
 - **Secrets**: a key, token or `.dev.vars` content committed or logged. A route that lets one secret stand in for another: each of `ADMIN_SECRET`, `BULLPEN_PUBLISH_SECRET`, `BULLPEN_MAIL_SECRET`, `RUNS_FEED_SECRET` works only on its own routes, and Bullpen/runs routes go through `functions/api/cms/_publishAuth.ts` (503 when unset or equal to a secret it must differ from).
 - **Untrusted text rendered unsafely**: mail notes, Bullpen markdown or Notion content reaching the DOM without escaping or `src/lib/markdown.ts` (DOMPurify). Any new `dangerouslySetInnerHTML` outside `MarkdownRenderer.tsx`.
 - **Private data leaking**: mail note text or IP hashes in a public response or log; runs carrying maps, places, names or heart rate.

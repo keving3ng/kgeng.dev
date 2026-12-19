@@ -33,7 +33,6 @@ export const onRequestPost: PagesFunction<SyncEnv> = async ({ request, env }) =>
       ? [await fetchNotionPageById(env.NOTION_API_KEY, notionPageId)]
       : await fetchNotionPostPages(env.NOTION_API_KEY, env.NOTION_DATABASE_ID)
 
-    // Fetch blocks in small batches to respect Notion API rate limits
     const syncedPosts: SyncedNotionPost[] = []
     const batchSize = 3
     for (let i = 0; i < pages.length; i += batchSize) {

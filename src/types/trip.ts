@@ -16,14 +16,14 @@ export const BUCKET_META: Record<SpotBucket, { label: string; hint: string; acce
 }
 
 export const REGION_PALETTE = [
-  '#ef4444', // coral red
-  '#f59e0b', // warm amber
-  '#10b981', // emerald
-  '#0ea5e9', // sky blue
-  '#8b5cf6', // violet
-  '#ec4899', // rose pink
-  '#14b8a6', // teal
-  '#f97316', // tangerine
+  '#ef4444',
+  '#f59e0b',
+  '#10b981',
+  '#0ea5e9',
+  '#8b5cf6',
+  '#ec4899',
+  '#14b8a6',
+  '#f97316',
 ] as const
 
 export interface SpotImage {

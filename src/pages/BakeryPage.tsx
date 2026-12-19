@@ -1,4 +1,3 @@
-/** The bakery itself is drawn by components/bakery/Bakery.tsx, which stays put while the homepage zooms out to this. */
 export default function BakeryPage() {
   return (
     <>

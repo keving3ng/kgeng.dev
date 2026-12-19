@@ -1,8 +1,3 @@
-/**
- * Minimal loader for Cloudflare Turnstile (explicit rendering). The public site key comes from the
- * build (`VITE_TURNSTILE_SITE_KEY`); the secret key stays server-side in `TURNSTILE_SECRET_KEY`.
- */
-
 interface TurnstileRenderOptions {
   sitekey: string
   callback: (token: string) => void
@@ -32,7 +27,6 @@ export function turnstileSiteKey(): string | null {
   return typeof key === 'string' && key.trim() ? key.trim() : null
 }
 
-/** Load the Turnstile script once and resolve with its API. */
 export function loadTurnstile(): Promise<TurnstileApi> {
   if (window.turnstile) return Promise.resolve(window.turnstile)
   if (loading) return loading

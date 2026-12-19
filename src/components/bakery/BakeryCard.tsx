@@ -16,7 +16,6 @@ export type CardContent = BakeryTarget | { kind: 'staff' }
 const ROOM_ORDER = Object.keys(roomCards) as RoomId[]
 const STATUS_EVERY_MS = 1000
 
-/** The real feed and the drawing, for the status at the bottom of the card. */
 export interface LiveBakery extends Pick<BakeryNewsState, 'news' | 'snapshot'> {
   bakery: Bakery | null
 }
@@ -46,7 +45,6 @@ function Staff({ onPick }: Pick<BakeryCardProps, 'onPick'>) {
   )
 }
 
-/** Previous and next, at the bottom of the card so they stay put while you click through. */
 function Steps<T extends string>({ label, ids, id, name, onStep }: { label: string; ids: readonly T[]; id: T; name: (id: T) => string; onStep: (id: T) => void }) {
   return (
     <nav aria-label={label} className="bakery-card-steps">
@@ -62,7 +60,6 @@ function Steps<T extends string>({ label, ids, id, name, onStep }: { label: stri
   )
 }
 
-/** Re-reads the drawing every second, so the status keeps up with it. */
 function useEverySecond(): void {
   const [, setTick] = useState(0)
   useEffect(() => {
@@ -119,7 +116,6 @@ function roomStatus(id: RoomId, live: LiveBakery): string[] {
   return [live.bakery ? describeRoom(id, live.bakery.whereabouts()) : 'in here now: checking…']
 }
 
-/** What was tapped in the whole bakery. Always the same height, so the arrows at the bottom never move. */
 export default function BakeryCard({ content, live, onPick, onClose }: BakeryCardProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
   useEffect(() => closeRef.current?.focus({ preventScroll: true }), [content.kind])

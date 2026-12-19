@@ -3,8 +3,6 @@ import { Figure, figureMarkup, standing, stepFeet, type Pose } from '../bakery/f
 import { poseHeld } from '../bakery/posing'
 import type { Platform } from './ground'
 
-/** Kevin or leon on the page: what they are doing, and how that looks. */
-
 export type FriendId = 'kevin' | 'leon'
 export type Pastime = 'stand' | 'sit' | 'eat' | 'nap' | 'note' | 'push' | 'dizzy'
 
@@ -25,10 +23,8 @@ export interface Friend {
   state: 'resting' | 'walking' | 'flying' | 'falling' | 'held'
   pastime: Pastime
   secondsLeft: number
-  /** What happens on arrival, or when done. Without it they decide for themselves. */
   then: (() => void) | null
   goalX: number
-  /** 1 is a stroll. */
   pace: number
   flight: Flight | null
   fallSpeed: number
@@ -42,7 +38,6 @@ export interface Friend {
 const SVG = 'http://www.w3.org/2000/svg'
 const RUNNING_PACE = 1.4
 const SHUT = 0.1
-/** How far they sink when they sit on the edge of a letter. */
 const SIT_DEPTH: Record<FriendId, number> = { kevin: 15, leon: 8 }
 const BALLOON = '<path d="M14-34Q22-70 16-92" stroke="#2a1636" stroke-width="1.5" fill="none"/><ellipse cx="16" cy="-112" rx="17" ry="21" fill="#ff5a4d" stroke="#2a1636" stroke-width="2"/><path d="M9-120q2-6 7-7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>'
 const UMBRELLA = '<path d="M14-30V-100" stroke="#2a1636" stroke-width="3"/><path d="M-22-92Q14-140 50-92q-9-7-18 0-9-7-18 0-9-7-18 0-9-7-18 0z" fill="#ffd35c" stroke="#2a1636" stroke-width="2"/>'
@@ -112,7 +107,6 @@ function poseOf(friend: Friend, time: number): Pose {
   return pose
 }
 
-/** Keeps a friend's drawing in step with what they are doing. */
 export function createFriendDrawing(friend: Friend): (time: number, scale: number) => void {
   const person = friend.group.querySelector('.companion')
   const gear = friend.group.querySelector('[data-gear]')
@@ -124,7 +118,6 @@ export function createFriendDrawing(friend: Friend): (time: number, scale: numbe
     const { id, state, x, y, facing, flight, item, platform } = friend
     const pose = poseOf(friend, time)
     const depth = state === 'resting' && friend.pastime === 'sit' ? SIT_DEPTH[id] : 0
-    // Kevin somersaults. Leon floats up on a balloon and down under an umbrella.
     const turn = flight && id === 'kevin' ? flight.progress * 360 : 0
     const wantedGear = flight && id === 'leon' ? (platform && platform.top < flight.fromY ? BALLOON : UMBRELLA) : ''
     figure.pose(pose)

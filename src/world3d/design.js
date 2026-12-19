@@ -1,13 +1,10 @@
-// Turns the plan (one cell per shipped change) into a designed world: terrain, regions, roads, a river and props.
-// Everything here is deterministic. The 3D scene only reads the result.
-import { ROOT3, STEPS, key, toWorld, edgeBetween } from "./hexgrid.js";
+import { STEPS, key, toWorld, edgeBetween } from "./hexgrid.js";
 
 const DEG = Math.PI / 180;
 const SEA_Y = -0.2;
-export const faceEdge = (e) => (90 - 60 * e) * DEG; // rotation.y that turns a +z-facing building toward edge e
-const edgeAngle = (e) => e * 60 * DEG; // direction of edge e in (x, z) plane
+export const faceEdge = (e) => (90 - 60 * e) * DEG;
+const edgeAngle = (e) => e * 60 * DEG;
 
-// ---- seeded randomness ----
 function mulberry32(a) {
 	return () => {
 		a |= 0;
@@ -29,7 +26,6 @@ export const rngFor = (...parts) => mulberry32(hashStr(parts.join("|")));
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 const range = (rng, a, b) => a + (b - a) * rng();
 
-// ---- road and river piece tables: edges at rotation 0 (measured on the model sheets) ----
 const BASE_EDGES = {
 	A: [0, 3],
 	B: [3, 5],
@@ -66,7 +62,6 @@ const RIVER_TABLE = buildPieceTable("hex_river_", "ABCDEFGHIJKL");
 export const roadPiece = (mask) => ROAD_TABLE.get(mask) || null;
 export const riverPiece = (mask) => RIVER_TABLE.get(mask) || null;
 export function crossingPiece(riverMask, roadMask) {
-	// river along edges 0+3 rotated, a road across it
 	for (const [model, roadEdges] of [
 		["hex_river_crossing_A", [1, 4]],
 		["hex_river_crossing_B", [2, 5]],
@@ -81,7 +76,6 @@ export function crossingPiece(riverMask, roadMask) {
 	return null;
 }
 
-// ---- helpers for props ----
 const P = (m, x = 0, z = 0, o = {}) => ({
 	m,
 	x,
@@ -117,18 +111,17 @@ const hexDist = (a, b) => {
 const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
-// ground colours, as sRGB hex: each region has its own value and hue so the overview reads at a glance
 export const GROUND = {
-	workbench: "#4a8044", // dark pine floor
+	workbench: "#4a8044",
 	workbenchClearing: "#6f9650",
 	workbenchYard: "#8c7a52",
-	bullpen: "#9aa65c", // outskirts
-	bullpenTown: "#b39b6f", // warm cobble and earth
+	bullpen: "#9aa65c",
+	bullpenTown: "#b39b6f",
 	bullpenHill: "#a69c86",
 	homeLow: "#77876a",
 	homeMid: "#a1a29a",
 	homeHigh: "#cdd0d3",
-	vivi: "#5db88a", // fresh, wet lakeside
+	vivi: "#5db88a",
 	viviBed: "#7fb89a",
 	kgengWheat: "#d3ac45",
 	kgengYoung: "#98b84c",
@@ -155,9 +148,8 @@ const SKIRT_EARTH = srgb("#7a5a3c");
 const SKIRT_ROCK = srgb("#74726e");
 
 export function buildWorld(plan, ships, names) {
-	const cells = new Map(); // key -> cell
+	const cells = new Map();
 	const lakeKeys = new Set(plan.lake.map(([q, r]) => key(q, r)));
-	// a place with fewer tiles than this is drawn as a small camp instead of its designed look
 	const MIN_DESIGNED = 6;
 	const sizeOf = names.map(() => 0);
 	for (const s of ships) sizeOf[s.p]++;
@@ -187,7 +179,6 @@ export function buildWorld(plan, ships, names) {
 			nb: [],
 		});
 	});
-	// recentre on the middle of the land so the camera pivots there
 	let cx = 0,
 		cz = 0;
 	for (const c of cells.values()) {
@@ -212,8 +203,6 @@ export function buildWorld(plan, ships, names) {
 		c.nb = STEPS.map(([a, b]) => cells.get(key(c.q + a, c.r + b)) || null);
 	const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-	// ---------- the lake: the water that fills the middle of vivisualizer ----------
-	// the 22 vivisualizer tiles nearest the open water are shallow-water tiles (real tiles, under a clear layer of lake)
 	const viviCells = [...cells.values()].filter((c) => c.p === P_VIVI);
 	const interior = (c) =>
 		c.nb.every(
@@ -225,7 +214,6 @@ export function buildWorld(plan, ships, names) {
 		.slice(0, 22);
 	const shallowKeys = new Set(shallowList.map((c) => c.key));
 	const isWaterKey = (k) => lakeKeys.has(k) || shallowKeys.has(k);
-	// islets: shallow tiles ringed entirely by water become small islands
 	const islets = [];
 	for (const c of shallowList) {
 		if (islets.length >= 3) break;
@@ -242,7 +230,7 @@ export function buildWorld(plan, ships, names) {
 		c.lakeNb = STEPS.map(([a, b]) => isWaterKey(key(c.q + a, c.r + b)));
 		c.sea = STEPS.map(
 			([a, b], e) => !c.nb[e] && !isWaterKey(key(c.q + a, c.r + b)),
-		); // edge faces open sea
+		);
 		c.coast = c.sea.some(Boolean);
 		c.lakeside = !c.shallow && c.lakeNb.some(Boolean);
 	}
@@ -254,7 +242,6 @@ export function buildWorld(plan, ships, names) {
 	for (const R of regions) {
 		R.cx = R.cells.reduce((a, c) => a + c.x, 0) / R.cells.length;
 		R.cz = R.cells.reduce((a, c) => a + c.z, 0) / R.cells.length;
-		// depth: how many steps from the region's edge (another place or water)
 		const depth = new Map();
 		let frontier = R.cells.filter(
 			(c) => c.nb.some((n) => !n || n.p !== R.p) || c.lakeNb.some(Boolean),
@@ -272,7 +259,7 @@ export function buildWorld(plan, ships, names) {
 		}
 		for (const c of R.cells) c.depth = depth.get(c.key) ?? 0;
 	}
-	const taken = new Set(); // cells with a designed role
+	const taken = new Set();
 	for (const c of cells.values()) if (c.shallow || c.islet) taken.add(c.key);
 	function spread(list, count, minGap, score) {
 		const out = [];
@@ -288,14 +275,12 @@ export function buildWorld(plan, ships, names) {
 		}
 		return out;
 	}
-	const role = new Map(); // key -> role name
+	const role = new Map();
 	const setRole = (list, name) => list.forEach((c) => role.set(c.key, name));
 	const R = (p) => regions[p];
 	const cellsOf = (p) => (p >= 0 ? regions[p].cells : []);
 	for (const c of islets) role.set(c.key, "islet");
 
-	// ---------- region roles ----------
-	// workbench: lumber mills deep in the woods, lodges at the edge, a few camps
 	if (P_WORK >= 0) {
 		const f = R(P_WORK).cells;
 		setRole(
@@ -320,8 +305,6 @@ export function buildWorld(plan, ships, names) {
 			"clearing",
 		);
 	}
-	// bullpen: a castle on its hill, a walled arc around it, church, markets, barracks, plaza, harbour
-	// without a designed bullpen the castle is a far-away stand-in that no tile is near
 	const NO_CASTLE = { q: 1e6, r: 1e6, x: 1e6, z: 1e6, key: "none", nb: [] };
 	let castle = NO_CASTLE;
 	const wallRing = [];
@@ -335,7 +318,6 @@ export function buildWorld(plan, ships, names) {
 			(c) => -c.z * 2 + mid(c) * 1.2 - (c.depth === 0 ? 8 : 0),
 		)[0];
 		role.set(castle.key, "castle");
-		// wall: every bullpen tile exactly three steps from the castle forms an arc around it
 		for (const c of b)
 			if (!taken.has(c.key) && hexDist(c, castle) === 3) {
 				wallRing.push(c);
@@ -400,13 +382,11 @@ export function buildWorld(plan, ships, names) {
 			"orchard",
 		);
 	}
-	// wall links: for each ring tile, which edges lead to the next ring tiles
 	const ringKeys = new Set(wallRing.map((c) => c.key));
 	for (const c of wallRing)
 		c.wallLinks = [0, 1, 2, 3, 4, 5].filter(
 			(e) => c.nb[e] && ringKeys.has(c.nb[e].key),
 		);
-	// two gates: the straight stretches furthest to the south and furthest from that one
 	const straights = wallRing.filter(
 		(c) =>
 			c.wallLinks.length === 2 && (c.wallLinks[1] - c.wallLinks[0]) % 6 === 3,
@@ -421,8 +401,6 @@ export function buildWorld(plan, ships, names) {
 		if (other.length) gates.push(other[0]);
 	}
 	for (const g of gates) g.gate = true;
-	// unnamed land: one mountain range with passes, mines, a smithy and watchtowers
-	let ridge = null;
 	if (P_HOME >= 0) {
 		const h = R(P_HOME).cells;
 		let best = 0,
@@ -437,12 +415,10 @@ export function buildWorld(plan, ships, names) {
 					B = b;
 				}
 			}
-		// bend the spine through the middle of the region so it is a crescent, not a ruler line
 		const mid = {
 			x: (A.x + B.x) / 2 + (B.z - A.z) * 0.12,
 			z: (A.z + B.z) / 2 - (B.x - A.x) * 0.12,
 		};
-		ridge = { A, B, mid };
 		const segDist = (c, P0, P1) => {
 			const vx = P1.x - P0.x,
 				vz = P1.z - P0.z,
@@ -491,7 +467,6 @@ export function buildWorld(plan, ships, names) {
 			"watch",
 		);
 	}
-	// vivisualizer: a watermill and huts on the shore, jetties, reed beds
 	if (P_VIVI >= 0) {
 		const v = R(P_VIVI).cells.filter((c) => !c.shallow && !c.islet);
 		setRole(
@@ -516,7 +491,6 @@ export function buildWorld(plan, ships, names) {
 			"reeds",
 		);
 	}
-	// kgeng-dev: windmills among fields
 	if (P_KG >= 0) {
 		const k = R(P_KG).cells;
 		setRole(
@@ -532,7 +506,6 @@ export function buildWorld(plan, ships, names) {
 			"orchard",
 		);
 	}
-	// overpour: tavern village; matchamap: terraces with a tea house
 	setRole(
 		spread(cellsOf(P_OVER), 1, 99, (c) => c.depth * 2 + (c.coast ? 0 : 1)),
 		"tavern",
@@ -542,7 +515,6 @@ export function buildWorld(plan, ships, names) {
 		"teahouse",
 	);
 
-	// distance in tiles to the nearest designed landmark of the same region: props thin out with distance from them
 	const LANDMARKS = new Set([
 		"castle",
 		"church",
@@ -573,7 +545,6 @@ export function buildWorld(plan, ships, names) {
 		c.heroD = best;
 	}
 
-	// ---------- elevation ----------
 	const noise = (x, z) =>
 		Math.sin(x * 0.31 + 1.3) * Math.cos(z * 0.27 - 0.4) * 0.5 +
 		Math.sin(x * 0.13 - z * 0.19 + 2.1) * 0.5;
@@ -615,7 +586,6 @@ export function buildWorld(plan, ships, names) {
 		if (n && n.p === P_BULL && role.get(n.key) !== "wall")
 			n.elev = Math.max(n.elev, 0.38);
 
-	// ---------- river: from the lake to the sea, bending through gentle land ----------
 	const passable = (c) =>
 		c.p !== P_HOME &&
 		c.p !== P_WORK &&
@@ -655,7 +625,7 @@ export function buildWorld(plan, ships, names) {
 		}
 		return null;
 	}
-	const wobble = (c) => 0.55 + 0.9 * rngFor("river", c.key)(); // meanders: every tile is a little cheaper or dearer
+	const wobble = (c) => 0.55 + 0.9 * rngFor("river", c.key)();
 	const riverStart = [...cells.values()].filter(
 		(c) =>
 			c.lakeside &&
@@ -667,7 +637,7 @@ export function buildWorld(plan, ships, names) {
 		dijkstra(
 			riverStart,
 			(c) => c.coast && !c.lakeside && passable(c) && c.z > lakeC.z,
-			(n, c) =>
+			(n) =>
 				passable(n) &&
 				!role.get(n.key)?.match(/^(windmill|barn|watermill|hut|jetty)$/)
 					? (n.p === P_VIVI
@@ -679,7 +649,6 @@ export function buildWorld(plan, ships, names) {
 									: 3) * wobble(n)
 					: null,
 		) || [];
-	// a river must have both ends: the first tile touches the lake, the last the sea
 	const riverKeys = new Set();
 	riverPath.forEach((c, i) => {
 		const mask = new Set();
@@ -697,7 +666,7 @@ export function buildWorld(plan, ships, names) {
 	if (goodRiver) {
 		for (const c of riverPath) {
 			riverKeys.add(c.key);
-			c.elev = 0; // water sits at sea level; the banks around it are higher
+			c.elev = 0;
 		}
 		for (const c of riverPath)
 			for (const n of c.nb)
@@ -711,7 +680,6 @@ export function buildWorld(plan, ships, names) {
 		}
 	const riverUsed = goodRiver ? riverPath : [];
 
-	// ---------- roads between places ----------
 	const hubOf = (name) =>
 		[...cells.values()].filter((c) => role.get(c.key) === name);
 	const castleCell = castle;
@@ -760,7 +728,6 @@ export function buildWorld(plan, ships, names) {
 		if (n.p === P_TEA) return 2;
 		return 1;
 	};
-	// the roads grow out of the castle; with no castle they grow out of the first place
 	const rootCell = castleCell === NO_CASTLE ? (hubs[0]?.c ?? null) : castleCell;
 	const network = new Set(rootCell ? [rootCell.key] : []);
 	const roadCells = new Map();
@@ -797,7 +764,6 @@ export function buildWorld(plan, ships, names) {
 			}
 	for (const c of wallRing) c.elev = 0.26;
 
-	// ---------- tile props ----------
 	const tiles = ships.map(() => null);
 	const treeCol = (rng, k = 0.12) => shade(rng, [1.1, 1.22, 1.0], k);
 	const facing = (c, rng) => {
@@ -837,9 +803,8 @@ export function buildWorld(plan, ships, names) {
 			: ["trees_B_large", "trees_B_medium"];
 		const t = rng();
 		const out = [];
-		const quietBias = c.heroD <= 1 ? 0.45 : c.heroD >= 3 ? 0 : 0.12; // clearings sit around the buildings
+		const quietBias = c.heroD <= 1 ? 0.45 : c.heroD >= 3 ? 0 : 0.12;
 		if (t < quietBias) {
-			// open meadow: one lone tree, a rock or two
 			out.push(
 				P(
 					pick(rng, ["tree_single_A", "tree_single_B"]),
@@ -899,7 +864,7 @@ export function buildWorld(plan, ships, names) {
 		return out;
 	}
 
-	function roadSideProps(c, rng, rl) {
+	function roadSideProps(c, rng) {
 		const used = [...(c.roadEdges || [])];
 		const out = [];
 		const free = [];
@@ -1040,7 +1005,6 @@ export function buildWorld(plan, ships, names) {
 				const h = homes(rng, rot);
 				const t = rng();
 				if (inner) {
-					// inside the walls: close-packed homes around small squares
 					if (t < 0.55) {
 						const [a, b, d] = ring(3, 0.55, rng() * 6);
 						out.push(h(a[0], a[1], { s: 0.82 }));
@@ -1097,7 +1061,6 @@ export function buildWorld(plan, ships, names) {
 		}
 	}
 
-	// the wall: straight runs through the tile, a tower at every bend and end, a gate where marked
 	function wallProps(c) {
 		const out = [];
 		const L = c.wallLinks;
@@ -1127,7 +1090,6 @@ export function buildWorld(plan, ships, names) {
 		return out;
 	}
 
-	// ----- mountains: one range, rising from foothills to snow -----
 	function mountainProps(c, rng, rl) {
 		const out = [];
 		const pk = c.peak ?? 0;
@@ -1172,7 +1134,6 @@ export function buildWorld(plan, ships, names) {
 			return out;
 		}
 		if (pk > 0.2) {
-			// a faceted peak whose height follows the ridge; a second, lower summit leans against the big ones
 			const m = pick(rng, ["peak_A", "peak_B", "peak_C"]);
 			const w = 1.2 + pk * 0.45,
 				H = 1.4 + pk * 3.9;
@@ -1198,7 +1159,6 @@ export function buildWorld(plan, ships, names) {
 				);
 			return out;
 		}
-		// foot of the range: scree and a few pines, mostly bare
 		const t = rng();
 		if (t < 0.45) {
 			out.push(P("rock_single_A", -0.4, 0.1, { s: 2.8 }));
@@ -1217,7 +1177,6 @@ export function buildWorld(plan, ships, names) {
 			rot = facing(c, rng);
 		const toLake = c.lakeNb.findIndex(Boolean);
 		if (c.shallow) {
-			// shallow-water tile: lilies and a few reeds on the bed, nothing built
 			const n = rng() < (c.heroD <= 2 ? 0.7 : 0.4) ? 1 : 0;
 			for (let i = 0; i < n; i++) {
 				const th = rng() * 6.283,
@@ -1297,7 +1256,6 @@ export function buildWorld(plan, ships, names) {
 			return out;
 		}
 		if (rl === "jetty") {
-			// planks and barrels reaching out over the water
 			const e = toLake >= 0 ? toLake : 3;
 			const a = edgeAngle(e);
 			for (let i = 0; i < 4; i++)
@@ -1350,7 +1308,6 @@ export function buildWorld(plan, ships, names) {
 			);
 			return out;
 		}
-		// quiet shore: soft meadow, a few trees, reeds at the water
 		const t = rng();
 		if (t < 0.4)
 			out.push(
@@ -1426,7 +1383,6 @@ export function buildWorld(plan, ships, names) {
 			out.push(P("sack", 0.1, 0.8, { s: 2.2 }));
 			return out;
 		}
-		// fields: ripe wheat, young crop, ploughed rows, a hay meadow
 		const kind = c.fieldKind;
 		const rot = (Math.floor(rng() * 3) * Math.PI) / 3;
 		if (kind === "wheat")
@@ -1539,7 +1495,7 @@ export function buildWorld(plan, ships, names) {
 				).key;
 		const idx = R(c.p).cells.indexOf(c);
 		switch (name) {
-			case "icloud-mover": // a warehouse quay: stacks of crates and carts
+			case "icloud-mover":
 				if (hero) {
 					out.push(P("building_market_red", 0, 0, { rot, s: 1.25 }));
 					out.push(P("crate_A_big", -0.65, 0.6, { s: 1.7 }));
@@ -1566,7 +1522,7 @@ export function buildWorld(plan, ships, names) {
 					out.push(P("sack", 0.5, 0.5, { s: 2.3 }));
 				}
 				return out;
-			case "vball-tracker": // a sand-court camp: tents, flags, targets
+			case "vball-tracker":
 				if (hero) {
 					out.push(P("tent", -0.25, -0.1, { s: 1.9, rot: 0.4 }));
 					out.push(P("tent", 0.45, 0.2, { s: 1.6, rot: 2.4 }));
@@ -1583,7 +1539,7 @@ export function buildWorld(plan, ships, names) {
 					out.push(P("crate_long_C", 0.2, -0.55, { s: 1.6, rot: 0.3 }));
 				}
 				return out;
-			case "kwant": // a stone watch on a rock with a catapult
+			case "kwant":
 				if (hero) {
 					out.push(P("hill_single_C", 0, 0, { s: 1.7 }));
 					out.push(
@@ -1599,7 +1555,7 @@ export function buildWorld(plan, ships, names) {
 					out.push(P("target", 0.45, 0.55, { s: 2.2 }));
 				}
 				return out;
-			case "kegrun": // a crossroads inn
+			case "kegrun":
 				if (idx === 0) {
 					out.push(
 						P("building_home_A_green", 0, 0, {
@@ -1625,7 +1581,7 @@ export function buildWorld(plan, ships, names) {
 					out.push(P("sack", 0.6, 0.55, { s: 2.1 }));
 				}
 				return out;
-			case "keg-discord": // two tents and a flag
+			case "keg-discord":
 				out.push(
 					P("tent", idx ? 0.3 : -0.3, 0.0, { s: 1.8, rot: idx ? 1 : 0 }),
 				);
@@ -1633,7 +1589,7 @@ export function buildWorld(plan, ships, names) {
 				out.push(P("barrel", 0, 0.65, { s: 1.6 }));
 				out.push(P("rock_single_C", idx ? 0.65 : -0.65, -0.6, { s: 1.9 }));
 				return out;
-			case "vivoot": // a fishing camp on the shore
+			case "vivoot":
 				out.push(P("tent", idx ? 0.35 : -0.35, 0.1, { s: 1.6, rot: 2 }));
 				out.push(P("bucket_water", 0, 0.65, { s: 1.9 }));
 				out.push(
@@ -1642,13 +1598,13 @@ export function buildWorld(plan, ships, names) {
 				out.push(P("waterplant_C", 0.0, -0.8, { s: 3.6 }));
 				out.push(P("tree_single_B", idx ? 0.7 : -0.7, 0.55, { s: 1.2 }));
 				return out;
-			case "kegclaude": // a lighthouse on the coast
+			case "kegclaude":
 				out.push(P("hill_single_C", 0, 0, { s: 1.8 }));
 				out.push(P("building_tower_A_red", 0, 0, { s: 1.3, y: 0.55 }));
 				out.push(P("rock_single_A", 0.7, 0.55, { s: 2.4 }));
 				out.push(P("rock_single_D", -0.65, 0.65, { s: 2.1 }));
 				return out;
-			case "partiful-api": // a party: a pavilion, flags and barrels
+			case "partiful-api":
 				out.push(P("tent", 0, 0, { s: 2.2 }));
 				out.push(P("flag_yellow", -0.6, 0.55, { s: 2.7 }));
 				out.push(P("flag_red", 0.6, 0.55, { s: 2.7 }));
@@ -1656,7 +1612,7 @@ export function buildWorld(plan, ships, names) {
 				out.push(P("barrel", 0.55, -0.3, { s: 1.7 }));
 				out.push(P("barrel", -0.6, -0.25, { s: 1.6 }));
 				return out;
-			default: // a project without a designed place yet: a small camp
+			default:
 				out.push(P("tent", idx % 2 ? 0.3 : -0.3, 0.0, { s: 1.8, rot: idx }));
 				out.push(P(pick(rng, ["flag_red", "flag_blue", "flag_yellow"]), idx % 2 ? -0.55 : 0.55, 0.55, { s: 2.7 }));
 				out.push(P("barrel", 0, -0.65, { s: 1.6 }));
@@ -1664,7 +1620,6 @@ export function buildWorld(plan, ships, names) {
 		}
 	}
 
-	// kinds of field on the farm: ripe wheat dominates, with young crop, ploughed rows and hay
 	for (const c of cellsOf(P_KG)) {
 		const r = rngFor("field", c.key)();
 		c.fieldKind =
@@ -1677,8 +1632,8 @@ export function buildWorld(plan, ships, names) {
 		if (c.shallow) return lakeProps(c, rng, rl);
 		if (c.isRoad && rl !== "castle") {
 			if (rl === "wall")
-				return [...roadSideProps(c, rng, rl).slice(0, 0), ...wallProps(c)];
-			return roadSideProps(c, rng, rl);
+				return [...roadSideProps(c, rng).slice(0, 0), ...wallProps(c)];
+			return roadSideProps(c, rng);
 		}
 		if (c.river) return c.mouth ? riverMouthProps(c, rng) : [];
 		switch (c.p) {
@@ -1762,7 +1717,6 @@ export function buildWorld(plan, ships, names) {
 		return out;
 	}
 
-	// ----- ground colour of every tile -----
 	function groundOf(c) {
 		const rl = role.get(c.key) || "";
 		const small = SMALL_GROUND[names[c.p]];
@@ -1806,7 +1760,6 @@ export function buildWorld(plan, ships, names) {
 	}
 
 	{
-		// lilies and reeds in the open middle of the lake are owned by the nearest shore tile
 		const rng = rngFor("lake");
 		const owners = [...cells.values()].filter((c) => c.shallow || c.lakeside);
 		for (const L of owners.length ? lake : [])
@@ -1845,7 +1798,6 @@ export function buildWorld(plan, ships, names) {
 		c.role = role.get(c.key) || "";
 		tiles[c.i] = c;
 	}
-	// labels sit on a quiet tile near the middle of each region, away from its landmarks
 	for (const Rg of regions) {
 		let bestT = null,
 			bestS = 1e9;

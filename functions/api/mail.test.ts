@@ -46,13 +46,13 @@ describe('POST /api/mail', () => {
   })
 
   it('stores a valid note with a receipt code and a salted ip hash, never the raw ip', async () => {
-    const res = await send({ ...valid, body: '  line one\r\nline\u0000 two  ' })
+    const res = await send({ ...valid, body: '  line one\r\nline\u0000\u001f\u007f two\tend  ' })
     expect(res.status).toBe(201)
     const { receipt } = (await res.json()) as { receipt: string }
     expect(receipt).toMatch(/^MR-[2-9A-HJ-NP-Z]{4}$/)
 
     const [row] = rows()
-    expect(row).toMatchObject({ receipt_code: receipt, body: 'line one\nline two', name: 'ana', reply_to: 'ana@example.com', status: 'received' })
+    expect(row).toMatchObject({ receipt_code: receipt, body: 'line one\nline two\tend', name: 'ana', reply_to: 'ana@example.com', status: 'received' })
     expect(row.ip_hash).toMatch(/^[0-9a-f]{64}$/)
     expect(JSON.stringify(row)).not.toContain(IP)
   })

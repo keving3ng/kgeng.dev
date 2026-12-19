@@ -33,7 +33,6 @@ function LastShipped({ snapshot, count }: { snapshot: BullpenSnapshot; count: nu
   )
 }
 
-/** One line of the list, or null when a live item has nothing to show. */
 function renderItem(item: NowItem, { snapshot, posts }: LiveData): ReactNode {
   switch (item.kind) {
     case 'note':
@@ -54,7 +53,6 @@ function renderItem(item: NowItem, { snapshot, posts }: LiveData): ReactNode {
   }
 }
 
-/** "right now" on the homepage. Edit src/config/now.ts to change it. */
 export default function NowList() {
   const { data } = useBullpenSnapshot()
   const { posts } = usePosts()

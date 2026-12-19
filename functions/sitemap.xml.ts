@@ -18,7 +18,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       ).all<SitemapPost>()
       posts = results ?? []
     } catch (error) {
-      // Still serve the fixed pages: a sitemap without posts beats none.
       logger.error('Failed to read posts for the sitemap', { endpoint: 'sitemap', detail: String(error) })
     }
   }
@@ -30,5 +29,4 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   })
 }
 
-/** HEAD gets the same answer; without it HEAD falls through to the catch-all 404 (SITE-79). */
 export const onRequestHead = onRequestGet

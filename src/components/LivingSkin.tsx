@@ -7,7 +7,6 @@ interface LivingSkinProps {
   still: boolean
 }
 
-/** The soft body behind the page. Loads after the text; until then (or if it fails) the panel has a plain background. */
 export default function LivingSkin({ wallRef, panelRef, still }: LivingSkinProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const { body } = usePage()

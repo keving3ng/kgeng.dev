@@ -1,17 +1,34 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
-// https://vitejs.dev/config/
+const domTests = ['src/**/*.test.tsx', 'src/**/*.dom.test.ts']
+
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Allow localhost:5173 to reach Pages Functions served by wrangler (8788)
     proxy: { '/api': 'http://localhost:8788' },
   },
   test: {
-    environment: 'node',
-    include: ['src/**/*.test.{ts,tsx}', 'functions/**/*.test.ts'],
     passWithNoTests: false,
-    setupFiles: ['src/test/setup.ts'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          include: ['src/**/*.test.ts', 'functions/**/*.test.ts', 'scripts/**/*.test.ts'],
+          exclude: domTests,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'dom',
+          environment: 'jsdom',
+          include: domTests,
+          setupFiles: ['src/test/setup.ts'],
+        },
+      },
+    ],
   },
 })

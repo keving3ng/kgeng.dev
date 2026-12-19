@@ -3,18 +3,7 @@ import { BULLPEN_SOURCE, upsertBullpenPost } from '../../posts/_store'
 import { handleOptions } from '../../trips/_helpers'
 import { CmsPublishEnv, guardPublishRequest } from '../_publishAuth'
 
-/**
- * PUT /api/cms/posts/<slug> — create or update a bullpen-source post (Leon's blog).
- * Auth: `Authorization: Bearer <BULLPEN_PUBLISH_SECRET>` (Bullpen holds it as `kgeng-cms-admin-secret`).
- * Kevin's ADMIN_SECRET is not accepted here; see _publishAuth.ts.
- * Body: `{ title, markdown, source: 'bullpen', published }`.
- * 201 created, 200 updated, 400 invalid input, 401 bad secret, 409 slug owned by a Notion post,
- * 503 publish secret unset (or equal to ADMIN_SECRET).
- */
-
-/** Same shape Bullpen enforces (BLOG_SLUG_PATTERN). */
 const SLUG_PATTERN = /^[a-z0-9-]{3,80}$/
-/** Slugs that collide with sibling CMS routes (POST /api/cms/posts/sync). */
 const RESERVED_SLUGS = new Set(['sync'])
 const MAX_TITLE_LENGTH = 200
 const MAX_MARKDOWN_LENGTH = 200_000

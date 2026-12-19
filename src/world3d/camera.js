@@ -1,4 +1,3 @@
-// A small orbit/pan/zoom camera that keeps you inside the island: drag to orbit, two fingers to pan and pinch, wheel to zoom.
 const DEG = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const TAP_SLOP = 8, TAP_MS = 350;
@@ -18,7 +17,7 @@ export class CameraRig {
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
   size(w, h) { this.w = w; this.h = h; this.camera.aspect = w / h; this.updateOffset(); }
-  updateOffset() { // keep the picture centred between the header and the timeline
+  updateOffset() {
     const { top, bottom } = this.inset, shift = (top - bottom) / 2;
     this.camera.setViewOffset(this.w, this.h, 0, -shift, this.w, this.h); this.camera.updateProjectionMatrix();
   }
@@ -35,7 +34,7 @@ export class CameraRig {
   }
   zoomBy(f) { this.goalDist = clamp(this.goalDist * f, this.minDist, this.maxDist); this.onUserMove(); }
   clampGoal() { const r = Math.hypot(this.goal.x, this.goal.z); if (r > this.limit) { this.goal.x *= this.limit / r; this.goal.z *= this.limit / r; } this.goalPitch = clamp(this.goalPitch, 24 * DEG, 74 * DEG); }
-  panBy(dxPx, dyPx) { // move the ground under the finger
+  panBy(dxPx, dyPx) {
     const k = this.goalDist * Math.tan(this.camera.fov * DEG / 2) * 2 / this.h, c = Math.cos(this.goalYaw), s = Math.sin(this.goalYaw);
     const sx = -dxPx * k, sz = -dyPx * k / Math.max(.35, Math.sin(this.goalPitch));
     this.goal.x += sx * c + sz * s; this.goal.z += -sx * s + sz * c; this.clampGoal(); this.onUserMove();

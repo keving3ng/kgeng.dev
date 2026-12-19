@@ -10,7 +10,6 @@ import { measureHeadings, measureHill } from './ground'
 const SVG = 'http://www.w3.org/2000/svg'
 const MAX_FRAME_SECONDS = 0.04
 const IDLE_FRAME_MS = 30
-/** Nobody is touching the page: save their battery until they do. */
 const REST_AFTER_MS = 60_000
 const BUBBLE_MARGIN = 6
 const TAP_LIFT = -743
@@ -18,14 +17,12 @@ const TAP_SPIN = 13
 const BALL = '<circle r="24" fill="transparent"/><g><circle r="15" fill="#ffd35c" stroke="#2a1636" stroke-width="2"/><path d="M-15 0q15-9 30 0M-11-10q9 12 4 24M11-10q-12 8-7 24" stroke="#1f5fd0" stroke-width="3" fill="none"/></g>'
 
 export interface CompanionParts {
-  /** The scrolling page. */
   panel: HTMLElement
   svg: SVGSVGElement
   bubble: HTMLElement
   body: PageBody
 }
 
-/** Puts Kevin, leon and the ball on the page. With `still` they just stand there. Returns a function that takes them away. */
 export function startCompanions({ panel, svg, bubble, body }: CompanionParts, still: boolean): () => void {
   const company = new Company(body)
   const listeners = new AbortController()

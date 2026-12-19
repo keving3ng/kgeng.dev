@@ -1,4 +1,3 @@
-/** @type {import('tailwindcss').Config} */
 export default {
   content: [
     "./index.html",
@@ -8,7 +7,6 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Semantic theme colors using CSS variables
         surface: {
           DEFAULT: 'var(--color-surface)',
           secondary: 'var(--color-surface-secondary)',
@@ -41,5 +39,4 @@ export default {
   },
   plugins: [],
 }
-
 

@@ -1,4 +1,3 @@
-/** Hats and other headgear, as svg markup. 0 0 is the top of the head. */
 export const HATS = {
   top: '<path d="M-17 2h34" stroke="#2a1636" stroke-width="5" stroke-linecap="round"/><path d="M-10 1v-17h20V1z" fill="#2a1636"/><path d="M-10-3h20" stroke="#ffd35c" stroke-width="4"/>',
   chef: '<path d="M-11 3v-9c-9-3-6-15 2-13 3-7 15-7 18 0 8-2 11 10 2 13v9z" fill="#fff" stroke="#cdbfe0" stroke-width="1.3"/><path d="M-11-1h22" stroke="#d9cfe8" stroke-width="2"/>',

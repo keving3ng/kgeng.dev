@@ -1,6 +1,5 @@
 import { paths } from './paths'
 
-/** A scene is a colour palette (src/index.css) and a bakery room (src/lib/bakery/scenes.ts). */
 export type SceneId = 'hello' | 'bullpen' | 'factory' | 'jonas' | 'writing' | 'trips' | 'running' | 'cafe'
 
 const scenesByPrefix: [prefix: string, scene: SceneId][] = [

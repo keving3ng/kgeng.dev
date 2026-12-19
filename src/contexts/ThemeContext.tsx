@@ -1,23 +1,7 @@
-import { createContext, useState, useEffect, useCallback, useContext, ReactNode } from 'react'
+import { useState, useEffect, useCallback, ReactNode } from 'react'
 import type { ThemeId } from '../config/themes'
 import { themes, getSystemTheme } from '../config/themes'
-
-interface ThemeContextValue {
-  theme: ThemeId
-  setTheme: (theme: ThemeId) => void
-  cycleTheme: () => void
-}
-
-const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function useTheme() {
-  const context = useContext(ThemeContext)
-  if (context === undefined) {
-    throw new Error('useTheme must be used within a ThemeProvider')
-  }
-  return context
-}
+import { ThemeContext } from './useTheme'
 
 interface ThemeProviderProps {
   children: ReactNode
@@ -29,14 +13,12 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   useEffect(() => {
     const root = document.documentElement
 
-    // Remove all theme classes
     themes.forEach(t => {
       if (t.cssClass) {
         root.classList.remove(t.cssClass)
       }
     })
 
-    // Apply the current theme class
     root.classList.add(theme)
   }, [theme])
 

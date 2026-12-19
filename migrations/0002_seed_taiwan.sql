@@ -1,5 +1,3 @@
--- Initial Taiwan trip & colorful regional overlays
-
 INSERT OR IGNORE INTO trips (id, slug, title, subtitle, country)
 VALUES (
   'trip-taiwan',

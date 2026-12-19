@@ -1,6 +1,3 @@
-// The world page: replay clock, tile picking, labels, header/timeline/card UI, and the frame loop.
-// The page markup is rendered by React (src/pages/World.tsx); this file finds its parts by `data-w`
-// attributes. Public view only: a tapped tile shows its project name and day, nothing else.
 import { Raycaster, Vector2, Vector3 } from 'three';
 import { loadModels } from './models.js';
 import { buildWorld, roadPiece, riverPiece } from './design.js';
@@ -13,10 +10,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
 const easeOutBack = (x, c = 1.5) => { const t = x - 1; return 1 + (c + 1) * t * t * t + c * t * t; };
 const WEEK = 7;
-const DROP = .55; // days a tile takes to land
+const DROP = .55;
 const LIFT_TODAY = .32, LIFT_PICK = .22;
 const TODAY_GLOW = [.95, .55, .16], PICK_GLOW = [.75, .92, 1], TODAY_BEAM = [1, .72, .3];
-const FAR_BEAM_DIST = 26; // beams grow with camera distance so they still show from the overview
+const FAR_BEAM_DIST = 26;
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const el = (tag, text, parent, className = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (className) e.className = className; if (parent) parent.append(e); return e; };
 
@@ -24,13 +21,9 @@ const LABEL_CLASS = 'absolute left-0 top-0 flex items-baseline gap-1.5 whitespac
 const LABEL_COUNT_CLASS = 'font-normal tabular-nums text-content-muted';
 const PICK_LABEL_CLASS = LABEL_CLASS.replace('bg-surface ', 'bg-content ').replace('text-content ', 'text-surface ');
 const LABEL_GAP = 3;
-// the big designed places are labelled from the overview; small projects only once you are closer
 const BIG_PLACES = new Set(['workbench', 'bullpen', 'vivisualizer', 'kgeng-dev', 'overpour', 'matchamap']);
 const SMALL_LABEL_DIST = 48;
 
-// Starts the world inside `root`. `data` is the saved map in replay order:
-//   { first: 'YYYY-MM-DD', days, names: [region id per project], cells: [[q, r]], lake: [[q, r]], ships: [[dayIndex, projectIndex]] }
-// `urls` locates the packed models. `onProject(region, count)` is called when a tile is picked or the replay moves. Resolves once the first frame is drawn; `destroy()` releases everything.
 export async function mountWorld(root, { data, urls, onProject }) {
   const ac = new AbortController();
   const { signal } = ac;
@@ -46,7 +39,6 @@ export async function mountWorld(root, { data, urls, onProject }) {
   const fmt = d => dayLabel(data.first, d);
   const nameOf = p => data.names[p];
 
-  // ---------- history ----------
   const perDay = Array(DAYS).fill(0), seen = Array(DAYS).fill(0);
   data.ships.forEach(s => perDay[s[0]]++);
   const ships = data.ships.map(([day, p], i) => ({ i, day, p, t: i ? day + ++seen[day] / (perDay[day] + 2) * .88 : 0 }));
@@ -54,13 +46,12 @@ export async function mountWorld(root, { data, urls, onProject }) {
   const tiles = world.tiles;
   const projects = data.names.map((name, p) => ({ p, name, ships: ships.filter(s => s.p === p) }));
   const reduced = () => reducedQuery.matches;
-  await new Promise(resolve => setTimeout(resolve, 0)); // two shorter tasks instead of one long one, so taps get through
+  await new Promise(resolve => setTimeout(resolve, 0));
   if (signal.aborted) return { destroy() {} };
   const S = new Scene3D({ canvas: $('c'), models, atlas, world, reduced: reduced() });
-  // compile the shaders off the main thread where the browser can, so the first frame does not block it
   await S.renderer.compileAsync(S.scene, S.camera).catch(() => undefined);
   if (signal.aborted) { S.renderer.dispose(); S.renderer.forceContextLoss(); return { destroy() {} }; }
-  let scrub = false, t = DAYS, playing = false, pick = null, follow = true, last = 0, raf = 0, dirty = true, stepClock = 0, sdfKey = '', frames = 0, beamScale = -1;
+  let scrub = false, t = DAYS, playing = false, pick = null, follow = true, raf = 0, dirty = true, stepClock = 0, sdfKey = '', frames = 0, beamScale = -1;
   const rig = new CameraRig(S.camera, $('c'), { onUserMove: () => { follow = false; $('reset').dataset.show = '1'; }, onTap: (x, y) => tapAt(x, y) });
   const today = () => clamp(Math.ceil(t) - 1, 0, DAYS - 1);
   const countAt = list => { let n = 0; while (n < list.length && list[n].t <= t) n++; return n; };
@@ -69,14 +60,12 @@ export async function mountWorld(root, { data, urls, onProject }) {
   const byKey = new Map(tiles.map(c => [c.key, c]));
   const bounds = $('c').parentElement;
 
-  // ---------- frame the land that exists ----------
   const VW = () => bounds.clientWidth, VH = () => bounds.clientHeight;
   const portrait = () => VW() < VH();
   function landBounds() {
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, n = 0;
     for (const tile of tiles) if (ships[tile.i].t <= t) { n++; x0 = Math.min(x0, tile.x); x1 = Math.max(x1, tile.x); z0 = Math.min(z0, tile.z); z1 = Math.max(z1, tile.z); }
     if (!n) return { x: 0, z: 0, rx: 3, rz: 3 };
-    // on a phone the coast may run a little off the edges so the land fills the screen
     const pad = portrait() ? -0.4 : 2.4;
     return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, rx: Math.max(3.5, (x1 - x0) / 2 + pad), rz: Math.max(3.5, (z1 - z0) / 2 + pad) };
   }
@@ -94,7 +83,6 @@ export async function mountWorld(root, { data, urls, onProject }) {
     rig.size(VW(), VH()); if (follow) frame(true); sizeBars(); dirty = true;
   }
 
-  // ---------- one function writes every instance for time t ----------
   const sixty = Math.PI / 3;
   function refresh() {
     const day = today(), n = tiles.length, present = new Uint8Array(n), landed = new Uint8Array(n);
@@ -109,7 +97,6 @@ export async function mountWorld(root, { data, urls, onProject }) {
       const lift = (isToday ? (tile.shallow ? .85 : LIFT_TODAY) : 0) + (isPick ? LIFT_PICK : 0);
       const e = easeOutBack(a, 1.0), dy = tile.i === 0 ? 0 : (1 - e) * 7;
       const topY = tile.elev + lift + dy;
-      // the ground: grass, a road piece that fits the neighbours that exist, or the river
       let model = 'hex_grass', rot = 0;
       if (tile.ground === 'river') { const piece = riverPiece(tile.river); if (piece) { model = piece.model; rot = piece.rot; } }
       else if (tile.ground === 'road') {
@@ -121,36 +108,31 @@ export async function mountWorld(root, { data, urls, onProject }) {
       const skirtTop = topY - 1, h = Math.min(skirtTop - (-1.4), tile.elev + lift + .4);
       if (h > .02) S.write(S.skirt, tile.x, skirtTop, tile.z, 0, 1, h, 1, tile.skirt, 2);
       if (isPick && age > .35) {
-        // the chosen tile: a cool ring of light and a beam, unlike the warm light of today's tiles
         S.write(S.glow, tile.x, topY + .07, tile.z, 0, 1.45, 1, 1.45, PICK_GLOW, 1);
         S.write(S.beam, tile.x, topY, tile.z, 0, beam * .8, beam * 1.4, beam * .8, PICK_GLOW, 1);
         S.write(S.ring, tile.x, topY + .09, tile.z, 0, 1, 1, 1, [1.4, 1.5, 1.6], 1);
       }
       if (isToday && age > .35) {
-        // building site: scaffolding, a pennant, a warm light on the ground and a tall beam you can see from afar
         const pa = clamp((age - .35) / .5, 0, 1), sc = easeOutBack(pa, 2);
         S.write(S.glow, tile.x, topY + .05, tile.z, 0, 1.15 + beam * .12, 1, 1.15 + beam * .12, TODAY_GLOW, 1);
         S.write(S.beam, tile.x, topY, tile.z, 0, beam * .6 * sc, beam * sc, beam * .6 * sc, TODAY_BEAM, 1);
         if (pa > 0) { S.put('building_scaffolding', tile.x, topY, tile.z, (tile.i % 6) * sixty, (portrait() ? 1.4 : 1.2) * sc, [1, 1, 1], 0); S.put('banner', tile.x + .62, topY, tile.z - .5, (tile.i * 1.7) % 6.28, .8 * sc, [1, 1, 1], 0); }
         continue;
       }
-      // props travel with the tile and settle with a small pop as it lands
       const pop = easeOutBack(clamp((age - .1) / .75, 0, 1), 1.6);
       if (age < .1) continue;
       for (let k = 0; k < tile.props.length; k++) {
         const p = tile.props[k], sc = p.s * pop;
-        S.put(p.m, tile.x + p.x, topY + p.y, tile.z + p.z, p.rot, sc, p.tint || [1, 1, 1], 0, 0, p.sy, p.lx);
+        S.put(p.m, tile.x + p.x, topY + p.y, tile.z + p.z, p.rot, sc, p.tint || [1, 1, 1], 0, p.sy, p.lx);
         if (p.smoke && a >= 1 && !(tile.shallow)) { const sm = p.smoke, c = Math.cos(p.rot), si = Math.sin(p.rot), ox = (c * sm[0] + si * sm[2]) * p.s, oz = (-si * sm[0] + c * sm[2]) * p.s; for (let m = 0; m < 3; m++) S.writeSmoke(tile.x + p.x + ox, topY + p.y + sm[1] * p.s, tile.z + p.z + oz, ((tile.i * 0.37 + k * 0.21 + m / 3) % 1), 1.0 + p.s * .3); }
       }
     }
     S.end();
-    // water: nearest land per texel, only rebuilt when the set of landed tiles changes
     const k = landed.join('');
     if (k !== sdfKey) { sdfKey = k; S.updateSdf(landed); }
     beamScale = beam; dirty = false;
   }
 
-  // ---------- picking ----------
   const ray = new Raycaster(), ndc = new Vector2();
   function tileAtScreen(px, py) {
     const box = bounds.getBoundingClientRect();
@@ -176,14 +158,12 @@ export async function mountWorld(root, { data, urls, onProject }) {
     if (!pick) return; const P = projects[pick.p], k = countAt(P.ships);
     $('card').hidden = false; put('what', P.name); put('info', fmt(pick.day)); put('allName', P.name); put('allCount', String(k));
     put('name', P.name); put('pcount', String(k)); $('list').scrollTop = 0;
-    onProject(nameOf(P.p), k); // the page draws the project's story from its first k changes
+    onProject(nameOf(P.p), k);
   }
   $('all').onclick = () => { $('project').hidden = false; $('back').focus({ preventScroll: true }); };
   const leave = () => { $('project').hidden = true; $('all').focus({ preventScroll: true }); };
   $('back').onclick = leave; $('close').onclick = hideTile;
 
-  // ---------- labels: every named project carries its name and number; the chosen tile's place is named too ----------
-  // unnamed land has no label. Where labels would collide, the project with more changes keeps its place.
   const labels = projects.filter(P => nameOf(P.p) !== 'unnamed').map(P => { const d = el('div', '', $('labels'), LABEL_CLASS); el('b', P.name, d); const n = el('i', '', d, LABEL_COUNT_CLASS); return { P, d, n, count: 0 }; });
   const pickLabel = el('div', '', $('labels'), PICK_LABEL_CLASS); el('b', '', pickLabel); el('i', '', pickLabel, 'font-normal tabular-nums');
   const anchorLift = P => (nameOf(P.p) === 'vivisualizer' ? 1.0 : 1.5);
@@ -204,7 +184,6 @@ export async function mountWorld(root, { data, urls, onProject }) {
       const txt = String(L.count); if (L.n.textContent !== txt) L.n.textContent = txt;
       candidates.push(L);
     }
-    // biggest project first; a label that would overlap one already placed moves up or down, or is hidden
     const placed = [], step = 22 + LABEL_GAP;
     for (const L of candidates.sort((a, b) => b.count - a.count)) {
       const baseY = L.y; let fits = false;
@@ -219,7 +198,6 @@ export async function mountWorld(root, { data, urls, onProject }) {
     } else pickLabel.style.opacity = 0;
   }
 
-  // ---------- header, stats, timeline ----------
   const daysText = n => n + (n === 1 ? ' day' : ' days');
   function drawText() {
     const d = today(), counts = Array(DAYS).fill(0), n = countAt(ships); for (let i = 0; i < n; i++) counts[ships[i].day]++;
@@ -243,7 +221,7 @@ export async function mountWorld(root, { data, urls, onProject }) {
   function setT(v) { t = clamp(v, 0, DAYS); dirty = true; if (follow) frame(); drawText(); drawBars(); }
   function setPlaying(on) {
     playing = on; dirty = true; $('playIcon').setAttribute('d', on ? 'M4 3h4v14H4zM12 3h4v14h-4z' : 'M5 2l13 8-13 8z'); $('play').setAttribute('aria-label', on ? 'pause' : 'play');
-    if (!on) return; toggleStats(false); if (pick) hideTile(); if (t >= DAYS) setT(0); follow = true; delete $('reset').dataset.show; last = performance.now(); stepClock = 0;
+    if (!on) return; toggleStats(false); if (pick) hideTile(); if (t >= DAYS) setT(0); follow = true; delete $('reset').dataset.show; stepClock = 0;
   }
   function advance(dt) {
     if (!playing) return;
@@ -263,7 +241,6 @@ export async function mountWorld(root, { data, urls, onProject }) {
   listen(reducedQuery, 'change', () => { rig.reduced = reduced(); S.reduced = reduced(); S.waterMat.uniforms.uMotion.value = reduced() ? 0 : 1; dirty = true; });
   rig.reduced = reduced();
 
-  // ---------- frame loop ----------
   let visible = !document.hidden, clock = 0, lastFrame = performance.now();
   listen(document, 'visibilitychange', () => { visible = !document.hidden; lastFrame = performance.now(); if (visible) loop(); });
   function loop() {
@@ -287,7 +264,6 @@ export async function mountWorld(root, { data, urls, onProject }) {
       ac.abort(); cancelAnimationFrame(raf); resizeObserver.disconnect();
       S.renderer.dispose(); S.renderer.forceContextLoss();
     },
-    // used by the browser checks
     debug: { look: (x, z, dist, yaw = 0, pitch = 40) => { follow = false; rig.setGoal({ x, z, dist, yaw: yaw * DEG, pitch: pitch * DEG }, true); dirty = true; }, S, rig, world, ships, tiles, setT, setPlaying, showTile, hideTile, frame, get t() { return t; }, get frames() { return frames; }, tileAtScreen, loadMs: performance.now() - t0, tapAt },
   };
 }

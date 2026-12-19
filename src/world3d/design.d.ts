@@ -10,5 +10,4 @@ export interface DesignedTile {
   props: { m: string }[]
 }
 
-/** Designs terrain, roads, river and props for the tiles. `ships[i].p` is the project index of tile i. */
 export function buildWorld(plan: WorldPlan, ships: { p: number }[], names: string[]): { tiles: DesignedTile[] }

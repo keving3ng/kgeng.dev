@@ -1,7 +1,3 @@
-/**
- * The project panel on /world (SITE-67): the project's one line, four facts, then a timeline with streaks.
- * Kevin picked this design (A) of three; see docs/design/world-project-stories/.
- */
 import { Link } from 'react-router-dom'
 import { findProject } from '../../config/projects'
 import { projectPath } from '../../config/paths'
@@ -19,7 +15,6 @@ function milestoneLabel(n: number): string {
   return n === 1 ? 'first ship' : `${ordinal(n)} change`
 }
 
-/** The one line at the top: what the project is, from its /work page when it has one. */
 function About({ region }: { region: string }) {
   const project = findProject(region)
   if (region === 'unnamed') return <p className="text-base text-content-secondary">projects that aren't public yet. only their days are shown.</p>
@@ -69,7 +64,6 @@ function Facts({ story }: { story: Story }) {
   )
 }
 
-/** One timeline, newest first, with streaks drawn as a solid rail and quiet spells as gaps. */
 function Timeline({ story }: { story: Story }) {
   const days = [...story.days].reverse()
   const inRun = new Set(story.runs.flatMap((r) => story.days.filter((d) => d.day >= r.start && d.day <= r.end).map((d) => d.day)))

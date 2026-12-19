@@ -2,11 +2,6 @@ import { errorResponse, guardPublicRead, jsonResponse, logger, publicCacheContro
 import { summarise } from '../../src/lib/runs/runLog'
 import { loadRuns } from './runs/_store'
 
-/**
- * GET /api/runs — public. Returns `{ runs }`: this year's run count and kilometres, and the newest runs
- * for the homepage hill (title, distance and pace, shape). `runs` is null until a run has been sent.
- */
-
 interface Env {
   DB?: D1Database
 }

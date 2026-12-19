@@ -7,8 +7,8 @@ describe('storyOf', () => {
   it('finds runs, quiet spells and milestones in unsorted changes', () => {
     const changes = [
       ...days('2026-11-02', '2026-11-01', '2026-11-01', '2026-11-03'),
-      ...days('2026-11-06'), // quiet 2 days: not a quiet spell
-      ...days('2026-11-20', '2026-11-21', '2026-11-21', '2026-11-21', '2026-11-21'), // quiet 13 days
+      ...days('2026-11-06'),
+      ...days('2026-11-20', '2026-11-21', '2026-11-21', '2026-11-21', '2026-11-21'),
     ]
     const story = storyOf(changes)!
     expect(story).toMatchObject({ first: '2026-11-01', last: '2026-11-21', changes: 10, activeDays: 6, spanDays: 21, busiest: { day: '2026-11-21', changes: 4 } })

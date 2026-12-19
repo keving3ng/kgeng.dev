@@ -1,4 +1,3 @@
-// Decodes the packed KayKit Medieval Hexagon models (CC0, Kay Lousberg) into three.js geometries sharing one atlas.
 import { BufferAttribute, BufferGeometry, CanvasTexture, LinearFilter, SRGBColorSpace } from 'three';
 
 export function decodeModels(index, bytes) {
@@ -25,7 +24,7 @@ export function decodeModels(index, bytes) {
   return out;
 }
 
-export async function inflate(bytes) { // models are stored deflated; the browser inflates them natively
+export async function inflate(bytes) {
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
@@ -43,7 +42,6 @@ async function fetchOk(url) {
   return response;
 }
 
-// Fetches the packed models, their index and the shared atlas, and decodes them.
 export async function loadModels(urls) {
   const [index, packed, atlasBlob] = await Promise.all([
     fetchOk(urls.index).then(r => r.json()),

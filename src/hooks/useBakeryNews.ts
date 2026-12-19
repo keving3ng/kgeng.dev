@@ -6,14 +6,11 @@ import type { BullpenSnapshot } from '../types/bullpen'
 import { useBullpenSnapshot } from './useBullpenSnapshot'
 
 export interface BakeryNewsState {
-  /** One line, in words. */
   line: string
-  /** Null until the feed and the bakery are both in. */
   news: BakeryNews | null
   snapshot: BullpenSnapshot | null
 }
 
-/** Tells the bakery what the real agents are up to. Returns the same in words. */
 export function useBakeryNews(bakery: Bakery | null): BakeryNewsState {
   const { data, loading, checkedAt } = useBullpenSnapshot()
   const previous = useRef<BullpenSnapshot | null>(null)

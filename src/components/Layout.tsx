@@ -16,10 +16,8 @@ interface LayoutProps {
 }
 
 const bakeryViews: Partial<Record<string, BakeryView>> = { [paths.home]: 'window', [paths.bakery]: 'building' }
-/** Pages that cover the whole wall: its moving skin and letters would only cost a phone time (SITE-55). */
 const wallCovered = new Set<string>([paths.world])
 
-/** The wall, and the living page panel everything is read on. */
 function Layout({ children }: LayoutProps) {
   const { pathname } = useLocation()
   const wallRef = useRef<HTMLDivElement>(null)

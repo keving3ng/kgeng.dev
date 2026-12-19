@@ -28,7 +28,7 @@ export const experiences: Experience[] = [
     role: 'Software Engineer',
     startDate: 'Mar 2023',
     endDate: 'Mar 2025',
-    logo: '', // No public logo available
+    logo: '',
   },
   {
     company: 'Amazon',

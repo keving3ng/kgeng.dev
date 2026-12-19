@@ -5,15 +5,6 @@ import { addTiles, loadTiles } from '../output-world/_store'
 import { handleOptions } from '../trips/_helpers'
 import { CmsPublishEnv, guardPublishRequest } from './_publishAuth'
 
-/**
- * POST /api/cms/output-world — Bullpen sends the public shipped-change feed.
- * Auth: `Authorization: Bearer <BULLPEN_PUBLISH_SECRET>`, same as the other Bullpen routes.
- * Body: `{ version: 1, generated_at, changes: [{ project, day }] }` (see src/lib/outputWorld/feed.ts).
- * Send the whole history each time: changes that already have a tile are skipped, new ones add tiles,
- * and a placed tile never moves or goes away. Unknown fields and unapproved project keys are rejected.
- * 200 stored, 400 invalid, 401 bad secret, 413 too large, 503 secret unset.
- */
-
 const MAX_BODY_BYTES = 262_144
 
 export const onRequestOptions = handleOptions

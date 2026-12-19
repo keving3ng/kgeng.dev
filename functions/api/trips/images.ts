@@ -8,7 +8,7 @@ const ALLOWED_MIME_TYPES = new Set([
   'image/gif',
   'image/avif',
 ])
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024 // 10MB
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 function extForMime(mime: string): string {
   const map: Record<string, string> = {

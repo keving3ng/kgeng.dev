@@ -7,7 +7,6 @@ interface Env {
   NOTION_RECIPES_DATABASE_ID: string
 }
 
-/** Bookmarks, link previews and empty paragraphs don't count as recipe content. */
 function isMeaningfulBlock(block: NotionBlockChildrenResponse['results'][number]): boolean {
   if (block.type === 'bookmark' || block.type === 'link_preview') return false
   if (block.type === 'paragraph') {

@@ -2,7 +2,6 @@ type Colour = [red: number, green: number, blue: number]
 
 const NIGHT: Colour = [27, 22, 74]
 const DAY: Colour = [150, 212, 245]
-/** Sky colour by hour of the day. Hours in between are blended. */
 const SKY: [hour: number, colour: Colour][] = [
   [0, NIGHT],
   [5, [48, 40, 110]],
@@ -20,7 +19,6 @@ const DARK_BELOW = 110
 export interface Sky {
   sky: string
   hills: string
-  /** Stars come out. */
   dark: boolean
 }
 

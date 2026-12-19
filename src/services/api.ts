@@ -1,17 +1,10 @@
 interface ApiRequestInit {
   method?: string
-  /** Admin/CMS passcode, sent as a Bearer token. */
   token?: string
-  /** JSON request body. */
   json?: unknown
-  /** Multipart request body (file uploads). */
   form?: FormData
 }
 
-/**
- * Call `/api{path}`. On a non-2xx response, throws the server's `{ error }`
- * message when it sends one, otherwise `fallback`.
- */
 export async function apiFetch(
   path: string,
   fallback: string,
@@ -33,7 +26,6 @@ export async function apiFetch(
   return response
 }
 
-/** `apiFetch` and parse the JSON body. */
 export async function apiJson<T>(
   path: string,
   fallback: string,

@@ -1,4 +1,3 @@
-/** D1 reads and writes for runs (migration 0012). */
 import type { StoredRun } from '../../../src/lib/runs/runLog'
 
 interface RunRow {
@@ -9,10 +8,8 @@ interface RunRow {
   shape: string | null
 }
 
-/** More than a year of running, and plenty for this year's totals. */
 const ROWS_READ = 1000
 
-/** The stored shape, or null when there is none or it can't be read (one bad row must not break the page). */
 function parseShape(text: string | null): number[] | null {
   if (text === null) return null
   let value: unknown
@@ -38,11 +35,6 @@ export async function loadRuns(db: D1Database): Promise<StoredRun[]> {
   }))
 }
 
-/**
- * Adds runs, or updates ones already sent. A run sent again without samples keeps its shape.
- * One run can arrive under two ids (its Strava copy and its Garmin copy start at the same second),
- * so a run replaces any other run with the same start time.
- */
 export async function saveRuns(db: D1Database, runs: readonly StoredRun[]): Promise<void> {
   if (runs.length === 0) return
   const dropCopy = db.prepare('DELETE FROM runs WHERE started_at = ? AND id <> ?')

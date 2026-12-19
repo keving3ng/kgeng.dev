@@ -1,15 +1,3 @@
-/**
- * Auth for the routes Bullpen (Leon) may call: PUT /api/cms/posts/<slug>,
- * PUT /api/cms/bullpen-snapshot (both BULLPEN_PUBLISH_SECRET) and the mail pickup routes
- * GET /api/cms/mail, POST /api/cms/mail/<id>/ack (BULLPEN_MAIL_SECRET).
- * Also the runs feed, POST /api/cms/runs (RUNS_FEED_SECRET), which botkit sends from Jonas.
- *
- * Bullpen holds these secrets, not Kevin's ADMIN_SECRET. They are deliberately separate:
- * each Bullpen secret is accepted only on its own routes (no admin UI login), Kevin's admin
- * secret is not accepted here, publishing and reading private mail are separate permissions,
- * and each route has its own rate-limit bucket so Bullpen traffic and Kevin's login attempts
- * never throttle each other.
- */
 import { checkRateLimit, errorResponse, logger } from '../_shared'
 import { TripsEnv, getTripCorsHeaders, timingSafeEqual } from '../trips/_helpers'
 
@@ -22,13 +10,9 @@ export interface CmsPublishEnv extends TripsEnv {
 type BullpenSecretName = 'BULLPEN_PUBLISH_SECRET' | 'BULLPEN_MAIL_SECRET' | 'RUNS_FEED_SECRET'
 
 interface BullpenRouteConfig {
-  /** Rate-limit bucket, distinct from the per-URL buckets the admin routes use. */
   bucket: string
-  /** The one secret this route accepts. */
   secret: BullpenSecretName
-  /** Secrets that must differ from it; if equal, the route refuses to run (503). */
   mustDiffer: readonly (keyof CmsPublishEnv)[]
-  /** Feature name used in 503 messages. */
   feature: string
 }
 
@@ -94,7 +78,6 @@ type PublishGuardResult =
   | { corsHeaders: Record<string, string>; error: Response }
   | { corsHeaders: Record<string, string>; error?: undefined; db: D1Database }
 
-/** Rate limit, Bullpen-secret auth and DB check for a Bullpen route. */
 export async function guardPublishRequest(
   request: Request,
   env: CmsPublishEnv,

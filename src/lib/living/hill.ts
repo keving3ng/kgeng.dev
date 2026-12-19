@@ -6,23 +6,18 @@ const DENT_SPEED = 9
 const DENT_DEPTH = 14
 const DENT_REACH = 2.5
 
-/** Svg path of a filled hill, one unit wide per sample. `dents` push samples down. */
 export function hillPath(shape: number[], dents: Squash[] = []): string {
   const ridge = shape.map((height, x) => `L${x} ${((1 - height) * HILL_HEIGHT + (dents[x]?.press ?? 0) * DENT_DEPTH).toFixed(1)}`)
   return `M0 ${HILL_HEIGHT * 2}${ridge.join('')}L${shape.length - 1} ${HILL_HEIGHT * 2}Z`
 }
 
 export interface Hill {
-  /** Melts into another run's shape. */
   morphTo: (shape: number[]) => void
-  /** Squashes the ground at `position`, from 0 (left) to 1 (right). */
   dent: (position: number) => void
-  /** Height of the ground at `position`, from 0 to 1, dents included. */
   heightAt: (position: number) => number
   stop: () => void
 }
 
-/** A soft hill drawn into `path`. Every shape must have as many samples as the first. */
 export function createHill(path: SVGPathElement, firstShape: number[]): Hill {
   const shape = [...firstShape]
   let wanted = firstShape

@@ -3,16 +3,6 @@ import { ackMailNote, type MailLabel } from '../../../mail/_store'
 import { handleOptions } from '../../../trips/_helpers'
 import { CmsPublishEnv, guardPublishRequest } from '../../_publishAuth'
 
-/**
- * POST /api/cms/mail/<id>/ack — Bullpen marks a note as handled (SITE-48, docs/mail-room.md).
- * Auth: `Authorization: Bearer <BULLPEN_MAIL_SECRET>`, same as GET /api/cms/mail.
- * Body (optional): `{ label?: 'ok' | 'spam' | 'abusive' }`, default `ok`.
- * `ok` → status `delivered` (Leon carried it to Kevin); `spam`/`abusive` → status `picked_up`
- * (not forwarded, CMS inbox only). Only a `received` note changes; acking again returns the
- * current state unchanged, so retries are safe.
- * 200 { id, status, label, delivered_at } · 400 bad body · 401 bad secret · 404 unknown id.
- */
-
 const LABELS: readonly MailLabel[] = ['ok', 'spam', 'abusive']
 const MAX_BODY_BYTES = 1024
 

@@ -1,10 +1,5 @@
 import type { RoomId } from './building'
 
-/**
- * Small things in the rooms that do something when tapped. Each one plays a css animation (src/index.css, `.bakery-toy`)
- * and stays still for visitors who ask for reduced motion. Drawn in room coordinates, like ROOM_ART.
- */
-
 export type ToyKind = 'wiggle' | 'swing' | 'pop' | 'ring' | 'spin'
 
 const toy = (kind: ToyKind, label: string, markup: string): string =>
@@ -18,7 +13,6 @@ export const TOYS: Partial<Record<RoomId, string>> = {
   founder: toy('spin', 'the globe', '<path d="M253 40v-4h14v4z" fill="#57233f"/><circle cx="260" cy="25" r="11" fill="#5aa9da"/><path d="M253 19c4 2 6 6 4 10M264 17c-2 4 2 8 6 8" stroke="#79b52c" stroke-width="4" fill="none"/>'),
 }
 
-/** Plays the toy's animation again from the start. */
 export function playToy(toyElement: Element): void {
   toyElement.classList.remove('is-playing')
   toyElement.getBoundingClientRect()

@@ -1,11 +1,6 @@
 import { errorResponse, guardPublicRead, jsonResponse, logger } from './_shared'
 import { loadBullpenSnapshot } from './bullpen/_snapshotStore'
 
-/**
- * GET /api/bullpen-snapshot — public. Returns `{ snapshot, receivedAt }`, both null until Bullpen
- * pushes its first snapshot (the /bullpen page then shows a placeholder).
- */
-
 interface Env {
   DB?: D1Database
 }

@@ -9,17 +9,10 @@ import type { WindowScene } from './scenes'
 import { STATIONS, type Activity, type Station } from './stations'
 import { Truck } from './truck'
 
-/**
- * Everybody in the bakery and what they get up to. Pure numbers: drawing happens elsewhere.
- * Working bakers bake and deliveries send the truck out; both come from real data.
- * Everything else is made up.
- */
-
 export interface FlyingGood {
   good: Good
   from: Point
   to: Point
-  /** From 0 to 1. */
   progress: number
   land: () => void
 }
@@ -56,12 +49,10 @@ function newLift({ shaft, floorLevels }: Building): Lift {
 export class Crew {
   readonly people: Person[] = CHARACTER_IDS.map(createPerson)
   readonly truck = new Truck()
-  /** The one car everybody shares. */
   lift: Lift
   readonly rack: Good[] = []
   flying: FlyingGood[] = []
   paper: PaperBall[] = []
-  /** Set while the small window is showing: only these people move. */
   onStage: Person[] | null = null
   open = true
   onSpeak: (person: Person, line: string) => void = () => {}
@@ -86,7 +77,6 @@ export class Crew {
     return this.open && this.working.size > 0
   }
 
-  /** Moves everybody over to a building with a different number of columns. */
   moveTo(building: Building): void {
     this.building = building
     this.lift = newLift(building)
@@ -102,12 +92,10 @@ export class Crew {
     started.map((id) => this.person(id)).filter((person) => this.isAvailable(person)).forEach((person) => this.decide(person))
   }
 
-  /** Each one sends somebody to the dock with their baking, and then the truck. */
   addDeliveries(bakers: CharacterId[]): void {
     this.deliveries.push(...bakers)
   }
 
-  /** Closed means lights out: everybody has gone home, except for one who sleeps anywhere. */
   setOpen(open: boolean): void {
     if (this.open === open) return
     this.open = open
@@ -137,7 +125,6 @@ export class Crew {
     })
   }
 
-  /** Zoomed out: the people in the window carry on for a moment, then do as they like. */
   leaveScene(): void {
     this.onStage?.forEach((person, i) => {
       person.secondsLeft = 3 + i * 4
@@ -182,7 +169,6 @@ export class Crew {
     else if (room) person.then = () => this.settleIn(person, room)
   }
 
-  /** Throws a piece of baking on the rack by the dock. */
   toss(baker: CharacterId): void {
     const person = this.person(baker)
     const good = person.character.good
@@ -194,7 +180,6 @@ export class Crew {
     })
   }
 
-  /** The driver gets in, and the truck leaves with everything on the rack. */
   sendTruck(): void {
     const driver = this.person('keg')
     if (!this.truck.isHome || driver.state === 'held' || driver.state === 'falling') return
@@ -243,7 +228,6 @@ export class Crew {
     return this.delivery.loaded ? person.id === 'keg' : person.id === this.delivery.baker
   }
 
-  /** Drops whatever they were doing. An interrupted delivery goes back in the queue. */
   private release(person: Person): void {
     if (this.delivery && !this.delivery.loaded && this.delivery.baker === person.id) {
       this.deliveries.unshift(person.id)
@@ -295,7 +279,6 @@ export class Crew {
     person.then = then
   }
 
-  /** A window spot on a station holds that station like any other use, so nobody joins them there afterwards. */
   private claimSpot(person: Person, room: RoomId, x: number, activity: Activity): void {
     person.station = STATIONS.find((s) => s.room === room && s.x === x && s.activity === activity) ?? null
   }
@@ -346,7 +329,6 @@ export class Crew {
     this.use(person, pick(this.freeStations(pastime)))
   }
 
-  /** One of their favourites, leaving out stations that are taken. */
   private choosePastime({ character }: Person): Pastime | null {
     const possible = Object.entries(character.likes).filter(([key]) => {
       const pastime = key as Pastime
@@ -359,7 +341,6 @@ export class Crew {
     this.doAt(person, pick(INDOOR_ROOMS), between(50, 250), 'stand', between(2, 5))
   }
 
-  /** Picks up an order, kneads it, takes it to the oven, and starts again for as long as the agent is working. */
   private bake(person: Person): boolean {
     const bench = pick(this.freeStations('bench'))
     if (!bench || !person.character.good) return false
@@ -424,7 +405,6 @@ export class Crew {
     })
   }
 
-  /** Dropped somewhere new: makes themselves at home. */
   private settleIn(person: Person, room: RoomId): void {
     if (!this.open) return keepBusy(person, 'nap', FOREVER)
     this.speak(person)

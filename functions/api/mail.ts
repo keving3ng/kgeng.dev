@@ -3,17 +3,6 @@ import { MAIL_LIMITS, newReceiptCode, parseMailRequest } from './mail/_note'
 import { checkMailLimits, forgetOldIpHashes, hashIp, insertMailNote } from './mail/_store'
 import { verifyTurnstile } from './mail/_turnstile'
 
-/**
- * POST /api/mail — a visitor drops a private note for Kevin in the mail room (SITE-47,
- * plan in docs/mail-room.md). Public, no auth; abuse layers in order: per-IP edge rate limit,
- * size/shape checks, honeypot + minimum time on form (silently dropped), Turnstile, D1 limits.
- *
- * Body: { body, name?, reply_to?, website (honeypot, leave empty), elapsed_ms, turnstile_token }
- * 201 { receipt: "MR-XXXX" } · 400 invalid · 403 turnstile failed · 413 too large ·
- * 429 too many notes from this sender · 503 mail room full today, or not configured.
- * Note text is untrusted and never returned by this route.
- */
-
 export interface MailEnv {
   DB?: D1Database
   TURNSTILE_SECRET_KEY?: string

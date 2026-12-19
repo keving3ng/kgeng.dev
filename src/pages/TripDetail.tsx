@@ -65,24 +65,20 @@ export default function TripDetail() {
 
   const { token, isAuthenticated, editMode, setEditMode, lock } = useTripAdmin()
 
-  // Map / Spot interaction state
   const [activeSpotId, setActiveSpotId] = useState<string | null>(null)
   const [lightboxImage, setLightboxImage] = useState<SpotImage | null>(null)
   const [pickingSpotId, setPickingSpotId] = useState<string | null>(null)
   const [showPinMapInEdit, setShowPinMapInEdit] = useState(false)
 
-  // Region CMS state
   const [paintingRegionId, setPaintingRegionId] = useState<string | null>(null)
   const [draggedRegionId, setDraggedRegionId] = useState<string | null>(null)
   const [newRegionName, setNewRegionName] = useState('')
   const [newRegionSummary, setNewRegionSummary] = useState('')
   const [newRegionColor, setNewRegionColor] = useState<string>(REGION_PALETTE[0])
 
-  // Spot Drag & Drop state
   const [draggedSpot, setDraggedSpot] = useState<{ id: string; bucket: SpotBucket } | null>(null)
   const [dropBucket, setDropBucket] = useState<SpotBucket | null>(null)
 
-  // Quick add spot state
   const [addingBucket, setAddingBucket] = useState<SpotBucket | null>(null)
   const [newSpotMapsUrl, setNewSpotMapsUrl] = useState('')
   const [newSpotName, setNewSpotName] = useState('')
@@ -95,7 +91,6 @@ export default function TripDetail() {
   const [mapsFillLoading, setMapsFillLoading] = useState(false)
   const [mapsFillError, setMapsFillError] = useState<string | null>(null)
 
-  // Bulk Google Maps list import state
   const [showMapsListImport, setShowMapsListImport] = useState(false)
   const [mapsListUrl, setMapsListUrl] = useState('')
   const [mapsListTitle, setMapsListTitle] = useState<string | null>(null)
@@ -143,7 +138,6 @@ export default function TripDetail() {
     [data, setSearchParams],
   )
 
-  /** Apply `update` to the spot list of one region (local state only). */
   const updateRegionSpots = (regionId: string, update: (spots: TripSpot[]) => TripSpot[]) => {
     setData((prev) =>
       prev && {
@@ -153,7 +147,6 @@ export default function TripDetail() {
     )
   }
 
-  /** Apply `update` to one spot of the selected region (local state only). */
   const updateSelectedSpot = (spotId: string, update: (spot: TripSpot) => TripSpot) => {
     if (!selectedRegion) return
     updateRegionSpots(selectedRegion.id, (spots) => spots.map((s) => (s.id === spotId ? update(s) : s)))
@@ -169,7 +162,6 @@ export default function TripDetail() {
       ? region.mapRegionKeys.filter((k) => k !== countyKey)
       : [...region.mapRegionKeys, countyKey]
 
-    // Optimistic update (also remove from any other region if assigning)
     setData((prev) => {
       if (!prev) return prev
       return {
@@ -387,7 +379,6 @@ export default function TripDetail() {
       regionSpots.push(updatedSpot)
     }
 
-    // Recompute sortOrder per bucket
     const bucketCounts: Record<SpotBucket, number> = { visited: 0, saved: 0 }
     const normalized = regionSpots.map((s) => {
       const order = bucketCounts[s.bucket]++
@@ -710,7 +701,6 @@ export default function TripDetail() {
           <div className="min-w-0">
             {selectedRegion ? (
               <div className="space-y-4">
-                {/* Region header */}
                 <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-border bg-surface-secondary/40 p-4">
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2.5">
@@ -772,7 +762,6 @@ export default function TripDetail() {
                   </div>
                 </div>
 
-                {/* Optional hybrid Leaflet pin map */}
                 {(hasPinnedSpots || Boolean(pickingSpotId) || (editMode && showPinMapInEdit)) && (
                   <RegionPinMap
                     centerLat={selectedRegion.centerLat ?? 23.6978}
@@ -785,7 +774,6 @@ export default function TripDetail() {
                   />
                 )}
 
-                {/* 2-bucket drag-and-drop breakdown */}
                 {editMode && (
                   <p className="text-sm text-content-muted">
                     drag and drop spots within or between sections to organize them.
@@ -1155,7 +1143,6 @@ export default function TripDetail() {
         </div>
       )}
 
-      {/* Photo lightbox */}
       {lightboxImage && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-content/75 p-4"

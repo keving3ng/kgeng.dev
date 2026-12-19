@@ -10,11 +10,6 @@ interface TitleRow {
   title: string
 }
 
-/**
- * Serves the app shell for a post link with the post's own title and Open Graph tags,
- * so shared links and search results show the post instead of the generic site.
- * An unknown or unpublished slug gets the shell with a 404 (SITE-79); any other problem falls back to the plain shell.
- */
 export const onRequest: PagesFunction<Env> = async (context) => {
   const shell = await context.next()
   const { DB } = context.env

@@ -1,4 +1,3 @@
-// The 3D scene: lights, sky, water, instanced models. `Scene3D.refresh` writes every instance as a function of time.
 import {
 	ACESFilmicToneMapping,
 	AdditiveBlending,
@@ -31,18 +30,13 @@ import {
 	Vector4,
 	Vector3,
 	WebGLRenderer,
-	Object3D,
 	Quaternion,
 	ClampToEdgeWrapping,
-	LinearSRGBColorSpace,
 } from "three";
 import { toCell, CIRCUM } from "./hexgrid.js";
-import { riverPiece, roadPiece } from "./design.js";
 
 const DEG = Math.PI / 180;
 export const SEA_LEVEL = -0.2;
-const SKIRT_BOTTOM = -1.4;
-const DROP_HEIGHT = 7;
 const SDF_RES = 0.16,
 	SDF_X0 = -34,
 	SDF_Z0 = -38,
@@ -50,14 +44,7 @@ const SDF_RES = 0.16,
 	SDF_H = 76;
 const SDF_MAX = 6;
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const easeOutBack = (x, c = 1.4) => {
-	const t = x - 1;
-	return 1 + (c + 1) * t * t * t + c * t * t;
-};
-const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
 
-// atlas cell colours: the pack paints everything from one 8x4 palette of vertical gradients
 const cellUV = (col, row, along = 0.08) => [
 	(col + 0.5) / 8,
 	(row + along * 0.9) / 4,
@@ -74,7 +61,6 @@ const CELL = {
 };
 
 function boxGeometry(w, h, d, x, y, z, top, side, taper = 0) {
-	// a simple prism with a sloped top rim: positions, normals, uvs, indices
 	const hw = w / 2,
 		hd = d / 2,
 		tw = hw - taper,
@@ -100,7 +86,7 @@ function boxGeometry(w, h, d, x, y, z, top, side, taper = 0) {
 		b = [tw, h, -td],
 		c = [tw, h, td],
 		dd = [-tw, h, td];
-	face(a, dd, c, b, 0, 1, 0, cellUV(...top)); // top
+	face(a, dd, c, b, 0, 1, 0, cellUV(...top));
 	face(D, C, c, dd, 0, 0.5, 0.8, cellUV(...side, 0.5));
 	face(B, A, a, b, 0, 0.5, -0.8, cellUV(...side, 0.5));
 	face(C, B, b, c, 0.8, 0.5, 0, cellUV(...side, 0.5));
@@ -187,7 +173,6 @@ function cropRowsGeometry(top, side, h, w, gap, taper, jitter) {
 	}
 	return mergeGeometries(parts);
 }
-// a faceted mountain peak of height 1 and base radius 1: rock strata on the steep faces, lighter rock on the ledges
 function peakGeometry(seed) {
 	let st = seed * 9301 + 49297;
 	const rnd = () => ((st = (st * 9301 + 49297) % 233280) / 233280);
@@ -245,7 +230,7 @@ function pondGeometry() {
 }
 function bannerGeometry() {
 	const parts = [boxGeometry(.07, 2.3, .07, 0, 0, 0, CELL.dirt, CELL.dirt, 0)];
-	const flag = (x0, y0, x1, y1, tip, cell) => { // a pennant seen from both sides
+	const flag = (x0, y0, x1, y1, tip, cell) => {
 		const g = new BufferGeometry(), p = [x0, y0, 0, x1, y0, 0, tip, (y0 + y1) / 2, 0, x0, y1, 0], uv = [], n = [];
 		for (let i = 0; i < 4; i++) { uv.push(...cellUV(...cell, .3)); n.push(0, 0, 1); }
 		g.setAttribute('position', new BufferAttribute(new Float32Array([...p]), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(n), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
@@ -292,7 +277,6 @@ function skirtGeometry(sideUV) {
 	return g;
 }
 function hexDiscGeometry(r0, r1) {
-	// flat glow: bright inside, fades outward
 	const R = CIRCUM,
 		p = [0, 0, 0],
 		alpha = [1],
@@ -320,7 +304,6 @@ function hexDiscGeometry(r0, r1) {
 	return g;
 }
 function hexRingGeometry(r0, r1) {
-	// a flat outline of one tile: a bright band between two hexagons
 	const R = CIRCUM,
 		p = [],
 		alpha = [],
@@ -351,7 +334,6 @@ function beamGeometry() {
 	return g;
 }
 
-// ---- shared lit material, patched for per-instance tint, contact darkening and soft ground variation ----
 function makeMaterial(atlas, spin = null, shared = null) {
 	const m = new MeshLambertMaterial({ map: atlas });
 	m.userData.uTime = shared ? shared.uTime : { value: 0 };
@@ -422,7 +404,6 @@ ${spin.axis === 2 ? "objectNormal = vec3(c_ * objectNormal.x - s_ * objectNormal
 	return m;
 }
 
-const HALF_DAY_SCALE = 1;
 
 export class Scene3D {
 	constructor({ canvas, models, atlas, world, reduced }) {
@@ -496,7 +477,6 @@ export class Scene3D {
 		this.scene.add(this.hemi);
 	}
 
-	// ----- water -----
 	addWater() {
 		this.sdfData = new Uint8Array(
 			Math.ceil(SDF_W / SDF_RES) * Math.ceil(SDF_H / SDF_RES) * 4,
@@ -515,7 +495,6 @@ export class Scene3D {
 		this.sdfTex.wrapS = this.sdfTex.wrapT = ClampToEdgeWrapping;
 		this.sdfTex.needsUpdate = true;
 		this.sdfData.fill(255);
-		// which ship owns each texel (static): -1 for sea
 		const { center, tiles } = this.world,
 			cols = this.sdfCols,
 			rows = this.sdfRows;
@@ -622,7 +601,6 @@ export class Scene3D {
 		this.scene.add(m);
 	}
 
-	// distance to the nearest present land tile, in a texture the water shader reads
 	updateSdf(present) {
 		const cols = this.sdfCols,
 			rows = this.sdfRows,
@@ -637,7 +615,6 @@ export class Scene3D {
 			v = this.edtV,
 			z = this.edtZ;
 		const transform = (n) => {
-			// Felzenszwalb squared distance transform of line[0..n)
 			let k = 0;
 			v[0] = 0;
 			z[0] = -INF;
@@ -673,7 +650,6 @@ export class Scene3D {
 			transform(cols);
 			for (let i = 0; i < cols; i++) f[base + i] = out[i];
 		}
-		// open sea is the water you can reach from the edge of the map; the rest is lake
 		const reach = this.reach, stack = this.reachStack; reach.fill(0); let sp = 0;
 		const seed = k => { if (this.texOwner[k] < 0 || !present[this.texOwner[k]] || this.shallowOf[this.texOwner[k]]) { if (!reach[k]) { reach[k] = 1; stack[sp++] = k; } } };
 		for (let i = 0; i < cols; i++) { seed(i); seed((rows - 1) * cols + i); }
@@ -689,7 +665,6 @@ export class Scene3D {
 		this.sdfTex.needsUpdate = true;
 	}
 
-	// ----- instanced meshes -----
 	buildBatches() {
 		const { tiles, roadCells, riverPath } = this.world;
 		const count = new Map();
@@ -721,7 +696,6 @@ export class Scene3D {
 		need("building_stage_B", 80);
 		this.batches = new Map();
 		this.spinBatches = [];
-		const mat = this.material;
 		const proc = {
 			pond: pondGeometry(),
 			tea_rows: teaRowsGeometry(),
@@ -734,7 +708,6 @@ export class Scene3D {
 			furrow_rows: cropRowsGeometry([5, 0], [5, 0], 0.11, 0.22, 0.1, 0.06, 0.1),
 		};
 		const hexGrass = this.models["hex_grass"][0].geometry;
-		// read the side colour of a grass tile: the vertex lowest on a vertical face
 		const pos = hexGrass.attributes.position,
 			nor = hexGrass.attributes.normal,
 			uvA = hexGrass.attributes.uv;
@@ -785,7 +758,6 @@ export class Scene3D {
 			}
 			this.batches.set(name, entry);
 		}
-		// light pools and beams
 		const glowMat = new ShaderMaterial({
 			transparent: true,
 			depthWrite: false,
@@ -811,7 +783,6 @@ export class Scene3D {
 			glowMat.clone(),
 		);
 		this.beam.mesh.material.side = DoubleSide;
-		// the chosen tile's outline shows through whatever is built on it
 		this.ring = this.makeBatch("ring", hexRingGeometry(0.88, 0.99), 4, false, glowMat.clone());
 		this.ring.mesh.material.side = DoubleSide;
 		this.ring.mesh.material.depthTest = false;
@@ -847,7 +818,7 @@ void main(){
 	}
 
 	makeBatch(name, geometry, capacity, shadows, material = this.material) {
-		const g = geometry; // each batch owns an instanced tint attribute on its (shared) geometry
+		const g = geometry;
 		const tint = new Float32Array(capacity * 4);
 		const attr = new InstancedBufferAttribute(tint, 4);
 		attr.setUsage(35048);
@@ -919,7 +890,6 @@ void main(){
 				z = Math.sin(a) * c.rad * 1.12;
 			pos.set(x, c.h, z);
 			q.setFromAxisAngle(yAxis, -a);
-			// clouds that would sit over the lower part of the frame (or on top of the island) are left out of the picture; their shadows stay on the sea
 			const pr = pos.clone().project(this.camera);
 			const hide = pr.y < -0.35 || pr.z > 1 || Math.hypot(x, z) < 30;
 			sc.setScalar(hide ? 0.001 : c.s * 1.7);
@@ -939,7 +909,6 @@ void main(){
 		}
 	}
 
-	// ----- per-frame world writer -----
 	begin() {
 		for (const e of this.batches.values()) {
 			if (e.statics) {
@@ -984,7 +953,7 @@ void main(){
 		b.tint[t + 3] = mode;
 		b.n++;
 	}
-	put(name, x, y, z, rotY, scale, tint, mode, spinAngle = 0, stretch = 1, lenX = 1) {
+	put(name, x, y, z, rotY, scale, tint, mode, stretch = 1, lenX = 1) {
 		const e = this.batches.get(name);
 		if (!e) return;
 		if (!e.statics) {

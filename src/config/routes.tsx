@@ -19,8 +19,6 @@ import CmsLogin from '../pages/CmsLogin'
 import CmsPosts from '../pages/CmsPosts'
 import CmsMail from '../pages/CmsMail'
 import NotFound from '../pages/NotFound'
-// Not lazy: /world paints its header without waiting for one more chunk (SITE-55). The page is small;
-// three.js and the engine load from inside it, on that route only.
 import World from '../pages/World'
 import { paths } from './paths'
 import { routePatterns, type RoutePattern } from './routePatterns'
@@ -30,7 +28,6 @@ export interface AppRoute {
   Component: ComponentType
 }
 
-/** One page per pattern; add the pattern to `routePatterns.ts` first, and TypeScript asks for its page here. */
 const pages: Record<RoutePattern, ComponentType> = {
   [paths.home]: Home,
   '/work/:slug': ProjectDetail,
@@ -51,13 +48,10 @@ const pages: Record<RoutePattern, ComponentType> = {
   [paths.cms]: CmsLogin,
   [paths.cmsPosts]: CmsPosts,
   [paths.cmsMail]: CmsMail,
-  /** The tools were deleted. */
   '/tools/*': GoneHome,
 }
 
-/** Register client routes in `routePatterns.ts` and `pages`; `App.tsx` maps over this list. */
 export const appRoutes: AppRoute[] = [
   ...routePatterns.map((path) => ({ path, Component: pages[path] })),
-  /** Catch-all; must stay last. The server answers 404 for these paths too (`functions/[[path]].ts`). */
   { path: '*', Component: NotFound },
 ]

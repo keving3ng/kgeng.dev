@@ -7,7 +7,6 @@ import { useBullpenSnapshot } from '../hooks/useBullpenSnapshot'
 import { usePosts } from '../hooks/usePosts'
 import { selectBullpenPosts } from '../lib/bullpenPosts'
 
-/** /bullpen: who is working right now, and leon's blog. */
 export default function Bullpen() {
   const { posts, loading: postsLoading, error: postsError } = usePosts()
   const { data, loading: snapshotLoading } = useBullpenSnapshot()

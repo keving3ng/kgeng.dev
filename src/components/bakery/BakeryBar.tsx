@@ -1,13 +1,11 @@
 import { useEffect, useRef } from 'react'
 
 interface BakeryBarProps {
-  /** What is going on right now. */
   status: string
   onBack: () => void
   onStaff: () => void
 }
 
-/** Controls under the whole bakery. */
 export default function BakeryBar({ status, onBack, onStaff }: BakeryBarProps) {
   const backRef = useRef<HTMLButtonElement>(null)
   useEffect(() => backRef.current?.focus({ preventScroll: true }), [])

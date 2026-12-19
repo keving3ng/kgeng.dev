@@ -1,4 +1,3 @@
-/** D1 reads and writes for the public output world (migration 0010). */
 import type { PlacedTile } from '../../../src/lib/outputWorld/layout'
 import type { PublicTile } from '../../../src/lib/outputWorld/publicWorld'
 
@@ -24,7 +23,6 @@ export async function loadUpdatedAt(db: D1Database): Promise<string | null> {
   return row?.updated_at ?? null
 }
 
-/** Adds tiles in one batch and records when. Existing tiles are never touched. */
 export async function addTiles(db: D1Database, tiles: readonly PlacedTile[], receivedAt: string): Promise<void> {
   const insert = db.prepare('INSERT INTO output_world_tiles (project, day, q, r) VALUES (?, ?, ?, ?)')
   const statements = tiles.map((tile) => insert.bind(tile.project, tile.day, tile.q, tile.r))

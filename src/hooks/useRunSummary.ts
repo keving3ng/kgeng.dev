@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import type { RunSummary } from '../lib/runs/runLog'
 import { getRunSummary } from '../services/runs'
 
-/** The live running summary. Null while loading, or if it fails: the page then shows the saved runs. */
 export function useRunSummary(): RunSummary | null {
   const [summary, setSummary] = useState<RunSummary | null>(null)
 

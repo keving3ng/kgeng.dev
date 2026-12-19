@@ -4,7 +4,6 @@ const PULL_AWAY = 260
 const BACKING_UP = 1.6
 const CREEP = 18
 
-/** The delivery truck. `x` is how far it is from the dock. */
 export class Truck {
   x = 0
   private state: 'home' | 'leaving' | 'gone' | 'returning' = 'home'

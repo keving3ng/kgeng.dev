@@ -11,12 +11,6 @@ import {
   type InboxUpdate,
 } from '../services/mail'
 
-/**
- * Kevin's mail room inbox (SITE-50, docs/mail-room.md build ticket 4): read, star, archive and
- * delete visitors' notes. Note text, names and reply-to contacts are untrusted visitor data:
- * they render as plain text only (no HTML, no links), exactly as sent.
- */
-
 type FilterTab = 'inbox' | 'starred' | 'spam' | 'archived'
 
 const STATUS_LABELS: Record<InboxNote['status'], string> = {

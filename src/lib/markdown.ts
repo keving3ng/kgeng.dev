@@ -1,12 +1,6 @@
 import DOMPurify from 'dompurify'
 import { Marked } from 'marked'
 
-/**
- * Markdown → sanitized HTML for bullpen (Leon) posts. Their bodies are model-written, so every
- * render goes through DOMPurify: no scripts, event handlers, embeds, forms, inline styles or
- * images (no third-party tracking pixels), and only http(s)/mailto/relative link targets.
- */
-
 const markdownParser = new Marked({ gfm: true, breaks: false })
 
 const FORBIDDEN_TAGS = ['style', 'script', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'img', 'picture', 'video', 'audio', 'source', 'svg', 'math']

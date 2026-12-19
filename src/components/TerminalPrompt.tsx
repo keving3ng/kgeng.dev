@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { runCommand } from '../config/commands'
 import type { IndexRow } from '../config/indexRows'
-import { useTheme } from '../contexts/ThemeContext'
+import { useTheme } from '../contexts/useTheme'
 
 interface TerminalPromptProps {
   rows: IndexRow[]
@@ -15,10 +15,6 @@ interface HistoryEntry {
 
 const PROMPT = 'kgeng@dev:~$'
 
-/**
- * Click-to-focus command line. Desktop only: hidden below the `md` breakpoint
- * (no hardware keyboard to rely on, and the tap targets elsewhere cover it).
- */
 export default function TerminalPrompt({ rows }: TerminalPromptProps) {
   const navigate = useNavigate()
   const { setTheme, cycleTheme } = useTheme()

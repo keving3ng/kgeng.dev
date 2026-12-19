@@ -2,7 +2,6 @@ import { projects } from './projects'
 import { paths, postPath, projectPath } from './paths'
 import type { Post } from '../types/post'
 
-/** `post`: Kevin's posts. `bullpen`: posts written by Leon, the Bullpen agent (source `bullpen`). */
 export type RowType = 'project' | 'post' | 'bullpen' | 'page'
 
 const BULLPEN_ROW_DESCRIPTION = 'by leon, the bullpen agent.'
@@ -13,14 +12,12 @@ export interface IndexRow {
   type: RowType
   description: string
   date?: string | null
-  /** Internal route or external URL; rows without one render as plain text. */
   href?: string
   external?: boolean
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
-/** Formats an ISO date (`YYYY-MM` or `YYYY-MM-DD`) as lowercase `mmm yyyy` without timezone drift. */
 export function formatShortDate(dateString: string | null | undefined): string {
   if (!dateString) return '—'
   const match = /^(\d{4})-(\d{2})/.exec(dateString.trim())
@@ -74,7 +71,6 @@ function buildPostRow(post: Post): IndexRow {
   }
 }
 
-/** Everything the hidden terminal can list or open, newest first. */
 export function buildIndexRows(posts: Post[]): IndexRow[] {
   const rows: IndexRow[] = [
     ...projects.map((p): IndexRow => ({

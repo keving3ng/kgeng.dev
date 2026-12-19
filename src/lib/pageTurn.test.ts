@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { turnPage, type TurnDocument } from './pageTurn'
 
-/** A document whose view transitions run their update when `finish` is called, like a browser a frame later. */
 function fakeDocument({ supported = true, reducedMotion = false } = {}) {
   const pending: Array<() => void> = []
   const doc: TurnDocument = {

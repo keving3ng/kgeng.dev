@@ -12,7 +12,6 @@ describe('parseSyncBody', () => {
     expect(parseSyncBody(text)).toEqual({ ok: true, notionPageId })
   })
 
-  // Bug prevented: these used to be swallowed and quietly synced every post instead of the one asked for.
   it.each([
     ['invalid json', '{nope'],
     ['an array', '[]'],

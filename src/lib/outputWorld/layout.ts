@@ -1,20 +1,7 @@
-/**
- * Where new tiles go on the world map.
- *
- * The map is saved: a placed tile never moves, and new changes only add tiles. This module is the
- * only thing that decides where an added tile lands. It is deterministic: the same saved tiles and
- * the same feed always add the same tiles in the same cells.
- *
- * Cells are axial hex coordinates (q, r), pointy-top. Each project has an anchor on the map (the
- * place its land grows around). A new tile takes the free cell that touches existing land and is
- * cheapest for its project: near its anchor, inside its own territory, and snug against land.
- */
 import type { FeedChange } from './feed'
 
 export interface PlacedTile {
-  /** An approved project key, or null for the unnamed bucket. */
   project: string | null
-  /** YYYY-MM-DD */
   day: string
   q: number
   r: number
@@ -32,7 +19,6 @@ const HEX_STEPS: readonly Point[] = [
 ]
 const SQRT3 = Math.sqrt(3)
 
-/** Water in the middle of the map. Nothing is ever placed here, so land that grows around it makes a lake. */
 export const LAKE_CELLS: readonly Point[] = [
   [0, 0],
   [-1, 0],
@@ -40,17 +26,10 @@ export const LAKE_CELLS: readonly Point[] = [
   [1, -1],
 ]
 
-/** No tile is placed further than this many steps from the centre (the water and shadow textures cover about this much). */
 export const MAX_RADIUS = 16
 
-/** Anchor of a project the table below does not list: on a ring outside the usual land. */
 const UNLISTED_ANCHOR_RADIUS = 22
 
-/**
- * Where each project's land grows (world units: +x east, +z toward the viewer). A project is a short
- * line (its spine) so long regions can stretch. The unnamed bucket lives at the back of the map.
- * Projects that are approved but have no changes yet already have a spot reserved.
- */
 const UNNAMED_KEY = ''
 const ANCHORS: Readonly<Record<string, readonly Point[]>> = {
   [UNNAMED_KEY]: [
@@ -86,11 +65,8 @@ const ANCHORS: Readonly<Record<string, readonly Point[]>> = {
   'tv-but-better': [[-18, -3]],
 }
 
-/** How strongly a cell inside another project's territory is avoided. */
 const TERRITORY_WEIGHT = 0.5
-/** Reward per neighbouring tile of the same project: land grows as a blob, not a line. */
 const OWN_NEIGHBOUR_REWARD = 0.9
-/** Reward per neighbouring tile of any project: fills coves before it spits out new peninsulas. */
 const ANY_NEIGHBOUR_REWARD = 0.25
 const FNV_OFFSET = 2166136261
 const FNV_PRIME = 16777619
@@ -136,7 +112,6 @@ function distanceToAnchor(p: Point, spine: readonly Point[]): number {
   return best
 }
 
-/** Anchors of every project the map knows about, so territories are fixed before a project has a tile. */
 function allSpines(): (readonly Point[])[] {
   return Object.keys(ANCHORS).map((key) => ANCHORS[key])
 }
@@ -189,7 +164,6 @@ function frontierCells(occupancy: Occupancy, reserved: ReadonlySet<string>): Poi
   return cells.sort(compareCells)
 }
 
-/** The free cell nearest a point, for the very first tile of an empty map. */
 function cellNearest(point: Point, reserved: ReadonlySet<string>): Point {
   let best: Point = [0, 0]
   let bestDistance = Infinity
@@ -228,11 +202,6 @@ function changeKey(project: string | null, day: string): string {
   return `${project ?? ''}|${day}`
 }
 
-/**
- * The changes in the feed that have no tile yet: per project and day, the feed's count minus the
- * tiles already placed. Extra placed tiles are never removed, so a feed that shrinks changes nothing.
- * Ordered by day, then project, so the result does not depend on the feed's order.
- */
 export function unplacedChanges(placed: readonly PlacedTile[], changes: readonly FeedChange[]): FeedChange[] {
   const have = new Map<string, number>()
   for (const tile of placed) have.set(changeKey(tile.project, tile.day), (have.get(changeKey(tile.project, tile.day)) ?? 0) + 1)
@@ -250,7 +219,6 @@ export function unplacedChanges(placed: readonly PlacedTile[], changes: readonly
   return missing.sort((a, b) => a.day.localeCompare(b.day) || (a.project ?? '').localeCompare(b.project ?? ''))
 }
 
-/** Tiles to add so every change in the feed has one. Existing tiles are read, never changed. */
 export function placeNewTiles(placed: readonly PlacedTile[], changes: readonly FeedChange[]): PlacedTile[] {
   const reserved = new Set(LAKE_CELLS.map(([q, r]) => cellKey(q, r)))
   const occupancy: Occupancy = { taken: new Map(placed.map((tile) => [cellKey(tile.q, tile.r), tile.project])) }

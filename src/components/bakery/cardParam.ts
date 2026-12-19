@@ -3,7 +3,6 @@ import type { RoomId } from '../../lib/bakery/building'
 import { CHARACTER_IDS, type CharacterId } from '../../lib/bakery/cast'
 import type { CardContent } from './BakeryCard'
 
-/** The open card lives in the address (`/bakery?card=person:overpour`), so Back from a linked page comes back to it. */
 export const CARD_PARAM = 'card'
 
 const isCharacter = (id: string): id is CharacterId => (CHARACTER_IDS as string[]).includes(id)
@@ -13,7 +12,6 @@ export function cardToParam(card: CardContent): string {
   return card.kind === 'staff' ? 'staff' : `${card.kind}:${card.id}`
 }
 
-/** Null for anything that is not a card, so a mistyped address just shows the bakery. */
 export function cardFromParam(param: string | null): CardContent | null {
   if (param === 'staff') return { kind: 'staff' }
   const [kind, id = ''] = (param ?? '').split(':')
@@ -22,7 +20,6 @@ export function cardFromParam(param: string | null): CardContent | null {
   return null
 }
 
-/** The next or previous person or room, going round. */
 export function neighbour<T>(ids: readonly T[], id: T, step: 1 | -1): T {
   const index = ids.indexOf(id)
   return ids[(index + step + ids.length) % ids.length]

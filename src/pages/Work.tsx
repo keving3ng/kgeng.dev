@@ -5,7 +5,6 @@ import { projectPath } from '../config/paths'
 import { projects } from '../config/projects'
 import { bakerOfProject } from '../lib/bakery/cast'
 
-/** So the bakers don't all bob in step. */
 const BOB_STAGGER_SECONDS = 0.37
 
 export default function Work() {

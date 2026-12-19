@@ -18,7 +18,6 @@ export function useRecipes() {
   useEffect(() => {
     fetchRecipes()
 
-    // Auto-refresh in development only
     if (import.meta.env.DEV) {
       const interval = setInterval(fetchRecipes, DEV_REFRESH_INTERVAL)
       return () => clearInterval(interval)

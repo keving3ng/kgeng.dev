@@ -1,16 +1,13 @@
 import { TOP_POINTS, type Point } from './outline'
 
-/** One point of the panel's edge: springs back to its home and drags its neighbours along. */
 interface Node {
   home: Point
-  /** Home plus the current breath. */
   rest: Point
   at: Point
   speed: Point
 }
 
 export interface Pull {
-  /** Where on the resting outline it was grabbed. */
   from: Point
   by: Point
 }
@@ -27,7 +24,6 @@ const RIPPLE_HEIGHT = 1.6
 
 const nearness = (a: Point, b: Point, reach: number): number => Math.exp(-((a.x - b.x) ** 2 + (a.y - b.y) ** 2) / reach ** 2)
 
-/** The soft edge of the page panel. Pure numbers: drawing happens elsewhere. */
 export class Skin {
   private nodes: Node[] = []
   private middle = { x: 0, y: 0 }
@@ -49,18 +45,15 @@ export class Skin {
     return this.nodes.map(({ at }) => at)
   }
 
-  /** The spot on the resting outline closest to `target`. */
   nearestHome(target: Point): Point {
     return this.nearest(target).home
   }
 
-  /** How far the edge near `target` is from its resting place. */
   offsetNear(target: Point): Point {
     const { at, home } = this.nearest(target)
     return { x: at.x - home.x, y: at.y - home.y }
   }
 
-  /** Gives the edge near `target` a push. */
   poke(target: Point, push: Point): void {
     for (const { home, speed } of this.nodes) {
       const near = nearness(home, target, POKE_REACH)
@@ -69,12 +62,10 @@ export class Skin {
     }
   }
 
-  /** Drags the whole edge up or down a little, e.g. while scrolling. */
   sway(y: number): void {
     for (const { speed } of this.nodes) speed.y += y
   }
 
-  /** Moves everything on by one sixtieth of a second. `time` is in seconds. */
   step(time: number): void {
     this.breathe(time)
     const forces = this.nodes.map((node, i) => this.force(node, i))

@@ -1,5 +1,3 @@
--- Update Taiwan trip regions to taipei, alishan, chiayi, tainan, kaohsiung
-
 DELETE FROM regions WHERE trip_id = 'trip-taiwan';
 
 INSERT INTO regions (id, trip_id, slug, name, summary, color, map_region_keys, center_lat, center_lng, sort_order)

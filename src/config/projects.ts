@@ -15,7 +15,6 @@ export interface Project {
   note?: string
   why?: string
   stats?: ProjectStats
-  /** Last updated date in YYYY-MM or YYYY-MM-DD format. */
   updatedAt?: string
   stack?: string[]
   highlights?: string[]
@@ -217,5 +216,4 @@ export function findProject(slug: string | undefined): Project | undefined {
   return projects.find((p) => p.slug === slug)
 }
 
-/** The projects the homepage names. Everything else is on /work. */
 export const FEATURED_PROJECT_SLUGS = ['overpour', 'kegrun', 'vivoot', 'vivisualizer', 'matchamap']

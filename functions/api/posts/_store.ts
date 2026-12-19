@@ -1,10 +1,3 @@
-/**
- * D1 writes for the `posts` table. Two sources share it:
- * - `notion`: Kevin's posts, written only by Notion sync (POST /api/cms/posts/sync).
- * - `bullpen`: Leon's posts, written only by PUT /api/cms/posts/<slug>.
- * Neither writer may overwrite or delete the other source's rows.
- */
-
 export type PostSource = 'notion' | 'bullpen'
 
 export const NOTION_SOURCE: PostSource = 'notion'
@@ -25,7 +18,6 @@ export interface NotionSyncResult {
   synced: number
   created: number
   updated: number
-  /** Notion slugs not written because a bullpen post already owns that slug. */
   skipped: string[]
 }
 
@@ -34,7 +26,6 @@ export interface BullpenPostInput {
   title: string
   markdown: string
   published: boolean
-  /** YYYY-MM-DD; becomes the post date on first insert only. */
   today: string
 }
 
@@ -86,10 +77,6 @@ function buildNotionUpsert(db: D1Database, post: NotionPostInput): D1PreparedSta
     )
 }
 
-/**
- * Upserts Notion posts. A Notion post whose slug is owned by a bullpen post is skipped (and
- * reported), so the slug UNIQUE constraint never fails the batch and bullpen rows stay untouched.
- */
 export async function upsertNotionPosts(
   db: D1Database,
   posts: NotionPostInput[],
@@ -117,10 +104,6 @@ function bullpenPostId(slug: string): string {
   return `bullpen:${slug}`
 }
 
-/**
- * Creates or updates a bullpen post by slug. Returns `conflict` when the slug belongs to a Notion
- * post; that row is never modified.
- */
 export async function upsertBullpenPost(
   db: D1Database,
   input: BullpenPostInput,
@@ -149,7 +132,6 @@ export async function upsertBullpenPost(
     .bind(id, input.title, input.slug, input.today, input.published ? 1 : 0, input.markdown)
     .run()
 
-  // Zero changes means a Notion post took the slug between the read and the write.
   if (result.meta.changes === 0) {
     return { kind: 'conflict' }
   }

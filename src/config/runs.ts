@@ -1,11 +1,9 @@
-/** A run on the homepage hill. `shape` is the run's profile from 0 to 1: height outdoors, speed on a treadmill. */
 export interface Run {
   title: string
   detail: string
   shape: number[]
 }
 
-/** Saved copies of real runs, newest first. Distance, pace and shape only: never maps or heart rate. */
 export const runs: Run[] = [
   {
     title: 'sunday night on the treadmill, dec 6',

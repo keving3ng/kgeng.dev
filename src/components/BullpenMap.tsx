@@ -17,7 +17,6 @@ const ROLE_LABELS: Record<BullpenAgentRole, string> = {
 interface BullpenMapProps {
   snapshot: BullpenSnapshot | null
   loading: boolean
-  /** Injected for tests; defaults to the current time. */
   now?: number
 }
 
@@ -56,13 +55,8 @@ function ProjectRow({ project, now }: { project: BullpenProject; now: number }) 
   )
 }
 
-/** Most envelopes drawn on Kevin's desk; the count text carries the exact number. */
 const MAX_DESK_ENVELOPES = 5
 
-/**
- * Mail room (docs/mail-room.md, build ticket 5): an envelope walks from the mail slot to Kevin's desk
- * when Leon has delivered notes today. Built from a single public count; no note content exists here.
- */
 function MailRoute({ deliveredToday }: { deliveredToday: number }) {
   const hasMail = deliveredToday > 0
   const summary = hasMail
@@ -96,7 +90,6 @@ function Placeholder({ message }: { message: string }) {
   )
 }
 
-/** 2D floor plan of the Bullpen office, built only from the public snapshot. */
 export default function BullpenMap({ snapshot, loading, now = Date.now() }: BullpenMapProps) {
   if (loading && !snapshot) return <Placeholder message="checking in with the bullpen…" />
   if (!snapshot) return <Placeholder message="the bullpen hasn't checked in yet. the map appears once leon sends a snapshot." />

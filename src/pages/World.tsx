@@ -12,11 +12,8 @@ import { getOutputWorld } from '../services/outputWorld'
 import type { WorldHandle } from '../world3d/mount'
 import { openingHeadline } from '../world3d/headline'
 
-// Fetched by mountWorld once the header is on screen. Not earlier: on a phone connection the engine and
-// the 1 MB of models would share the line with the tile data and hold back the header's first paint (SITE-55).
 const MODEL_URLS = { models: '/world/models.bin', index: '/world/models.json', atlas: '/world/atlas.png' }
 
-/** Resolves just after the next paint, so the header shows before the 3D downloads start (SITE-55). */
 const afterNextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))
 
 type Status = 'loading' | 'ready' | 'unsupported' | 'empty' | 'error'
@@ -30,7 +27,6 @@ function projectCounts(world: PublicWorld): [string, number][] {
   return [...counts].sort((a, b) => b[1] - a[1])
 }
 
-/** Plain numbers for browsers that cannot draw the world. */
 function NumbersOnly({ world }: { world: PublicWorld }) {
   return (
     <main className="mx-auto max-w-md space-y-4 p-4 font-mono text-sm">
@@ -49,7 +45,6 @@ function NumbersOnly({ world }: { world: PublicWorld }) {
   )
 }
 
-/** A region's changes in replay order (day, then placement), as far as the replay has shown them. */
 function regionChanges(world: PublicWorld, region: string, count: number): StoryChange[] {
   const project = region === UNNAMED_REGION ? null : region
   return world.tiles
@@ -59,13 +54,11 @@ function regionChanges(world: PublicWorld, region: string, count: number): Story
     .map((tile) => ({ day: tile.day, title: tile.title?.toLowerCase() ?? null }))
 }
 
-/** /world: one hex tile per shipped change, grouped by project, with a replay. */
 function World() {
   const rootRef = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('loading')
   const [world, setWorld] = useState<PublicWorld | null>(null)
   const engineData = useMemo(() => (world ? toEngineData(world) : null), [world])
-  // Shown as soon as the tiles arrive, while the 3D world loads; the engine then writes the same text.
   const headline = useMemo(() => (engineData ? openingHeadline(engineData) : null), [engineData])
   const [opened, setOpened] = useState<{ region: string; count: number } | null>(null)
   const [listBox, setListBox] = useState<HTMLDivElement | null>(null)
@@ -106,7 +99,6 @@ function World() {
         setStatus('ready')
       })
       .catch(() => {
-        // a browser with WebGL 2 whose GPU is blocked fails here: show it the numbers instead
         if (!cancelled) setStatus(canCreateWebgl2() ? 'error' : 'unsupported')
       })
     return () => {

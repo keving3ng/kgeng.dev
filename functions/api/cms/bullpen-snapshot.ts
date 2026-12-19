@@ -4,13 +4,6 @@ import { saveBullpenSnapshot } from '../bullpen/_snapshotStore'
 import { handleOptions } from '../trips/_helpers'
 import { CmsPublishEnv, guardPublishRequest } from './_publishAuth'
 
-/**
- * PUT /api/cms/bullpen-snapshot — Bullpen pushes the public office snapshot (BULLPEN-29).
- * Auth: `Authorization: Bearer <BULLPEN_PUBLISH_SECRET>`, same as PUT /api/cms/posts/<slug>.
- * Body: see functions/api/bullpen/_snapshotSchema.ts; schema version 1, unknown keys are rejected.
- * 200 stored, 400 invalid, 401 bad secret, 413 too large, 503 secret unset.
- */
-
 const MAX_BODY_BYTES = 16_384
 
 export const onRequestOptions = handleOptions

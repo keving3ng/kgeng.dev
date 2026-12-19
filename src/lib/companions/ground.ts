@@ -1,7 +1,5 @@
 import type { PageBody } from '../../contexts/PageContext'
 
-/** What the companions stand on: the first line of every squashy heading, and the hill. Positions are inside the scrolling page. */
-
 interface Step {
   element: HTMLElement
   left: number
@@ -13,11 +11,8 @@ export interface Platform {
   element: Element
   left: number
   right: number
-  /** Its highest point. */
   top: number
-  /** One per letter. Empty for the hill. */
   steps: Step[]
-  /** Only for the hill. */
   height: number
 }
 
@@ -36,7 +31,6 @@ export function measureHeadings(panel: HTMLElement): Platform[] {
     const { fontSize, fontFamily } = getComputedStyle(heading)
     context.font = `${fontSize} ${fontFamily}`
     const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = context.measureText('x')
-    // offsetTop and offsetLeft ignore tilting and squashing, unlike getBoundingClientRect.
     const firstLine = letters.filter((letter) => Math.abs(letter.offsetTop - letters[0].offsetTop) < SAME_LINE)
     const steps = firstLine.map((element): Step => {
       const baseline = element.offsetTop + (element.offsetHeight - ascent - descent) / 2 + ascent
@@ -57,7 +51,6 @@ export function measureHill(panel: HTMLElement): Platform[] {
 
 export const isHill = ({ steps }: Platform): boolean => steps.length === 0
 
-/** The letter under `x`, or null on the hill. */
 export function stepAt({ steps }: Platform, x: number): Step | null {
   return steps.reduce<Step | null>((best, step) => (!best || Math.abs(middle(step) - x) < Math.abs(middle(best) - x) ? step : best), null)
 }
@@ -70,7 +63,6 @@ export function groundAt(platform: Platform, x: number, body: PageBody): number 
   return platform.top + (1 - (body.hill?.heightAt(positionOn(platform, x)) ?? 0)) * platform.height + FEET_IN
 }
 
-/** Squashes the ground at `x`. */
 export function stomp(platform: Platform, x: number, speed: number, body: PageBody): void {
   const step = stepAt(platform, x)
   if (step) body.letters?.press(step.element, speed)

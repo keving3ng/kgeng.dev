@@ -26,11 +26,9 @@ function StepButton({ label, symbol, disabled, onClick }: StepButtonProps) {
   )
 }
 
-/** Draws the hill into `pathRef`: melting from run to run, or switching at once when the page holds still. */
 function useHill(shape: number[], firstShape: number[], still: boolean) {
   const pathRef = useRef<SVGPathElement>(null)
   const hillRef = useRef<Hill | null>(null)
-  // The hill is made once per list of runs: RunningSection remounts this component when the list changes.
   const firstShapeRef = useRef(firstShape)
   const { body } = usePage()
 
@@ -58,7 +56,6 @@ function useHill(shape: number[], firstShape: number[], still: boolean) {
   return { pathRef, dent }
 }
 
-/** The bottom of the homepage: a hill made from a real run, with the contact links dug into it. */
 export default function RunHill({ runs }: { runs: Run[] }) {
   const [index, setIndex] = useState(0)
   const run = runs[index]

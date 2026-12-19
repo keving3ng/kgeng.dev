@@ -10,7 +10,6 @@ export interface BakeryRefs {
   bubble: RefObject<HTMLDivElement>
 }
 
-/** Opens the bakery once its code has loaded, and keeps it in step with the page. Null until then. */
 export function useBakery(refs: BakeryRefs, wallRef: RefObject<HTMLElement>, view: BakeryView, scene: SceneId, events: BakeryEvents): Bakery | null {
   const { still } = usePage()
   const [bakery, setBakery] = useState<Bakery | null>(null)

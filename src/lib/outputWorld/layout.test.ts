@@ -15,7 +15,6 @@ function change(project: string | null, day: string, count = 1): FeedChange[] {
   return Array.from({ length: count }, () => ({ project, day }))
 }
 
-/** A small island: four approved projects and the unnamed bucket over three days. */
 const FIRST_DAYS: FeedChange[] = [
   ...change('workbench', '2026-10-21', 6),
   ...change(null, '2026-10-21', 4),

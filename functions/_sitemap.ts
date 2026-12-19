@@ -1,6 +1,5 @@
 import { escapeXml } from './_xml'
 
-/** Public pages with a fixed address. Keep in step with src/config/paths.ts; /cms and the mail room are left out on purpose. */
 export const STATIC_SITEMAP_PATHS = ['/', '/about', '/work', '/writing', '/picks', '/picks/recipes', '/trips', '/bullpen', '/bakery', '/world']
 
 export interface SitemapPost {
@@ -13,7 +12,6 @@ function urlEntry(origin: string, path: string, lastModified: string | null): st
   return `<url><loc>${escapeXml(origin + path)}</loc>${lastmod}</url>`
 }
 
-/** The sitemap.xml body: the fixed public pages, then one entry per published post. */
 export function buildSitemap(origin: string, posts: SitemapPost[]): string {
   const pages = STATIC_SITEMAP_PATHS.map((path) => urlEntry(origin, path, null))
   const postEntries = posts.map(({ slug, date }) => urlEntry(origin, `/post/${encodeURIComponent(slug)}`, date))

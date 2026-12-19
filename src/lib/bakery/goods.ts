@@ -1,4 +1,3 @@
-/** Small things people carry, as svg markup centred on 0 0. */
 export const GOODS = {
   croissant: '<path d="M-11 5C-10-8 10-8 11 5 6-1-6-1-11 5z" fill="#e8962e" stroke="#a65a12" stroke-width="1.5"/><path d="M-5-3l2 5M0-5v6M5-3L3 2" stroke="#a65a12" stroke-width="1.5"/>',
   loaf: '<path d="M-11 6v-7c-4-7 26-7 22 0v7z" fill="#d88a35" stroke="#95540f" stroke-width="1.5"/><path d="M-5-4l3 4M1-5l3 4" stroke="#ffe0a3" stroke-width="2"/>',
@@ -19,7 +18,6 @@ export const GOODS = {
 
 export type Good = keyof typeof GOODS
 
-/** Draws the baking into every `data-good` group inside `root`. */
 export function fillGoods(root: Element): void {
   root.querySelectorAll<SVGGElement>('[data-good]').forEach((group) => {
     const good = group.dataset.good

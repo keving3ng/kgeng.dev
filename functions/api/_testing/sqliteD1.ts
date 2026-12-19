@@ -1,8 +1,3 @@
-/**
- * Test-only D1 stand-in backed by a real SQLite engine (sql.js), so tests exercise the real
- * migration SQL, UNIQUE constraints and ON CONFLICT clauses. Implements only the subset of the
- * D1 API that the Pages Functions use: prepare/bind/first/all/run and batch.
- */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -59,7 +54,6 @@ export interface TestD1 {
   raw: Database
 }
 
-/** Fresh in-memory database with every migration in `migrations/` applied in order. */
 export async function createTestD1(): Promise<TestD1> {
   const SQL = await initSqlJs()
   const raw = new SQL.Database()

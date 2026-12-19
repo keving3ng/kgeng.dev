@@ -13,7 +13,6 @@ import { playToy } from './toys'
 import { windowScene } from './scenes'
 import { hourNow, skyAt } from './sky'
 
-/** `window` is the small one beside the page. `building` is the whole bakery. */
 export type BakeryView = 'window' | 'building'
 export type BakeryTarget = { kind: 'room'; id: RoomId } | { kind: 'person'; id: CharacterId }
 
@@ -26,7 +25,6 @@ export interface BakeryParts {
 }
 
 export interface BakeryEvents {
-  /** A room or person was tapped. */
   onPick: (target: BakeryTarget) => void
 }
 
@@ -35,17 +33,13 @@ export interface Bakery {
   setScene: (scene: SceneId) => void
   setNews: (news: BakeryNews) => void
   setStill: (still: boolean) => void
-  /** Moves the camera closer to something, or back out. */
   lookAt: (target: BakeryTarget | null) => void
-  /** Where everybody is in the drawing, right now. */
   whereabouts: () => Whereabouts[]
   stop: () => void
 }
 
 const MAX_FRAME_SECONDS = 0.05
-/** The small window only needs half the frames. */
 const WINDOW_FRAME_MS = 30
-/** Nobody is touching anything: save their battery until they do. */
 const REST_AFTER_MS: Record<BakeryView, number> = { window: 60_000, building: 300_000 }
 const DRAG_DISTANCE = 7
 const BUBBLE_MARGIN = 6
@@ -54,12 +48,9 @@ const SKY_EVERY_MS = 60_000
 const SIDE_CARD_MIN_WIDTH = 768
 const SIDE_CARD_WIDTH = 380
 const BOTTOM_CARD_SHARE = 0.5
-/** A closed bakery is closed for the night, whatever the time. */
 const MIDNIGHT = 0
-/** Lets everybody find something to do before the curtain opens. */
 const WARM_UP_SECONDS = 25
 
-/** Opens the bakery inside `parts`. */
 export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, events: BakeryEvents, first: { view: BakeryView; scene: SceneId; still: boolean }): Bakery {
   const listeners = new AbortController()
   const { signal } = listeners
@@ -71,7 +62,6 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
   let { view, scene, still } = first
   let news: BakeryNews = { open: true, working: new Set(), shipped: [] }
   let target: BakeryTarget | null = null
-  /** A trip to (or back out from) something that was clicked, holding on to `heldOn` the whole way. */
   let flight: { trip: Flight; heldOn: BakeryTarget } | null = null
   let speech: { person: Person; secondsLeft: number } | null = null
   let quietFor = between(4, 8)
@@ -171,7 +161,6 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
     frame = 0
   }
 
-  /** Straight to the final picture. */
   function snap(): void {
     flight = null
     Object.assign(camera, cameraGoal())
@@ -191,7 +180,6 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
     drawing.sizeLabels(buildingView(building, stageSize()).scale)
     drawing.hangClosedSign(view === 'window' ? currentRoom() : null)
     const box = stage.getBoundingClientRect()
-    // Keep the picture where it was on screen, so switching views zooms instead of jumping.
     camera.x += (box.left - stageCorner.x) / camera.scale
     camera.y += (box.top - stageCorner.y) / camera.scale
     stageCorner = { x: box.left, y: box.top }
@@ -224,7 +212,6 @@ export function startBakery({ wall, stage, back, front, bubble }: BakeryParts, e
     return { x: (event.clientX - box.left) / camera.scale + camera.x, y: (event.clientY - box.top) / camera.scale + camera.y }
   }
 
-  /** Tap somebody to say hello, or pick them up and drop them somewhere else. */
   function makeTouchable(person: Person): void {
     const group = drawing.groupOf(person)
     let start: Point | null = null

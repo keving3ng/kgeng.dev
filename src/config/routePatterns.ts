@@ -1,11 +1,5 @@
 import { paths } from './paths'
 
-/**
- * Every client route pattern except the `*` catch-all, in React Router syntax. `routes.tsx` gives each
- * one a page, and the catch-all Pages Function (`functions/[[path]].ts`) answers 404 for any path that
- * matches none of them, so crawlers see unknown URLs as missing (SITE-79). Pure on purpose: the
- * Function imports it without pulling in any React page.
- */
 export const routePatterns = [
   paths.home,
   '/work/:slug',
@@ -26,7 +20,6 @@ export const routePatterns = [
   paths.cms,
   paths.cmsPosts,
   paths.cmsMail,
-  /** The tools were deleted; old links still land somewhere (GoneHome). */
   '/tools/*',
 ] as const
 
@@ -47,7 +40,6 @@ function matches(pattern: string, pathname: string): boolean {
   return want.every((seg, i) => seg.startsWith(':') || seg.toLowerCase() === got[i].toLowerCase())
 }
 
-/** Whether React Router would render a real page (not `NotFound`) for this pathname. */
 export function isKnownRoute(pathname: string): boolean {
   return routePatterns.some((pattern) => matches(pattern, pathname))
 }

@@ -12,7 +12,6 @@ function yearLine({ yearRuns, yearKm }: RunSummary): string {
   return `${yearRuns} ${yearRuns === 1 ? 'run' : 'runs'} and ${yearKm} km so far this year. ${NEXT_RACE}`
 }
 
-/** Live from /api/runs, which a daily job keeps up to date. The saved runs show until it answers, or if it can't. */
 export default function RunningSection() {
   const summary = useRunSummary()
   const isLive = summary !== null && summary.runs.length > 0

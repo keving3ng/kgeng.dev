@@ -41,7 +41,6 @@ interface TaiwanRegionMapProps {
   regions: TripRegion[]
   selectedRegionId: string | null
   onSelectRegion: (regionId: string) => void
-  /** When set in CMS edit mode, clicking counties toggles their assignment to this region. */
   paintingRegionId?: string | null
   onToggleMapCounty?: (regionId: string, countyKey: string) => void
 }

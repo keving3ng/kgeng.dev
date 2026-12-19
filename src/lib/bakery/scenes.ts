@@ -4,11 +4,8 @@ import type { CharacterId } from './cast'
 import type { Good } from './goods'
 import type { Activity } from './stations'
 
-/** The small window shows one room and two or three people, picked by the section being read. */
-
 export interface Spot {
   id: CharacterId
-  /** From the left of the room. */
   x: number
   activity: Activity
   facing: 1 | -1
@@ -35,7 +32,6 @@ const SCENES: Record<SceneId, WindowScene> = {
 
 const BENCHES = [{ x: 88, facing: 1 }, { x: 212, facing: -1 }] as const
 
-/** Nobody kneads in the window unless an agent is really working. */
 export function windowScene(scene: SceneId, working: ReadonlySet<CharacterId>): WindowScene {
   if (scene !== 'factory' || working.size === 0) return SCENES[scene]
   const bakers = [...working].slice(0, BENCHES.length)

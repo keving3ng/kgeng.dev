@@ -8,19 +8,14 @@ import { paths } from '../config/paths'
 
 interface PageHeaderProps {
   title: string
-  /** The page this one belongs under. Shown beside the back button. */
   back?: { label: string; to: string }
-  /** Buttons beside the theme toggle. */
   actions?: ReactNode
-  /** Plain letters, for pages that are all about reading. */
   plain?: boolean
-  /** Small line or intro under the title. */
   children?: ReactNode
 }
 
 const HOME = { label: 'home', to: paths.home }
 
-/** Top of every page except the homepage. */
 export default function PageHeader({ title, back = HOME, actions, plain = false, children }: PageHeaderProps) {
   const navigate = useNavigate()
   useLocation()

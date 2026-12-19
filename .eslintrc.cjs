@@ -6,15 +6,25 @@ module.exports = {
     'plugin:@typescript-eslint/recommended',
     'plugin:react-hooks/recommended',
   ],
-  ignorePatterns: ['dist', '.eslintrc.cjs'],
+  ignorePatterns: ['dist', 'node_modules', '.wrangler'],
   parser: '@typescript-eslint/parser',
-  plugins: ['react-refresh'],
+  parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+  plugins: ['react-refresh', 'keg'],
   rules: {
     'react-refresh/only-export-components': [
       'warn',
       { allowConstantExport: true },
     ],
+    'keg/no-comment': 'error',
   },
+  overrides: [
+    {
+      files: ['*.cjs', '*.mjs', '*.config.js', 'scripts/**'],
+      env: { node: true },
+    },
+    {
+      files: ['*.cjs'],
+      rules: { '@typescript-eslint/no-var-requires': 'off' },
+    },
+  ],
 }
-
-

@@ -1,20 +1,12 @@
-/**
- * Kevin's mail room inbox in the CMS (SITE-50, docs/mail-room.md §1 and build ticket 4):
- * list, read, star, archive, delete, plus the 180-day retention cleanup (run on each list).
- * Note text is untrusted visitor data: the CMS renders it as plain text, never as HTML or links.
- */
 import type { MailLabel } from './_store'
 
 const DAY_MS = 86_400_000
 
 export const MAIL_INBOX_LIMITS = {
-  /** Delivered notes older than this are deleted unless starred (plan §3 "Retention"). */
   RETENTION_DAYS: 180,
-  /** Most notes one list returns (newest first). The site-wide cap is 200 a day. */
   MAX_LIST: 500,
 } as const
 
-/** A note as Kevin sees it in the CMS. Never includes the IP hash. */
 export interface InboxNote {
   id: string
   receipt_code: string
@@ -31,11 +23,6 @@ export interface InboxNote {
 
 type InboxRow = Omit<InboxNote, 'starred'> & { starred: number }
 
-/**
- * Delete notes past retention: anything Bullpen or Kevin has handled (status other than
- * `received`, so a note still waiting for pickup is never lost), not starred, and older than
- * 180 days counted from delivery (or from arrival when it was never delivered, e.g. spam).
- */
 export async function deleteExpiredMailNotes(db: D1Database, now: Date): Promise<number> {
   const cutoff = new Date(now.getTime() - MAIL_INBOX_LIMITS.RETENTION_DAYS * DAY_MS).toISOString()
   const { meta } = await db
@@ -61,13 +48,10 @@ export async function listInboxNotes(db: D1Database): Promise<InboxNote[]> {
 
 export interface InboxUpdate {
   starred?: boolean
-  /** Only `true`: mark read (sets `read_at` once). */
   read?: true
-  /** `true` archives; `false` moves an archived note back to the inbox as read. */
   archived?: boolean
 }
 
-/** Apply an update; returns the note afterwards, or null if the id is unknown. */
 export async function updateInboxNote(db: D1Database, id: string, update: InboxUpdate, now: Date): Promise<InboxNote | null> {
   const at = now.toISOString()
   const statements: D1PreparedStatement[] = []
@@ -106,13 +90,11 @@ export async function updateInboxNote(db: D1Database, id: string, update: InboxU
   return row ? toInboxNote(row) : null
 }
 
-/** Delete one note for good; returns false if the id is unknown. */
 export async function deleteInboxNote(db: D1Database, id: string): Promise<boolean> {
   const { meta } = await db.prepare('DELETE FROM mail_notes WHERE id = ?').bind(id).run()
   return (meta.changes ?? 0) > 0
 }
 
-/** D1 error when the 0009 migration (starred column) has not been applied yet. */
 export function isMissingStarredColumn(err: unknown): boolean {
   return err instanceof Error && /no such column:? starred|has no column named starred/i.test(err.message)
 }

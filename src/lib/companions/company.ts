@@ -5,13 +5,6 @@ import type { Point } from '../living/outline'
 import { createFriend, type Friend, type Pastime } from './friend'
 import { crookedStep, groundAt, isHill, stepMiddle, stomp, type Platform } from './ground'
 
-/**
- * Kevin, leon and a volleyball on the homepage. Pure numbers: drawing happens elsewhere.
- * Quiet by default (Kevin's call): one of them moves at a time, with long rests. Kevin follows once
- * you stop scrolling. Leon comes to straighten crooked letters. The ball and speech only react to touch.
- */
-
-/** The part of the page on screen. */
 export interface Screen {
   top: number
   height: number
@@ -39,11 +32,6 @@ const RALLY_LENGTH = 8
 const LOST_SECONDS = 1
 const MAX_THROW: Point = { x: 630, y: 770 }
 const SPEED = { kevin: 120, leon: 78 }
-/**
- * Rests that decide how often a friend starts something new (seconds, as [min, max] or exact).
- * Kevin asked for about half as many switches as before (SITE-57), so these are twice the old ones.
- * Reactions to touches and leon's quick letter fix keep their own short timings.
- */
 const PASTIME_SECONDS: [number, number] = [18, 30]
 const EATING_SECONDS = 8
 const PAUSE_SECONDS: [number, number] = [12, 24]
@@ -60,16 +48,12 @@ export class Company {
   readonly ball: Ball = { x: 0, y: 0, speed: { x: 0, y: 0 }, platform: null, turn: 0, held: false }
   scale = 1
   onSpeak: (friend: Friend, line: string) => void = () => {}
-  /** The ball hit the side of the page. */
   onBounce: (side: 'left' | 'right', speed: number) => void = () => {}
   private platforms: Platform[] = []
   private screen: Screen = { top: 0, height: 0, width: 0, pageHeight: 0 }
   private sinceScroll = SCROLL_REST_SECONDS
-  /** Hits the friends will still return. */
   private rally = 0
-  /** Keep-ups in the current rally: touches while the ball is in the air. */
   private hits = 0
-  /** The ball was in the air when it was picked up, so throwing it counts as a keep-up. */
   private wasLiftedFromAir = false
   private lostFor = 0
 
@@ -79,7 +63,6 @@ export class Company {
     return !this.ball.platform && !this.ball.held
   }
 
-  /** The page changed shape: everybody keeps their heading. */
   setGround(platforms: Platform[], screen: Screen): void {
     this.platforms = platforms
     this.screen = screen
@@ -114,21 +97,18 @@ export class Company {
     friend.fallSpeed = 0
   }
 
-  /** A letter was tapped. If that left it crooked, leon is on it. */
   letterKnocked(): void {
     if (this.leon.state !== 'resting' || this.leon.pastime === 'push') return
     this.leon.then = null
     this.leon.secondsLeft = Math.min(this.leon.secondsLeft, 0.5)
   }
 
-  /** Somebody grabbed the ball. */
   liftBall(): void {
     this.wasLiftedFromAir = this.ballIsLoose
     this.ball.held = true
     this.ball.platform = null
   }
 
-  /** A touch on a ball in the air is a keep-up; a throw from the ground starts a new count. */
   throwBall(speed: Point): void {
     const isInAir = this.ball.held ? this.wasLiftedFromAir : this.ballIsLoose
     this.hits = isInAir ? this.hits + 1 : 0
@@ -232,7 +212,6 @@ export class Company {
     else this.rest(friend, 'stand', RECHECK_SECONDS)
   }
 
-  /** A crooked letter bothers leon until it is straight. */
   private fixLetter(onScreen: Platform[]): boolean {
     const crooked = onScreen.filter((platform) => crookedStep(platform, this.body))
     const here = crooked.find((platform) => platform === this.leon.platform)
@@ -307,7 +286,6 @@ export class Company {
     this.flyTo(friend, this.platforms.find((platform) => this.isOnScreen(platform)) ?? this.platforms[0])
   }
 
-  /** Whether something falling from `before` to `after` lands on it. */
   private crosses(platform: Platform, x: number, before: number, after: number): boolean {
     if (x < platform.left - 6 || x > platform.right + 6) return false
     const ground = this.ground(platform, x)
@@ -340,7 +318,6 @@ export class Company {
     else this.decide(friend)
   }
 
-  /** You touched the ball, so kevin comes running. */
   private callKevin(): void {
     const below = this.platforms.filter((platform) => this.isOnScreen(platform) && platform.top > this.ball.y - 20)
     const isBusy = this.kevin.state === 'held' || this.kevin.state === 'flying' || this.kevin.state === 'falling'
@@ -366,7 +343,6 @@ export class Company {
     ball.y = Math.min(ball.y, this.screen.pageHeight - BALL_RADIUS)
   }
 
-  /** Out of sight for a moment: kevin has brought it along. */
   private findLostBall(seconds: number): boolean {
     const isSeen = this.ball.y > this.screen.top - 160 && this.ball.y < this.screen.top + this.screen.height + 10
     this.lostFor = isSeen ? 0 : this.lostFor + seconds
@@ -401,7 +377,6 @@ export class Company {
     ball.speed.x *= -0.7
   }
 
-  /** The ball touched the ground: the keep-ups are over. */
   private endKeepUps(platform: Platform): void {
     if (this.hits > 2) this.onSpeak(this.leon.platform === platform ? this.leon : this.kevin, `${this.hits} in a row.`)
     this.hits = 0
@@ -422,7 +397,6 @@ export class Company {
     this.rally = 0
   }
 
-  /** Runs under the ball, and hits it back up. Returns true on a hit. */
   private tryToHit(friend: Friend, before: number): boolean {
     const { ball } = this
     const { platform, state } = friend

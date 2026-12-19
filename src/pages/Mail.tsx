@@ -4,16 +4,13 @@ import PageHeader from '../components/PageHeader'
 import { paths } from '../config/paths'
 import { sendMailNote } from '../services/mail'
 import { loadTurnstile, turnstileSiteKey } from '../lib/turnstile'
+import { MAIL_FIELD_LIMITS } from '../lib/mailFieldLimits'
 
-/** Mirrors the server limits in functions/api/mail/_note.ts; the server is the source of truth. */
-const BODY_MAX = 2000
-const NAME_MAX = 80
-const REPLY_TO_MAX = 200
+const { BODY_MAX, NAME_MAX, REPLY_TO_MAX, MAX_LINKS } = MAIL_FIELD_LIMITS
 
 const inputClass =
   'mt-1 w-full rounded-2xl border-2 border-content-secondary bg-surface px-4 py-3 text-lg text-content focus:border-content focus:outline-none'
 
-/** Cloudflare Turnstile widget; reports the current token (null when expired or failed). */
 function HumanCheck({ siteKey, onToken }: { siteKey: string; onToken: (token: string | null) => void }) {
   const container = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
@@ -50,7 +47,6 @@ function HumanCheck({ siteKey, onToken }: { siteKey: string; onToken: (token: st
   )
 }
 
-/** /mail: visitors leave Kevin a private note (mail room, plan in docs/mail-room.md). */
 function Mail() {
   const siteKey = turnstileSiteKey()
   const openedAt = useRef(Date.now())
@@ -85,7 +81,6 @@ function Mail() {
       setReceipt(code)
     } catch (err) {
       setError(err instanceof Error ? err.message.toLowerCase() : 'failed to send note; please try again')
-      // Turnstile tokens are single-use: get a fresh one for the next try.
       setWidgetKey((k) => k + 1)
     } finally {
       setSending(false)
@@ -135,7 +130,6 @@ function Mail() {
               </span>
               <input value={replyTo} onChange={(e) => setReplyTo(e.target.value)} maxLength={REPLY_TO_MAX} className={inputClass} />
             </label>
-            {/* Honeypot: hidden from people, bots fill it in. */}
             <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
               <label>
                 website
@@ -152,7 +146,7 @@ function Mail() {
             </button>
 
             <p className="text-sm text-content-secondary leading-relaxed">
-              plain text only, up to {BODY_MAX} characters and 3 links. delivered notes are deleted after 180 days unless
+              plain text only, up to {BODY_MAX} characters and {MAX_LINKS} links. delivered notes are deleted after 180 days unless
               i keep them. your ip address is never stored, only a salted hash for spam limits, cleared after 30 days.
             </p>
           </form>

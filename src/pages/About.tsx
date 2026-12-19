@@ -27,7 +27,6 @@ function CvRow({ name, role, dates }: { name: string; role: string; dates: strin
   )
 }
 
-/** Professional life and the cv. The homepage covers everything else. */
 export default function About() {
   return (
     <>

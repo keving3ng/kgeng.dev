@@ -28,16 +28,13 @@ const letterFrom = (event: Event): HTMLElement | null =>
   event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-letter]') : null
 
 export interface Letters {
-  /** Squashes a letter, e.g. when somebody steps on it. */
   press: (element: HTMLElement, speed: number) => void
-  /** How far a letter is squashed right now. 0 is not at all. */
   pressOf: (element: HTMLElement) => number
   isCrooked: (element: HTMLElement) => boolean
   straighten: (element: HTMLElement) => void
   stop: () => void
 }
 
-/** Letters squash under the mouse, and get knocked crooked or straight when tapped. */
 export function startLetters(root: HTMLElement): Letters {
   const listeners = new AbortController()
   const letters = new Map<HTMLElement, Letter>()

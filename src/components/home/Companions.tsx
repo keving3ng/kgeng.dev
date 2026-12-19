@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { usePage } from '../../contexts/PageContext'
 
-/** Kevin, leon and a volleyball, who live on the headings. Loads after the text, and the page works without them. */
 export default function Companions() {
   const { scrollerRef, body, still } = usePage()
   const svgRef = useRef<SVGSVGElement>(null)

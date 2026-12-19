@@ -1,5 +1,3 @@
--- Trips CMS schema for Cloudflare D1
-
 CREATE TABLE IF NOT EXISTS trips (
   id TEXT PRIMARY KEY,
   slug TEXT UNIQUE NOT NULL,

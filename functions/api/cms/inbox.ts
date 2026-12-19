@@ -2,15 +2,6 @@ import { errorResponse, jsonResponse, logger } from '../_shared'
 import { deleteExpiredMailNotes, isMissingStarredColumn, listInboxNotes } from '../mail/_inbox'
 import { TripsEnv, guardRequest, handleOptions } from '../trips/_helpers'
 
-/**
- * GET /api/cms/inbox — Kevin's mail room inbox (SITE-50, docs/mail-room.md build ticket 4).
- * Auth: `Authorization: Bearer <ADMIN_SECRET>` (the CMS passcode; Bullpen secrets are rejected).
- * First deletes notes past the 180-day retention (unless starred), then returns
- * 200 { notes: [{ id, receipt_code, body, name, reply_to, status, label, starred, created_at,
- * delivered_at, read_at }] }, newest first, at most 500. Never returns the IP hash; never cached.
- * Note text is private, untrusted visitor data.
- */
-
 export const onRequestOptions = handleOptions
 
 export const onRequestGet: PagesFunction<TripsEnv> = async ({ request, env }) => {

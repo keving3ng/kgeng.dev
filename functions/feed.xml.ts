@@ -13,7 +13,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   let posts: FeedPost[] = []
   if (DB) {
     try {
-      // Same posts the writing page lists: bullpen-sourced posts have their own page.
       const { results } = await DB.prepare(
         "SELECT title, slug, date FROM posts WHERE published = 1 AND source != 'bullpen' ORDER BY COALESCE(date, created_at) DESC, created_at DESC",
       ).all<FeedPost>()
@@ -31,5 +30,4 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   })
 }
 
-/** HEAD gets the same answer; without it HEAD falls through to the catch-all 404 (SITE-79). */
 export const onRequestHead = onRequestGet

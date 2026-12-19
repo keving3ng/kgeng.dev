@@ -1,8 +1,6 @@
 import type { RoomId } from './building'
 import type { Good } from './goods'
 
-/** Spots where somebody can do something. */
-
 export type Activity =
   | 'stand' | 'talk' | 'type' | 'read' | 'run' | 'lift' | 'eat' | 'play' | 'knead' | 'throw' | 'nap' | 'selfie' | 'dizzy'
 
@@ -12,7 +10,6 @@ export type StationKind =
 export interface Station {
   kind: StationKind
   room: RoomId
-  /** From the left of the room. */
   x: number
   activity: Activity
   facing: 1 | -1

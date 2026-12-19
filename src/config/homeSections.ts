@@ -8,14 +8,12 @@ import TripsSection from '../components/home/TripsSection'
 import WritingSection from '../components/home/WritingSection'
 
 export interface HomeSection {
-  /** Also the section's anchor, e.g. `/#running`. */
   id: string
   title: string
   scene: SceneId
   Component: ComponentType
 }
 
-/** Homepage sections in reading order. To add one, write its component and add a line here. */
 export const homeSections: HomeSection[] = [
   { id: 'bullpen', title: 'bullpen', scene: 'bullpen', Component: BullpenSection },
   { id: 'factory', title: 'software factory', scene: 'factory', Component: FactorySection },

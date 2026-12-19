@@ -8,9 +8,7 @@ export interface CommandContext {
 
 export interface CommandResult {
   output: string[]
-  /** Internal route to navigate to. */
   navigate?: string
-  /** External URL to open in a new tab. */
   open?: string
   clear?: boolean
   theme?: ThemeId | 'toggle'

@@ -5,15 +5,12 @@ import type { BakeryNews } from './live'
 import type { Person } from './person'
 import type { Activity } from './stations'
 
-/** Where somebody is in the drawing right now. `place` is where they really are, null between rooms or in the lift. */
 export interface Whereabouts {
   id: CharacterId
   state: Person['state']
   activity: Activity
   place: RoomId | null
-  /** Where a walker is going. */
   headingTo: RoomId | null
-  /** Out in the truck. */
   driving: boolean
 }
 
@@ -36,13 +33,11 @@ function listNames(ids: CharacterId[]): string {
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join()
 }
 
-/** Who is in a room right now, or nobody. */
 export function describeRoom(room: RoomId, crew: Whereabouts[]): string {
   const inside = crew.filter(({ state, place }) => state !== 'away' && place === room).map(({ id }) => id)
   return inside.length > 0 ? `in here now: ${listNames(inside)}.` : 'in here now: nobody.'
 }
 
-/** What somebody is up to in the drawing. */
 export function describeDrawn({ state, activity, place, headingTo, driving }: Whereabouts): string {
   if (driving) return 'out driving the truck.'
   if (state === 'away') return 'gone home for the night.'
@@ -52,7 +47,6 @@ export function describeDrawn({ state, activity, place, headingTo, driving }: Wh
   return place === null ? `${DOING[activity]}.` : `${DOING[activity]} in ${PLACES[place]}.`
 }
 
-/** What the real agent behind somebody is doing, from the Bullpen feed. Null for anybody without one. */
 export function describeReal(id: CharacterId, news: BakeryNews | null, snapshot: BullpenSnapshot | null): string | null {
   if (id !== 'leon' && !BAKERS.has(id)) return null
   if (!news) return 'checking…'

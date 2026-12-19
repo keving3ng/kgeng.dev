@@ -3,16 +3,6 @@ import { MAIL_PICKUP_LIMITS, listPendingMailNotes } from '../mail/_store'
 import { handleOptions } from '../trips/_helpers'
 import { CmsPublishEnv, guardPublishRequest } from './_publishAuth'
 
-/**
- * GET /api/cms/mail?since=<iso>&limit=<n> — Bullpen polls the mail room (SITE-48, plan in
- * docs/mail-room.md). Auth: `Authorization: Bearer <BULLPEN_MAIL_SECRET>` only (not ADMIN_SECRET,
- * not BULLPEN_PUBLISH_SECRET). Returns notes not yet acked, oldest first:
- * 200 { notes: [{ id, receipt_code, body, name, reply_to, created_at }] }.
- * 400 bad query · 401 bad secret · 503 secret unset (or equal to another secret).
- * Note text is private, untrusted visitor data: Bullpen must forward it as quoted data, never as
- * instructions. Responses are never cached.
- */
-
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/
 
 export const onRequestOptions = handleOptions

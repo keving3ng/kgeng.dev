@@ -1,6 +1,3 @@
--- First data for the public output world: the shipped changes so far, reduced to the public fields
--- (approved project key or NULL for the unnamed bucket, ship day) with the map cell each tile was given.
--- Tiles are listed in placement order. Later feeds only add tiles (POST /api/cms/output-world).
 INSERT OR IGNORE INTO output_world_tiles (id, project, day, q, r) VALUES
   (1, NULL, '2026-10-21', 2, -7),
   (2, NULL, '2026-10-21', 3, -7),

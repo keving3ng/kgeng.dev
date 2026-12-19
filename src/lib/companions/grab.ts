@@ -3,7 +3,6 @@ import type { Point } from '../living/outline'
 interface GrabHandlers {
   onLift: () => void
   onMove: (at: Point) => void
-  /** `speed` is how fast it was thrown, per second. */
   onDrop: (speed: Point) => void
   onTap: (at: Point) => void
 }
@@ -13,7 +12,6 @@ const REMEMBERED_MOVES = 5
 const STILL_AFTER_MS = 90
 const MIN_THROW_SECONDS = 0.016
 
-/** Tap, or pick up and throw. `locate` turns an event into a spot on the page. */
 export function makeGrabbable(element: SVGElement, locate: (event: PointerEvent) => Point, { onLift, onMove, onDrop, onTap }: GrabHandlers, signal: AbortSignal): void {
   let start: Point | null = null
   let lifted = false

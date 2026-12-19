@@ -116,7 +116,6 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
       )
 
     case 'image': {
-      // Use proxy for Notion-hosted images (they expire after ~1 hour)
       const url =
         block.image.type === 'external'
           ? block.image.external.url
@@ -144,7 +143,6 @@ function BlockRenderer({ block }: { block: NotionBlock }) {
           ? block.video.external.url
           : block.video.file.url
 
-      // Handle YouTube embeds
       const youtubeMatch = url.match(
         /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&]+)/
       )

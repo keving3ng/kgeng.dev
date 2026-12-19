@@ -1,6 +1,5 @@
 export type SyncBody = { ok: true; notionPageId: string | undefined } | { ok: false; message: string }
 
-/** An empty body means "sync every post". Anything else must be JSON that names at most one page. */
 export function parseSyncBody(text: string): SyncBody {
   if (text.trim() === '') return { ok: true, notionPageId: undefined }
 

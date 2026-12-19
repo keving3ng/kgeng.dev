@@ -14,7 +14,6 @@ export function getTripCorsHeaders(request: Request): Record<string, string> {
   }
 }
 
-/** CORS preflight handler; export it as `onRequestOptions` from each CMS/trips route. */
 export async function handleOptions({ request }: { request: Request }): Promise<Response> {
   return new Response(null, { status: 204, headers: getTripCorsHeaders(request) })
 }

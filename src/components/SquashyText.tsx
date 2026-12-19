@@ -2,7 +2,6 @@ interface SquashyTextProps {
   text: string
 }
 
-/** Letters that squash and tilt (src/lib/living/letters.ts). Screen readers skip them: put the text in the heading's aria-label. */
 export default function SquashyText({ text }: SquashyTextProps) {
   return (
     <span aria-hidden="true">

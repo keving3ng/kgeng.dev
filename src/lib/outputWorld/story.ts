@@ -1,24 +1,17 @@
-/**
- * A project's story from its public ship days (SITE-67): what /world shows when you open a project.
- * Input is only what the public feed carries (a day per change, plus a public title when Bullpen sends one).
- */
 import { dayFromSerial, daySerial } from './stats'
 
 export interface StoryChange {
   day: string
-  /** Public one-line summary of the change; absent until the feed carries it. */
   title?: string | null
 }
 
 export interface StoryDay {
   day: string
   changes: StoryChange[]
-  /** 1-based number of this project's first change on this day. */
   firstNumber: number
 }
 
 export interface Milestone {
-  /** 1 is the first ship. */
   n: number
   day: string
   title: string | null
@@ -27,7 +20,6 @@ export interface Milestone {
 export interface Span {
   start: string
   end: string
-  /** Calendar days from start to end inclusive. */
   days: number
 }
 
@@ -39,17 +31,13 @@ export interface Story {
   first: string
   last: string
   changes: number
-  /** Days with at least one change. */
   activeDays: number
-  /** Calendar days from the first change to the last, inclusive. */
   spanDays: number
   days: StoryDay[]
   milestones: Milestone[]
   busiest: { day: string; changes: number }
-  /** Days in a row with changes, two days or longer, oldest first. */
   runs: Run[]
   bestRun: Run
-  /** Gaps between ship days of at least QUIET_DAYS days, oldest first. */
   quiets: Span[]
   longestQuiet: Span | null
 }
@@ -61,7 +49,6 @@ function span(start: number, end: number): Span {
   return { start: dayFromSerial(start), end: dayFromSerial(end), days: end - start + 1 }
 }
 
-/** Changes may arrive in any order; the story is told oldest first. Returns null for no changes. */
 export function storyOf(changes: readonly StoryChange[]): Story | null {
   if (changes.length === 0) return null
   const sorted = changes.map((change, i) => ({ change, i })).sort((a, b) => a.change.day.localeCompare(b.change.day) || a.i - b.i).map(({ change }) => change)
@@ -113,12 +100,10 @@ export function storyOf(changes: readonly StoryChange[]): Story | null {
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
-/** "oct 21" */
 export function shortDay(day: string): string {
   return `${MONTHS[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`
 }
 
-/** "oct 21 – 24", "oct 30 – nov 2", or one day. */
 export function spanLabel({ start, end }: Span): string {
   if (start === end) return shortDay(start)
   return start.slice(0, 7) === end.slice(0, 7) ? `${shortDay(start)} – ${Number(end.slice(8, 10))}` : `${shortDay(start)} – ${shortDay(end)}`

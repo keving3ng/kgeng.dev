@@ -9,7 +9,6 @@ function listNames(ids: CharacterId[]): string {
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join()
 }
 
-/** One line about what is really going on. */
 export function describeNews(news: BakeryNews, snapshot: BullpenSnapshot | null): string {
   if (!news.open || !snapshot) return 'closed for the night. the real office hasn’t checked in.'
   const working = [...news.working]

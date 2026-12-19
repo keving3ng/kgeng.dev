@@ -1,9 +1,7 @@
-/** Server-side Cloudflare Turnstile check (https://developers.cloudflare.com/turnstile/get-started/server-side-validation/). */
 import { logger } from '../_shared'
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 
-/** True only when Cloudflare confirms the token; any error counts as a failed check. */
 export async function verifyTurnstile(secret: string, token: string, ip: string | null): Promise<boolean> {
   const form = new FormData()
   form.append('secret', secret)

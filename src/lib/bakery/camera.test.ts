@@ -14,7 +14,6 @@ describe('fly (SITE-65: no detour through the middle of the bakery)', () => {
     const goal = closeUp(building, target, STAGE)
     const camera: View = { ...start }
     const trip = startFlight(camera, goal, target)
-    // The point of the drawing at the spot on screen where the target ends up.
     const aim = ({ x, y, scale }: View) => ({ x: x + (target.x - goal.x) * goal.scale / scale, y: y + (target.y - goal.y) * goal.scale / scale })
     const first = aim(start)
     const along = { x: target.x - first.x, y: target.y - first.y }
@@ -26,7 +25,6 @@ describe('fly (SITE-65: no detour through the middle of the bakery)', () => {
       const distance = Math.hypot(target.x - now.x, target.y - now.y)
       const offPath = Math.abs(along.x * (now.y - first.y) - along.y * (now.x - first.x)) / length
       expect(distance, `frame ${frames}`).toBeLessThan(lastDistance)
-      // Staying on the straight line means it only crosses the middle of the building if that lies on the way.
       expect(offPath, `frame ${frames}`).toBeLessThan(0.01)
       expect(camera.scale, `frame ${frames}`).toBeGreaterThan(lastScale)
       lastDistance = distance

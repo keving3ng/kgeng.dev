@@ -2,20 +2,16 @@ import { panelOutline, smoothPath, type Point } from './outline'
 import { Skin } from './skin'
 
 export interface LivingPageParts {
-  /** Positions are measured from this element's top left corner. */
   wall: HTMLElement
   panel: HTMLElement
   flesh: SVGPathElement
-  /** Invisible, thick copy of the edge that can be grabbed. */
   rim: SVGPathElement
 }
 
 const STEP_SECONDS = 1 / 60
 const MAX_FRAME_SECONDS = 0.05
-/** Breathing is slow, so it only needs half the frames. */
 const IDLE_FRAME_MS = 30
 const LIVELY_MS = 1500
-/** Nobody is touching the page: save their battery until they do. */
 const REST_AFTER_MS = 60_000
 const MAX_PULL = 170
 const TAP_DISTANCE = 6
@@ -26,12 +22,10 @@ const SCROLL_SWAY = 0.03
 const clamp = (value: number, limit: number): number => Math.max(-limit, Math.min(limit, value))
 
 export interface LivingPage {
-  /** Pushes the edge near a point on screen. */
   poke: (at: Point, push: Point) => void
   stop: () => void
 }
 
-/** Brings the page panel to life. With `still`, draws it once per resize and nothing moves. */
 export function startLivingPage({ wall, panel, flesh, rim }: LivingPageParts, still: boolean): LivingPage {
   const skin = new Skin()
   const listeners = new AbortController()
@@ -53,7 +47,6 @@ export function startLivingPage({ wall, panel, flesh, rim }: LivingPageParts, st
       left: panel.offsetLeft - margin,
       top,
       right,
-      // Off the bottom of the screen on phones, so no gap shows while it breathes.
       bottom: floating ? panel.offsetTop + panel.offsetHeight + margin : wall.clientHeight + 50,
       radius: floating ? 46 : 28,
     })

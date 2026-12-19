@@ -1,4 +1,3 @@
-/** How far something is squashed (0 is not at all) and how fast that is changing. */
 export interface Squash {
   press: number
   speed: number
@@ -10,7 +9,6 @@ const MAX_STRETCH = -0.25
 const MAX_PRESS = 0.6
 const MAX_FRAME_SECONDS = 0.033
 
-/** Moves a squash on by one frame. Returns false once it has settled. */
 export function stepSquash(squash: Squash, seconds: number): boolean {
   squash.speed += (-squash.press * STIFFNESS - squash.speed * DAMPING) * seconds
   squash.press = Math.max(MAX_STRETCH, Math.min(MAX_PRESS, squash.press + squash.speed * seconds))
@@ -25,7 +23,6 @@ export interface Loop {
   stop: () => void
 }
 
-/** Runs `tick` every frame until it returns false. */
 export function createLoop(tick: (seconds: number) => boolean): Loop {
   let frame = 0
   let last = 0

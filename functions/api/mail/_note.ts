@@ -1,18 +1,8 @@
-/**
- * Mail room note validation (SITE-47, plan in docs/mail-room.md §3).
- *
- * Notes are private, untrusted plain text from visitors. They are stored raw (control characters
- * removed) and must be escaped wherever they are rendered; nothing here ever interprets them.
- */
+import { MAIL_FIELD_LIMITS } from '../../../src/lib/mailFieldLimits'
 
 export const MAIL_LIMITS = {
-  BODY_MAX: 2000,
-  NAME_MAX: 80,
-  REPLY_TO_MAX: 200,
-  MAX_LINKS: 3,
-  /** Sends faster than this after the form opened are treated as bots and silently dropped. */
+  ...MAIL_FIELD_LIMITS,
   MIN_ELAPSED_MS: 3000,
-  /** Raw request body cap; generous next to the field limits. */
   MAX_REQUEST_BYTES: 16_384,
 } as const
 
@@ -25,12 +15,19 @@ export interface MailNoteInput {
 
 export type ParsedMailRequest =
   | { kind: 'note'; note: MailNoteInput }
-  /** Honeypot filled or sent too fast: answer like a success, store nothing. */
   | { kind: 'drop' }
   | { kind: 'invalid'; message: string }
 
-// C0 controls and DEL, except tab and newline (and \r, normalised below).
-const CONTROL_CHARS = /[\u0000-\u0008\u000B-\u001F\u007F]/g // eslint-disable-line no-control-regex
+const TAB = 0x09
+const NEWLINE = 0x0a
+const LAST_C0_CONTROL = 0x1f
+const DELETE = 0x7f
+
+function isStrippedControl(ch: string): boolean {
+  const code = ch.codePointAt(0) ?? 0
+  if (code === TAB || code === NEWLINE) return false
+  return code <= LAST_C0_CONTROL || code === DELETE
+}
 const LINK = /\bhttps?:\/\/|\bwww\./gi
 
 function charLength(s: string): number {
@@ -38,7 +35,7 @@ function charLength(s: string): number {
 }
 
 function cleanText(raw: string, singleLine: boolean): string {
-  let s = raw.replace(/\r\n?/g, '\n').replace(CONTROL_CHARS, '')
+  let s = [...raw.replace(/\r\n?/g, '\n')].filter((ch) => !isStrippedControl(ch)).join('')
   if (singleLine) s = s.replace(/[\n\t]+/g, ' ')
   return s.trim()
 }
@@ -55,7 +52,6 @@ function optionalField(
   return { ok: true, value: value || null }
 }
 
-/** Validate a decoded POST /api/mail body. */
 export function parseMailRequest(raw: unknown): ParsedMailRequest {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     return { kind: 'invalid', message: 'body must be a json object' }
@@ -95,9 +91,8 @@ export function parseMailRequest(raw: unknown): ParsedMailRequest {
   }
 }
 
-const RECEIPT_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ' // 32 symbols, no 0/O/1/I
+const RECEIPT_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 
-/** Short receipt code shown to the visitor, e.g. `MR-7Q3F`. */
 export function newReceiptCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(4))
   return 'MR-' + Array.from(bytes, (b) => RECEIPT_ALPHABET[b & 31]).join('')

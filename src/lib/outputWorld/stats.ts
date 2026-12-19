@@ -1,11 +1,7 @@
-/** Totals and streaks over ship days (YYYY-MM-DD). Shared by the API and the page. */
-
 const MS_PER_DAY = 86_400_000
 
 export interface Streaks {
-  /** Days in a row with a change, ending today (or yesterday, if nothing has shipped yet today). */
   current: number
-  /** Longest run of days in a row with a change. */
   best: number
 }
 

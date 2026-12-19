@@ -1,10 +1,5 @@
 import { profileShape, type StoredRun } from './runLog'
 
-/**
- * What POST /api/cms/runs accepts: `{ version: 1, runs: [{ id, startedAt, meters, movingSeconds, altitude?, speed? }] }`.
- * Samples are turned into a shape here, so only the shape is stored. Anything else is refused.
- */
-
 export const MAX_RUNS = 500
 const MAX_SAMPLES = 5000
 const RUN_FIELDS = new Set(['id', 'startedAt', 'meters', 'movingSeconds', 'altitude', 'speed'])

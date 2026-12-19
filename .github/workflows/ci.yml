@@ -6,7 +6,6 @@ on:
   pull_request:
   workflow_dispatch:
 
-# One run per PR/branch; cancel older runs when a new commit is pushed (saves minutes).
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true

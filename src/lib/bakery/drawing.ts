@@ -12,20 +12,16 @@ import { ROOM_NAMES } from './rooms'
 import { shell, surroundings } from './shellArt'
 import { TOYS } from './toys'
 
-/** Draws the crew and their building into the stage. */
-
 const SVG = 'http://www.w3.org/2000/svg'
 const FIGURE_SCALE = 1.18
 const LABEL_PIXELS = 12
 const PUFFS = 4
-/** How far along the oven its chimney comes out of the roof. */
 const OVEN_FLUE = 60
 const PAPER_BALLS = 7
 const FLYING_GOODS = 8
 const LIFT_CAR =
   '<path data-cable="" stroke="#d9dfea" stroke-width="2"/><path d="M-27 0h54v7h-54z" fill="#ffd873"/><path d="M-27 7h54v4h-54z" fill="#b57700"/><path d="M-24 0v-80M24 0v-80" stroke="#ffd873" stroke-width="3"/><path d="M-27-82h54v6h-54z" fill="#ffd873"/>'
 const STARS = 46
-/** A paddle, with its face at 0 0 and its handle down towards the player's hand. */
 const PADDLE = '<g><path d="M0 0l-7 10" stroke="#7a3f24" stroke-width="3.5" stroke-linecap="round"/><circle r="7" fill="#e8322b" stroke="#2a1636" stroke-width="1.5"/></g>'
 const PADDLE_SWING_DEGREES = 35
 const CARRIED_OVERHEAD: readonly string[] = ['dough', 'ticket']
@@ -124,7 +120,6 @@ export class Drawing {
     move(this.part('chimney'), { x: chimney, y: roofOver(building, chimney) })
   }
 
-  /** Keeps room names readable however far the camera is zoomed out. */
   sizeLabels(scale: number): void {
     const size = clamp(LABEL_PIXELS / scale, 12, 30)
     this.layers.back.querySelectorAll('[data-label]').forEach((group) => {
@@ -154,7 +149,6 @@ export class Drawing {
     show(this.part('night'), !open)
   }
 
-  /** Hangs the closed sign in the room being looked at, or over the front door. */
   hangClosedSign(room: RoomId | null): void {
     const { rooms } = this.building
     const at = room ? { x: rooms[room].x + ROOM_WIDTH / 2, y: rooms[room].y + ROOM_HEIGHT / 2 + 10 } : { x: rooms.cafe.x + ROOM_WIDTH / 2, y: rooms.cafe.y + 70 }
@@ -211,7 +205,6 @@ export class Drawing {
     return this.crew.people.filter((p) => p.room === room && p.state === 'busy' && p.activity === 'play').length === 2
   }
 
-  /** A ball going back and forth between two players. */
   private drawRally(name: string, room: RoomId, time: number, secondsPerHit: number, from: Point, toX: number, height: number): void {
     const ball = this.part(name)
     const playing = this.isPlaying(room)
@@ -224,7 +217,6 @@ export class Drawing {
     move(ball, arc(start, end, beat % 1, height))
   }
 
-  /** A real game when two people are at the table: the ball bounces, misses count, and the scoreboard keeps up. */
   private drawPong(time: number): void {
     const playing = this.isPlaying('pong')
     show(this.part('pong'), playing)
@@ -262,7 +254,6 @@ export class Drawing {
     move(this.part('barbell'), { x: x + 222, y: y + (lifting ? 100 - liftHeight(time) * 22 : FLOOR - 9) })
   }
 
-  /** The shared car, hanging from a cable to the top. It stays wherever it last stopped. */
   private drawLifts(): void {
     const { shaft, tower } = this.building
     const { y } = this.crew.lift
@@ -297,5 +288,4 @@ function drawGood(group: Element, good: keyof typeof GOODS | null): void {
   group.innerHTML = good ? GOODS[good] : ''
 }
 
-/** Just above somebody's head, for speech. */
 export const aboveHead = (person: Person): Point => ({ x: person.x, y: person.y - heightOf(person.id) * FIGURE_SCALE })

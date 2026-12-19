@@ -1,8 +1,6 @@
 import { CAST, type Character, type CharacterId } from './cast'
 import { HATS } from './hats'
 
-/** Draws and poses one little person. Feet are at 0 0. */
-
 const INK = '#2a1636'
 const BODY_BOTTOM = 9
 const KEVIN_EYE_HEIGHT = -53
@@ -37,19 +35,15 @@ function roundPerson({ halfWidth: w, halfHeight: h, colour, shade, mouth, hat }:
 
 export const figureMarkup = (id: CharacterId): string => (id === 'kevin' ? KEVIN : roundPerson(CAST[id]))
 
-/** How tall somebody is, hat included. */
 export const heightOf = (id: CharacterId): number => (id === 'kevin' ? 72 : 30 + CAST[id].halfHeight * 2)
 
-/** How far each foot is from standing: x forwards, y up. */
 export interface Pose {
   leftFoot: { x: number; y: number }
   rightFoot: { x: number; y: number }
   stretchX: number
   stretchY: number
-  /** Degrees. */
   lean: number
   hop: number
-  /** 1 is open. */
   eyelids: number
   look: { x: number; y: number }
 }
@@ -65,7 +59,6 @@ export const standing = (): Pose => ({
   look: { x: 0, y: 0 },
 })
 
-/** Swings the legs. `stride` is an angle that keeps growing while walking. */
 export function stepFeet(pose: Pose, stride: number, length: number, bounce: number): void {
   const swing = Math.sin(stride) * length
   const raise = Math.cos(stride) * length * 0.7
@@ -78,7 +71,6 @@ export class Figure {
   private readonly parts: Map<string, Element>
   private readonly isKevin: boolean
 
-  /** `group` must already hold `figureMarkup(id)`. */
   constructor(group: Element, id: CharacterId) {
     this.parts = new Map(Array.from(group.querySelectorAll('[data-part]'), (part) => [part.getAttribute('data-part') ?? '', part]))
     this.isKevin = id === 'kevin'

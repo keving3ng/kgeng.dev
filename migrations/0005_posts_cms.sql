@@ -1,4 +1,3 @@
--- Blog posts imported from Notion and managed in D1 CMS
 CREATE TABLE IF NOT EXISTS posts (
   id TEXT PRIMARY KEY,
   notion_page_id TEXT UNIQUE,

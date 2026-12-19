@@ -10,7 +10,6 @@ function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable]') !== null
 }
 
-/** The old site's command line. Nothing links to it: press ` to open it, esc to close. */
 export default function HiddenTerminal() {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const location = useLocation()

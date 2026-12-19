@@ -1,29 +1,17 @@
-/**
- * The public output-world feed: what Bullpen may send to kgeng.dev, and nothing more.
- *
- * One entry per shipped change, holding only the approved project key (or null for the unnamed
- * bucket) and the day it shipped. No ticket ids, titles, authors, usage or times of day. Every
- * level rejects unknown fields, so a sender bug that adds private detail fails loudly (400)
- * instead of being stored.
- */
 import { PUBLIC_PROJECT_NAMES } from '../outputCity/publicNames'
 
 export const FEED_VERSION = 1
 export const MAX_FEED_CHANGES = 5000
 
-/** First and last year a ship day may fall in; rejects typos like 0026-12-01. */
 const MIN_YEAR = 2020
 const MAX_YEAR = 2100
 const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
-/** ISO 8601 UTC ending in Z, with optional milliseconds. */
 const ISO_UTC_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/
 const FEED_KEYS = ['version', 'generated_at', 'changes']
 const CHANGE_KEYS = ['project', 'day']
 
 export interface FeedChange {
-  /** An approved project key, or null for changes that belong to no approved project. */
   project: string | null
-  /** Calendar day the change shipped, YYYY-MM-DD. */
   day: string
 }
 
@@ -50,7 +38,6 @@ function requireExactRecord(value: unknown, label: string, keys: string[]): Reco
   return value
 }
 
-/** True for a real calendar day inside the accepted years. */
 export function isValidDay(value: string): boolean {
   const match = DAY_PATTERN.exec(value)
   if (!match) return false
@@ -87,7 +74,6 @@ function parseFeed(raw: unknown): OutputWorldFeed {
   return { version: FEED_VERSION, generated_at: generatedAt, changes: record.changes.map(parseChange) }
 }
 
-/** Validates a raw feed and rebuilds it from allowlisted fields only. */
 export function parseOutputWorldFeed(raw: unknown): FeedParseResult {
   try {
     return { ok: true, feed: parseFeed(raw) }

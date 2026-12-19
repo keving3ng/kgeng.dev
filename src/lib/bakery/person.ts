@@ -11,21 +11,15 @@ export interface Person {
   character: Character
   x: number
   y: number
-  /** Null while outside on the pavement. */
   room: RoomId | null
   facing: 1 | -1
   state: 'busy' | 'walking' | 'held' | 'falling' | 'away'
   activity: Activity
-  /** Until a busy person is done. */
   secondsLeft: number
-  /** What happens on arrival, or when done. Without it they decide for themselves. */
   then: (() => void) | null
   goal: Point
-  /** In the lift car. The lift moves them up and down. */
   riding: boolean
-  /** Which place in the shaft they stand in while queuing for or riding the lift. */
   liftSlot: number | null
-  /** Grows while walking, and drives the legs. */
   stride: number
   hop: number
   fallSpeed: number
@@ -76,7 +70,6 @@ function finish(person: Person): void {
   then?.()
 }
 
-/** Walks to the goal, by way of the lift when it is on another floor. The lift itself carries them up and down. */
 function walk(person: Person, seconds: number, shaft: number, hurry: number): void {
   const distance = person.character.speed * hurry * seconds
   const otherFloor = Math.abs(person.y - person.goal.y) > 2
@@ -105,7 +98,6 @@ function fall(person: Person, seconds: number): void {
   keepBusy(person, 'dizzy', DIZZY_SECONDS, person.then)
 }
 
-/** Moves somebody on by one frame. Returns true when they have nothing left to do. */
 export function stepPerson(person: Person, seconds: number, shaft: number, hurry: number): boolean {
   person.blinkIn -= seconds
   if (person.blinkIn < -BLINK_SECONDS) person.blinkIn = between(2, 6)

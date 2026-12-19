@@ -18,7 +18,6 @@ interface BakeryProps {
   scene: SceneId
 }
 
-/** A window into the bakery on the homepage, and the whole building on its own page. The page works without it. */
 export default function Bakery({ wallRef, view, scene }: BakeryProps) {
   const navigate = useNavigate()
   const stage = useRef<HTMLDivElement>(null)

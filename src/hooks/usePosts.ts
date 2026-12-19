@@ -3,7 +3,6 @@ import type { Post, PostWithContent } from '../types/post'
 import { getPosts, getPost } from '../services/posts'
 import { DEV_REFRESH_INTERVAL } from '../config/constants'
 
-/** Last list fetched, so going back to a page shows it at once and keeps its scroll position. */
 let lastPosts: Post[] | null = null
 
 export function usePosts() {
@@ -25,7 +24,6 @@ export function usePosts() {
   useEffect(() => {
     fetchPosts()
 
-    // Auto-refresh in development only
     if (import.meta.env.DEV) {
       const interval = setInterval(fetchPosts, DEV_REFRESH_INTERVAL)
       return () => clearInterval(interval)

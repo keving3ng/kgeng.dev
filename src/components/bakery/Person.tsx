@@ -8,7 +8,6 @@ interface PersonProps {
   style?: CSSProperties
 }
 
-/** One of the staff, standing still. */
 export default function Person({ id, className, style }: PersonProps) {
   const groupRef = useRef<SVGGElement>(null)
 

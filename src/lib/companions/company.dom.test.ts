@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
 import { createPageBody } from '../../contexts/PageContext'
 import { Company } from './company'
@@ -31,7 +30,6 @@ describe('Company keep-ups (SITE-58)', () => {
   })
 })
 
-/** Mulberry32: a small seeded stand-in for Math.random. */
 function seeded(seed: number): () => number {
   let a = seed
   return () => {
@@ -44,7 +42,6 @@ function seeded(seed: number): () => number {
 
 const HEADING = { element: {} as Element, left: 100, right: 700, top: 300, steps: [{ element: {} as HTMLElement, left: 100, right: 700, top: 300 }], height: 0 }
 
-/** Ten quiet minutes: how often each friend starts something else (a new state or pastime). */
 function activityChanges(seed: number): Record<'kevin' | 'leon', number> {
   vi.spyOn(Math, 'random').mockImplementation(seeded(seed))
   const company = new Company(createPageBody())
@@ -63,7 +60,6 @@ function activityChanges(seed: number): Record<'kevin' | 'leon', number> {
   return counts
 }
 
-/** Measured on the code before SITE-57: seeds 1 to 5, ten minutes each. */
 const BEFORE = { kevin: 527, leon: 442 }
 
 describe('Company pace (SITE-57)', () => {

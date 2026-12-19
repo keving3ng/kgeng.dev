@@ -2,12 +2,6 @@ import type { Good } from './goods'
 import type { Hat } from './hats'
 import type { StationKind } from './stations'
 
-/**
- * Who lives in the bakery: looks, personality and what they do when there is no work.
- * To add someone, add an id and an entry here, and their project's key to PROJECT_BAKERS.
- * kwant stays out of every room (Kevin's call).
- */
-
 export type CharacterId =
   | 'leon' | 'bullpen' | 'workbench' | 'kegrun' | 'overpour' | 'matchamap' | 'vball' | 'vivi' | 'vivoot' | 'keg' | 'temp' | 'kevin'
 
@@ -15,24 +9,19 @@ export type Pastime = StationKind | 'nap' | 'pace' | 'selfie'
 
 export interface Character {
   name: string
-  /** Colour of the body, and a darker one for the legs. */
   colour: string
   shade: string
   halfWidth: number
   halfHeight: number
-  /** Walking speed, per second. A room is 300 wide. */
   speed: number
   bounce: number
   hat: Hat | null
   mouth: 'flat' | 'smile' | 'wave' | 'open'
-  /** What they bake, if they bake. */
   good: Good | null
   job: string
   trait: string
   lines: string[]
-  /** Pastimes and how much they like each one. */
   likes: Partial<Record<Pastime, number>>
-  /** Their page under /work, if they have one. */
   projectSlug?: string
 }
 
@@ -113,7 +102,6 @@ export const CAST: Record<CharacterId, Character> = {
 
 export const CHARACTER_IDS = Object.keys(CAST) as CharacterId[]
 
-/** Bullpen project key to the baker who looks after it. Projects that are not listed have no baker. */
 export const PROJECT_BAKERS: ReadonlyMap<string, CharacterId> = new Map([
   ['bullpen', 'bullpen'],
   ['workbench', 'workbench'],
@@ -123,7 +111,6 @@ export const PROJECT_BAKERS: ReadonlyMap<string, CharacterId> = new Map([
   ['vball-tracker', 'vball'],
   ['vivisualizer', 'vivi'],
   ['vivoot', 'vivoot'],
-  // Small jobs go to the temp.
   ['claudespace', 'temp'],
   ['icloud-mover', 'temp'],
   ['keg-discord', 'temp'],
@@ -134,7 +121,6 @@ export const PROJECT_BAKERS: ReadonlyMap<string, CharacterId> = new Map([
   ['tv-but-better', 'temp'],
 ])
 
-/** Who looks after a project on /work: its own baker, else whoever has it in PROJECT_BAKERS, else the temp. */
 export function bakerOfProject(slug: string): CharacterId {
   const own = CHARACTER_IDS.find((id) => CAST[id].projectSlug === slug)
   return own ?? PROJECT_BAKERS.get(slug) ?? 'temp'

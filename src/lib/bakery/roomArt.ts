@@ -1,14 +1,8 @@
 import type { RoomId } from './building'
 
-/**
- * The drawings, as svg markup. Every room is 300 by 170 with its floor at 154.
- * `data-good="donut"` is an empty group that gets that piece of baking drawn into it.
- */
-
 export const PATTERNS =
   '<pattern id="bakery-stripe" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M0 0h9v22H0z" fill="#fff" opacity=".13"/></pattern><pattern id="bakery-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3" fill="#fff" opacity=".3"/><circle cx="18" cy="18" r="3" fill="#fff" opacity=".3"/></pattern><pattern id="bakery-check" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M0 0h14v14H0zM14 14h14v14H14z" fill="#fff" opacity=".1"/></pattern><pattern id="bakery-tile" width="26" height="18" patternUnits="userSpaceOnUse"><path d="M0 0h26v18H0z" fill="none" stroke="#f0d6a0" stroke-width="2"/></pattern><pattern id="bakery-brick" width="36" height="24" patternUnits="userSpaceOnUse"><path d="M0 0h36M0 12h36M8 0v12M26 12v12" stroke="#463b78" stroke-width="2"/></pattern>'
 
-/** Behind the people. */
 export const ROOM_ART: Record<RoomId, string> = {
   founder:
     '<rect width="300" height="170" fill="#2f8f83"/><rect width="300" height="154" fill="url(#bakery-stripe)"/><path d="M150 0v26" stroke="#2a1636" stroke-width="2.5"/><path d="M135 40l7-15h16l7 15z" fill="#2a1636"/><circle cx="150" cy="41" r="5" fill="#fff2b8"/><path d="M137 42L104 154h92L163 42z" fill="#fff2b8" opacity=".16"/><rect x="22" y="34" width="62" height="74" fill="#ffd873"/><rect x="28" y="40" width="50" height="62" fill="#8fc7f0"/><circle cx="53" cy="66" r="13" fill="#f2c096"/><path d="M39 65c-3-19 30-21 28-2-9 0-14-2-18-4-2 4-5 5-10 6z" fill="#2a1636"/><path d="M34 102c0-26 38-26 38 0z" fill="#fff"/><path d="M220 40h66v114h-66z" fill="#7a3f24"/><path d="M226 46h54v28h-54zM226 80h54v28h-54zM226 114h54v34h-54z" fill="#57233f"/><path d="M230 74V54h7v20zM239 74V50h6v24zM247 74V57h8v17zM232 108V90h8v18zM242 108V86h6v22z" fill="#f4a3b5"/><path d="M258 74V52h6v22zM266 74V56h8v18zM252 108V92h7v16zM262 108l5-20 7 2-5 18z" fill="#ffd873"/><path d="M248 146v-12q8-10 16 0v12z" fill="#8fc7f0"/><rect y="154" width="300" height="16" fill="#7a3f24"/><path d="M0 154h300" stroke="#fff" stroke-opacity=".35" stroke-width="3"/>',
@@ -40,7 +34,6 @@ export const ROOM_ART: Record<RoomId, string> = {
     '<rect y="40" width="300" height="114" fill="transparent"/><path d="M30 154V74M256 154V74" stroke="#57233f" stroke-width="5"/><path d="M30 78q113 46 226 0" fill="none" stroke="#57233f" stroke-width="2.5"/><g transform="translate(64 89)"><ellipse cy="11" rx="11" ry="10" fill="#e8322b"/><path d="M-5 1H5M-5 21H5" stroke="#ffd873" stroke-width="3"/><path d="M0 22v7" stroke="#ffd873" stroke-width="2"/></g><g transform="translate(104 98)"><ellipse cy="11" rx="11" ry="10" fill="#e8322b"/><path d="M-5 1H5M-5 21H5" stroke="#ffd873" stroke-width="3"/><path d="M0 22v7" stroke="#ffd873" stroke-width="2"/></g><g transform="translate(144 101)"><ellipse cy="11" rx="11" ry="10" fill="#e8322b"/><path d="M-5 1H5M-5 21H5" stroke="#ffd873" stroke-width="3"/><path d="M0 22v7" stroke="#ffd873" stroke-width="2"/></g><g transform="translate(184 98)"><ellipse cy="11" rx="11" ry="10" fill="#e8322b"/><path d="M-5 1H5M-5 21H5" stroke="#ffd873" stroke-width="3"/><path d="M0 22v7" stroke="#ffd873" stroke-width="2"/></g><g transform="translate(224 88)"><ellipse cy="11" rx="11" ry="10" fill="#e8322b"/><path d="M-5 1H5M-5 21H5" stroke="#ffd873" stroke-width="3"/><path d="M0 22v7" stroke="#ffd873" stroke-width="2"/></g><path d="M4 154v-16h20v16z" fill="#b8633d"/><path d="M14 138c-16-6-14-26-12-28 8 4 12 12 12 20 0-12 6-22 14-24 2 14-4 28-14 32z" fill="#2f8f6b"/>',
 }
 
-/** In front of the people, for rooms with a desk or a counter. */
 export const ROOM_FRONT_ART: Partial<Record<RoomId, string>> = {
   founder:
     '<path d="M96 122h108v8H96z" fill="#57233f"/><path d="M102 130h96v24h-96z" fill="#7a3f24"/><rect x="118" y="132" width="64" height="14" rx="2" fill="#ffd873"/><path d="M126 139h48" stroke="#7a3f24" stroke-width="3"/><path d="M180 122v-12h14v12z" fill="#fff"/><rect x="104" y="106" width="26" height="16" rx="2" fill="#2a1636"/>',

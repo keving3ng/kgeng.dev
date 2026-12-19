@@ -5,7 +5,6 @@ import type { Activity } from './stations'
 const FAST_WALKER = 115
 const SHUT = 0.1
 
-/** What each activity looks like. `time` is in seconds. */
 const ACTIVITY_POSES: Record<Activity, (pose: Pose, person: Person, time: number) => void> = {
   stand: () => {},
   talk: (pose, { character }, time) => {
@@ -65,7 +64,6 @@ const ACTIVITY_POSES: Record<Activity, (pose: Pose, person: Person, time: number
   },
 }
 
-/** From 0 (down) to 1 (overhead). */
 export const liftHeight = (time: number): number => Math.max(0, Math.sin(time * 2.6))
 
 export function poseHeld(pose: Pose, time: number): void {

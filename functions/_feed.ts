@@ -21,7 +21,6 @@ function item(origin: string, { title, slug, date }: FeedPost): string {
   return `<item><title>${escapeXml(title.trim().toLowerCase())}</title><link>${link}</link><guid isPermaLink="true">${link}</guid>${pubDate(date)}</item>`
 }
 
-/** The /feed.xml body (RSS 2.0). Posts are expected newest first. */
 export function buildFeed(origin: string, posts: FeedPost[]): string {
   const items = posts.map((post) => item(origin, post)).join('')
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>${FEED_TITLE}</title><link>${origin}/writing</link><description>${FEED_DESCRIPTION}</description>${items}</channel></rss>\n`

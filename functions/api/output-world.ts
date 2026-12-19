@@ -2,17 +2,11 @@ import { errorResponse, guardPublicRead, jsonResponse, logger, publicCacheContro
 import { toPublicWorld } from '../../src/lib/outputWorld/publicWorld'
 import { loadTiles, loadUpdatedAt } from './output-world/_store'
 
-/**
- * GET /api/output-world — public. Returns `{ world }`: one tile per shipped change with its approved
- * project key (or null) and ship day, plus totals and streaks. `world` is null until the map has tiles.
- */
-
 interface Env {
   DB?: D1Database
 }
 
 const CACHE_SECONDS = 60
-/** Ship days are calendar days in Kevin's time zone, so "today" is too. */
 const SITE_TIME_ZONE = 'America/Toronto'
 
 function todayInSiteZone(now: Date): string {

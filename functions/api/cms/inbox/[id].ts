@@ -2,15 +2,6 @@ import { errorResponse, jsonResponse, logger } from '../../_shared'
 import { deleteInboxNote, isMissingStarredColumn, updateInboxNote, type InboxUpdate } from '../../mail/_inbox'
 import { TripsEnv, guardRequest, handleOptions } from '../../trips/_helpers'
 
-/**
- * PATCH, DELETE /api/cms/inbox/<id> — Kevin manages one mail room note (SITE-50).
- * Auth: `Authorization: Bearer <ADMIN_SECRET>` (Bullpen secrets are rejected).
- * PATCH body: `{ starred?: boolean, read?: true, archived?: boolean }` (at least one) →
- * 200 { note }. `read` sets `read_at` once and status `read`; `archived: true` → status
- * `archived`; `archived: false` moves an archived note back to the inbox as read.
- * DELETE removes the note for good → 200 { ok: true }. 400 bad body · 401 · 404 unknown id.
- */
-
 const MAX_BODY_BYTES = 1024
 
 export const onRequestOptions = handleOptions

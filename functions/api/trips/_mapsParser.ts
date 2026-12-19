@@ -69,7 +69,6 @@ export function parsePlaceFromGoogleMapsUrl(url: URL): ParsedMapsSpot {
   let lat: number | null = null
   let lng: number | null = null
 
-  // Exact place pin coordinates (!3dLAT!4dLNG) take priority over viewport (@LAT,LNG)
   const exactMatch = /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(url.href)
   if (exactMatch) {
     lat = Number(exactMatch[1])
@@ -151,10 +150,6 @@ function isValidCoordPair(lat: unknown, lng: unknown): lat is number {
 function extractEntrySpot(entry: unknown): ParsedMapsSpot | null {
   if (!Array.isArray(entry)) return null
 
-  // Standard Google Maps entitylist entry shape:
-  // entry[1] = [..., address (idx 4), [null, null, lat, lng] (idx 5), ...]
-  // entry[2] = spot name
-  // entry[3] = optional user note
   const loc = Array.isArray(entry[1]) ? entry[1] : null
   const coords = loc && Array.isArray(loc[5]) ? loc[5] : null
   const rawName = typeof entry[2] === 'string' ? entry[2].trim() : ''

@@ -5,10 +5,6 @@ import { usePage } from '../contexts/PageContext'
 const READING_LINE_START = 0.25
 const READING_LINE_TRAVEL = 0.65
 
-/**
- * Recolours the page to match the homepage section being read.
- * The reading line slides down the screen near the end, so the last sections get a turn too.
- */
 export function useSectionScene(): void {
   const { scrollerRef, setScene } = usePage()
 

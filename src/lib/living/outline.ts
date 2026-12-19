@@ -1,5 +1,3 @@
-/** Shape of the page panel at rest, before it breathes or gets pulled. */
-
 export interface Point {
   x: number
   y: number
@@ -13,7 +11,6 @@ export interface PanelBox {
   radius: number
 }
 
-/** Points along the top edge. They come first in the outline. */
 export const TOP_POINTS = 60
 const SIDE_POINTS = 30
 const BOTTOM_POINTS = 22
@@ -33,7 +30,6 @@ function corner(centre: Point, radius: number, startDegrees: number): Point[] {
   })
 }
 
-/** Clockwise from the top left. */
 export function panelOutline({ left, top, right, bottom, radius }: PanelBox): Point[] {
   const [x0, x1, y0, y1] = [left + radius, right - radius, top + radius, bottom - radius]
   const topEdge = edge({ x: x0, y: top }, { x: x1, y: top }, TOP_POINTS)
@@ -49,7 +45,6 @@ export function panelOutline({ left, top, right, bottom, radius }: PanelBox): Po
   ]
 }
 
-/** A closed, smooth svg path through the points. */
 export function smoothPath(points: Point[]): string {
   const middle = (a: Point, b: Point): string => `${((a.x + b.x) / 2).toFixed(1)} ${((a.y + b.y) / 2).toFixed(1)}`
   const start = `M${middle(points[points.length - 1], points[0])}`

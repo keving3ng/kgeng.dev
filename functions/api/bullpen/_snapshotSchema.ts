@@ -1,15 +1,3 @@
-/**
- * Allowlist schema (version 1) for the public Bullpen office snapshot (BULLPEN-29), shown on
- * /bullpen. Agreed with Bullpen's side; Bullpen also filters private data before sending.
- *
- * The snapshot is public, so every level rejects unknown keys instead of dropping them: a
- * Bullpen bug that adds ticket text, prompts, hostnames or error text fails loudly (400) rather
- * than leaking. There are no free-text fields: only enums, ids, short labels and counts.
- *
- * `mail` (mail room build ticket 5, docs/mail-room.md) is optional so snapshots from a Bullpen that
- * does not send it yet stay valid. It is a single count: no note text, names or receipt codes.
- */
-
 export const SNAPSHOT_VERSION = 1
 
 export const AGENT_ROLES = ['chief_of_staff', 'triage', 'coordinator'] as const
@@ -22,7 +10,6 @@ export interface BullpenAgent {
   id: string
   role: AgentRole
   state: AgentState
-  /** A `projects[].key`, or null (also null for projects not on Bullpen's public allowlist). */
   project: string | null
   since: string
 }
@@ -42,7 +29,6 @@ export interface BullpenTotals {
 }
 
 export interface BullpenMail {
-  /** Mail room notes Leon delivered to Kevin today (count only). */
   delivered_today: number
 }
 
@@ -64,9 +50,7 @@ const MAX_TOTAL = 9999
 const MAX_LABEL_LENGTH = 40
 const AGENT_ID_PATTERN = /^(leon|tess|coord-[0-9]{1,2})$/
 const PROJECT_KEY_PATTERN = /^[a-z0-9-]{2,40}$/
-/** Letters, digits, space, `.` and `-` only. */
 const LABEL_PATTERN = /^[\p{L}\p{N} .-]+$/u
-/** ISO 8601 UTC ending in Z, with optional milliseconds. */
 const ISO_UTC_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/
 
 const MAX_MAIL_TODAY = 999
@@ -83,7 +67,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-/** Requires an object with every key in `keys`, optionally some of `optionalKeys`, and no others. */
 function requireExactRecord(value: unknown, label: string, keys: string[], optionalKeys: string[] = []): Record<string, unknown> {
   if (!isRecord(value)) throw new SnapshotError(`${label} must be an object`)
   const unknownKey = Object.keys(value).find((key) => !keys.includes(key) && !optionalKeys.includes(key))
@@ -196,7 +179,6 @@ function parseSnapshot(raw: unknown): BullpenSnapshot {
   }
 }
 
-/** Validates a raw snapshot and rebuilds it from allowlisted fields only. */
 export function parseBullpenSnapshot(raw: unknown): SnapshotParseResult {
   try {
     return { ok: true, snapshot: parseSnapshot(raw) }

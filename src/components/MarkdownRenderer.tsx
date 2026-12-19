@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { renderSafeMarkdown } from '../lib/markdown'
 
-/** Styles for sanitized markdown HTML, matching NotionRenderer's typography. */
 const MARKDOWN_CLASSES = [
   'text-content-secondary leading-relaxed',
   '[&_p]:mb-4',
@@ -21,7 +20,6 @@ interface MarkdownRendererProps {
   markdown: string
 }
 
-/** Renders model-written markdown; HTML is sanitized by renderSafeMarkdown before insertion. */
 export default function MarkdownRenderer({ markdown }: MarkdownRendererProps) {
   const html = useMemo(() => renderSafeMarkdown(markdown), [markdown])
   return <div className={MARKDOWN_CLASSES} dangerouslySetInnerHTML={{ __html: html }} />

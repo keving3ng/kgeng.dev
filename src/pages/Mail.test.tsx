@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -22,7 +21,6 @@ function renderMail() {
 beforeEach(() => {
   vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key')
   vi.stubGlobal('fetch', fetchMock)
-  // Fake Turnstile: passes the human check straight away.
   window.turnstile = { render: (_el, opts) => (opts.callback('tok'), 'w1'), reset: () => {}, remove: () => {} }
 })
 

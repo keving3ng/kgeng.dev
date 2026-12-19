@@ -5,12 +5,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/*
- * Every scene (src/config/scenes.ts) has a day and an evening palette: page, wall, heading, text.
- * Everything else is mixed from those four, so a new scene is one line here per theme.
- */
 @layer base {
-  /* The wall colour of the hello scene, shown until the app loads. */
   html {
     background-color: #f4a3b5;
   }
@@ -60,7 +55,6 @@
   .dark [data-scene='running'] { --color-surface: #4d1f22; --color-wall: #7a2c1c; --color-heading: #ffb08f; --color-content: #fff0ea; }
   .dark [data-scene='cafe'] { --color-surface: #4a2226; --color-wall: #2c1114; --color-heading: #ffb9aa; --color-content: #fff0ec; }
 
-  /* jonas is dark by day too. */
   .light [data-scene='jonas'] {
     color-scheme: dark;
     --color-accent: #ffb35c;
@@ -103,7 +97,6 @@
 }
 
 @layer components {
-  /* Mail room envelope on the /bullpen office map: walks from the mail slot to Kevin's desk. */
   .mail-envelope-walk {
     left: 0;
   }
@@ -129,7 +122,6 @@
     }
   }
 
-  /* The page panel scrolls, not the document: the wall stays put around it. */
   .wall {
     --panel-width: calc(100vw - 1rem);
     --page-padding: 1.25rem;
@@ -157,7 +149,6 @@
       inset: 22px max(22px, calc(50% - 540px));
     }
   }
-  /* The living skin replaces the panel's own background once it is drawn. */
   .living-skin {
     @apply pointer-events-none invisible absolute inset-0 h-full w-full;
   }
@@ -185,10 +176,6 @@
   .wall[data-alive='moving'] .rim:active {
     cursor: grabbing;
   }
-  /*
-   * Page turns (src/lib/pageTurn.ts). Only the panel's text and the bakery are captured: the rest of the page
-   * stays live, so the wall, the skin and the letters keep moving and can be clicked mid-turn.
-   */
   :root {
     view-transition-name: none;
   }
@@ -201,7 +188,6 @@
   .bakery {
     view-transition-name: bakery;
   }
-  /* Follows the live panel while its edges glide, instead of stretching a picture of it. */
   ::view-transition-group(page) {
     animation: none;
   }
@@ -217,7 +203,6 @@
     animation-duration: 300ms;
     animation-timing-function: ease;
   }
-  /* The panel's edges, and the skin drawn on them, glide to where the next page puts them (the bakery). */
   :root[data-page-turn] .page-panel {
     transition:
       top 300ms ease,
@@ -227,7 +212,6 @@
       border-radius 300ms ease,
       background-color 0.5s;
   }
-  /* The whole building covers the wall and its panel is only for screen readers: the old text just fades. */
   [data-bakery='building'] .page-panel {
     view-transition-name: none;
   }
@@ -247,9 +231,7 @@
     padding-inline: var(--page-padding);
     padding-bottom: max(4rem, env(safe-area-inset-bottom));
   }
-  /* Breaks out of .page-content to fill the bottom of the panel. */
   .run-hill {
-    /* Headroom for whoever is standing on the hill. */
     @apply pt-20;
     margin-inline: calc(50% - var(--panel-width) / 2);
     margin-bottom: calc(-1 * max(4rem, env(safe-area-inset-bottom)));
@@ -258,7 +240,6 @@
     padding-inline: max(var(--page-padding), calc(var(--panel-width) / 2 - 28rem + var(--page-padding)));
     padding-bottom: max(2rem, env(safe-area-inset-bottom));
   }
-  /* As big as fits: the panel is narrower when the bakery is beside it. */
   .home-name {
     @apply mb-6 mt-4 font-display leading-none text-heading;
     font-size: min(9rem, calc((var(--panel-width) - 2 * var(--page-padding)) * 0.187));
@@ -268,10 +249,6 @@
     font-size: min(6rem, calc((var(--panel-width) - 2 * var(--page-padding)) * 0.185));
   }
 
-  /*
-   * The bakery. On the homepage it is a window: across the top on phones, framed on tablets, and beside
-   * the page on wide screens. /bakery shows the whole building. Its drawings keep their own colours.
-   */
   .bakery-stage {
     --bakery-sky: #96d4f5;
     --bakery-hills: #6bb58e;
@@ -322,7 +299,6 @@
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
   }
-  /* Kevin, leon and the ball, who live on the homepage's headings. */
   .companions {
     @apply pointer-events-none absolute left-0 top-0 z-10 h-0 w-0;
   }
@@ -332,7 +308,6 @@
   .companion {
     cursor: grab;
     pointer-events: auto;
-    /* A swipe up or down still scrolls the page. */
     touch-action: pan-y;
   }
   .companion-ball {
@@ -348,7 +323,6 @@
   [data-bakery='window'] {
     --window-height: calc(min(47vw, 30vh) + env(safe-area-inset-top));
   }
-  /* Covers the wall, so a page turn fades the window and its strip in or out as one. */
   [data-bakery='window'] .bakery {
     @apply pointer-events-none absolute inset-0;
   }
@@ -375,7 +349,6 @@
   .bakery-news {
     @apply hidden;
   }
-  /* Says what the small window is, in its top left corner. */
   .bakery-window-label {
     @apply pointer-events-none absolute left-2 z-10 rounded-full bg-pupil px-3 py-0.5 text-xs font-semibold text-eye sm:text-sm;
     top: calc(0.5rem + env(safe-area-inset-top));
@@ -453,7 +426,6 @@
   .bakery-status {
     @apply min-h-[3rem] text-base font-semibold leading-snug;
   }
-  /* Phones on their side: the controls go beside the building. */
   @media (min-width: 600px) and (max-height: 520px) {
     [data-bakery='building'] .bakery {
       @apply flex-row;
@@ -472,7 +444,6 @@
       @apply flex min-h-0 flex-1 items-center;
     }
   }
-  /* One fixed height for every card, so the arrows pinned to its bottom stay in one spot. Long text scrolls. */
   .bakery-card {
     @apply absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 rounded-t-3xl bg-surface px-6 pt-4 text-content;
     height: min(100%, max(18rem, 50%));
@@ -489,7 +460,6 @@
   .bakery-card-steps {
     @apply grid shrink-0 grid-cols-2 gap-4;
   }
-  /* Things in the rooms that move when tapped (src/lib/bakery/toys.ts). */
   .bakery-toy {
     cursor: pointer;
     transform-box: fill-box;
@@ -506,7 +476,6 @@
     .bakery-toy.is-playing[data-toy='ring'] { animation: toy-wiggle 0.5s linear; }
     .bakery-toy.is-playing[data-toy='spin'] { animation: toy-spin 1.2s ease-out; }
   }
-  /* The agents beside each project on /work, breathing. */
   .work-baker {
     transform-origin: 50% 100%;
   }
