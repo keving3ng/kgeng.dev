@@ -10,17 +10,17 @@ function App() {
   return (
     <ThemeProvider>
       <PageTurnRouter>
-        <ErrorBoundary>
-          <Layout>
+        <Layout>
+          <ErrorBoundary>
             <Suspense fallback={null}>
-            <Routes>
-              {appRoutes.map(({ path, Component }) => (
-                <Route key={path} path={path} element={<Component />} />
-              ))}
-            </Routes>
+              <Routes>
+                {appRoutes.map(({ path, Component }) => (
+                  <Route key={path} path={path} element={<Component />} />
+                ))}
+              </Routes>
             </Suspense>
-          </Layout>
-        </ErrorBoundary>
+          </ErrorBoundary>
+        </Layout>
       </PageTurnRouter>
     </ThemeProvider>
   )

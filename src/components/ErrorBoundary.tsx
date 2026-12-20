@@ -1,59 +1,45 @@
 import { Component, ErrorInfo, ReactNode } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { paths } from '../config/paths'
 
 interface Props {
   children: ReactNode
-  fallback?: ReactNode
 }
 
 interface State {
   hasError: boolean
-  error: Error | null
 }
 
-class ErrorBoundary extends Component<Props, State> {
-  constructor(props: Props) {
-    super(props)
-    this.state = { hasError: false, error: null }
-  }
+class Boundary extends Component<Props, State> {
+  state: State = { hasError: false }
 
-  static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error }
+  static getDerivedStateFromError(): State {
+    return { hasError: true }
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error('ErrorBoundary caught an error:', error, errorInfo)
   }
 
-  handleReset = (): void => {
-    this.setState({ hasError: false, error: null })
-  }
-
   render(): ReactNode {
-    if (this.state.hasError) {
-      if (this.props.fallback) {
-        return this.props.fallback
-      }
+    if (!this.state.hasError) return this.props.children
 
-      return (
-        <div className="flex flex-col items-center justify-center min-h-[400px] p-8 text-center">
-          <h2 className="text-xl font-semibold text-content mb-2">
-            something went wrong
-          </h2>
-          <p className="text-content-secondary mb-4">
-            an unexpected error occurred while loading this page.
-          </p>
-          <button
-            onClick={this.handleReset}
-            className="px-4 py-2 bg-content text-surface rounded hover:opacity-80 transition-opacity"
-          >
-            try again
-          </button>
-        </div>
-      )
-    }
-
-    return this.props.children
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] p-8 text-center">
+        <h2 className="text-xl font-semibold text-content mb-2">something went wrong</h2>
+        <p className="text-content-secondary mb-4">an unexpected error occurred while loading this page.</p>
+        <Link
+          to={paths.home}
+          className="px-4 py-2 bg-content text-surface rounded hover:opacity-80 transition-opacity"
+        >
+          back home
+        </Link>
+      </div>
+    )
   }
 }
 
-export default ErrorBoundary
+export default function ErrorBoundary({ children }: Props) {
+  const { pathname } = useLocation()
+  return <Boundary key={pathname}>{children}</Boundary>
+}

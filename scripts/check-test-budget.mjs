@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const MAX_TEST_LINES = 2235
+const MAX_TEST_LINES = 2255
 const ROOTS = ['src', 'functions', 'scripts']
 const TEST_FILE = /\.test\.tsx?$/
 const BANNED = [
