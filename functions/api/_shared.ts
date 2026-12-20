@@ -107,36 +107,52 @@ interface RateLimitWindow {
   windowStart: number
 }
 
+function rateLimitCacheKey(request: Request, bucket: string): string {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown'
+  return `https://rate-limit.internal/${encodeURIComponent(bucket)}/${encodeURIComponent(ip)}`
+}
+
+async function readWindow(cacheKey: string, windowMs: number, now: number): Promise<RateLimitWindow> {
+  const cached = await caches.default.match(cacheKey)
+  const stored = cached ? ((await cached.json()) as Partial<RateLimitWindow>) : null
+  const windowIsCurrent =
+    typeof stored?.windowStart === 'number' && typeof stored.count === 'number' && now - stored.windowStart < windowMs
+  return windowIsCurrent
+    ? { count: stored.count as number, windowStart: stored.windowStart as number }
+    : { count: 0, windowStart: now }
+}
+
+function secondsLeftIn(window: RateLimitWindow, windowMs: number, now: number): number {
+  return Math.max(1, Math.ceil((window.windowStart + windowMs - now) / 1000))
+}
+
+async function writeWindow(cacheKey: string, window: RateLimitWindow, windowMs: number, now: number): Promise<void> {
+  await caches.default.put(
+    cacheKey,
+    new Response(JSON.stringify(window), {
+      headers: {
+        'Cache-Control': `max-age=${secondsLeftIn(window, windowMs, now)}`,
+        'Content-Type': 'application/json',
+      },
+    })
+  )
+}
+
 export async function checkRateLimit(
   request: Request,
   endpoint: string
 ): Promise<{ allowed: boolean; remaining: number }> {
   const { MAX_REQUESTS, WINDOW_SECONDS } = API_CONFIG.RATE_LIMIT
   const windowMs = WINDOW_SECONDS * 1000
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown'
-  const cacheKey = `https://rate-limit.internal/${endpoint}/${ip}`
-  const cache = caches.default
+  const cacheKey = rateLimitCacheKey(request, endpoint)
   const now = Date.now()
 
   try {
-    const cached = await cache.match(cacheKey)
-    const stored = cached ? ((await cached.json()) as Partial<RateLimitWindow>) : null
-    const windowIsCurrent =
-      typeof stored?.windowStart === 'number' && typeof stored.count === 'number' && now - stored.windowStart < windowMs
-    const current: RateLimitWindow = windowIsCurrent
-      ? { count: stored.count as number, windowStart: stored.windowStart as number }
-      : { count: 0, windowStart: now }
-
+    const current = await readWindow(cacheKey, windowMs, now)
     if (current.count >= MAX_REQUESTS) return { allowed: false, remaining: 0 }
 
     const next: RateLimitWindow = { count: current.count + 1, windowStart: current.windowStart }
-    const secondsLeft = Math.max(1, Math.ceil((next.windowStart + windowMs - now) / 1000))
-    await cache.put(
-      cacheKey,
-      new Response(JSON.stringify(next), {
-        headers: { 'Cache-Control': `max-age=${secondsLeft}`, 'Content-Type': 'application/json' },
-      })
-    )
+    await writeWindow(cacheKey, next, windowMs, now)
     return { allowed: true, remaining: MAX_REQUESTS - next.count }
   } catch (err) {
     logger.warn('rate limit cache failed; allowing the request', {
@@ -144,6 +160,40 @@ export async function checkRateLimit(
       error: err instanceof Error ? err.message : 'unknown',
     })
     return { allowed: true, remaining: MAX_REQUESTS }
+  }
+}
+
+export type FailedAttemptCheck = { allowed: true } | { allowed: false; retryAfterSeconds: number }
+
+export async function checkFailedAttempts(request: Request, bucket: string): Promise<FailedAttemptCheck> {
+  const { MAX_FAILURES, WINDOW_SECONDS } = API_CONFIG.AUTH_FAILURES
+  const windowMs = WINDOW_SECONDS * 1000
+  const now = Date.now()
+  try {
+    const current = await readWindow(rateLimitCacheKey(request, bucket), windowMs, now)
+    if (current.count < MAX_FAILURES) return { allowed: true }
+    return { allowed: false, retryAfterSeconds: secondsLeftIn(current, windowMs, now) }
+  } catch (err) {
+    logger.warn('failed-attempt cache unreadable; refusing the sign-in', {
+      bucket,
+      error: err instanceof Error ? err.message : 'unknown',
+    })
+    return { allowed: false, retryAfterSeconds: API_CONFIG.RATE_LIMIT.WINDOW_SECONDS }
+  }
+}
+
+export async function recordFailedAttempt(request: Request, bucket: string): Promise<void> {
+  const windowMs = API_CONFIG.AUTH_FAILURES.WINDOW_SECONDS * 1000
+  const cacheKey = rateLimitCacheKey(request, bucket)
+  const now = Date.now()
+  try {
+    const current = await readWindow(cacheKey, windowMs, now)
+    await writeWindow(cacheKey, { count: current.count + 1, windowStart: current.windowStart }, windowMs, now)
+  } catch (err) {
+    logger.warn('failed-attempt cache unwritable', {
+      bucket,
+      error: err instanceof Error ? err.message : 'unknown',
+    })
   }
 }
 

@@ -3,7 +3,7 @@ import { TripsEnv } from '../_helpers'
 
 export const onRequestGet: PagesFunction<TripsEnv> = async ({ request, env, params }) => {
   const corsHeaders = getCorsHeaders(request.headers.get('Origin'))
-  const rateLimit = await checkRateLimit(request, new URL(request.url))
+  const rateLimit = await checkRateLimit(request, new URL(request.url).pathname)
   if (!rateLimit.allowed) {
     return errorResponse(429, 'rate limit exceeded', corsHeaders)
   }

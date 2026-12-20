@@ -1,4 +1,14 @@
-import { getCorsHeaders, errorResponse, checkRateLimit, logger } from '../_shared'
+import {
+  getCorsHeaders,
+  errorResponse,
+  checkRateLimit,
+  checkFailedAttempts,
+  recordFailedAttempt,
+  logger,
+} from '../_shared'
+import { API_CONFIG } from '../config'
+
+const ADMIN_FAILURE_BUCKET = 'trips-admin-failed-passcode'
 
 export interface TripsEnv {
   DB?: D1Database
@@ -57,17 +67,24 @@ export async function guardRequest(
   const corsHeaders = getTripCorsHeaders(request)
   const url = new URL(request.url)
 
-  const rateLimit = await checkRateLimit(request, url)
+  const rateLimit = await checkRateLimit(request, url.pathname)
   if (!rateLimit.allowed) {
     return {
       corsHeaders,
-      error: errorResponse(429, 'rate limit exceeded', corsHeaders),
+      error: tooManyRequests(API_CONFIG.RATE_LIMIT.WINDOW_SECONDS, corsHeaders),
     }
   }
 
   if (options.requireAuth) {
+    const failures = await checkFailedAttempts(request, ADMIN_FAILURE_BUCKET)
+    if (!failures.allowed) {
+      return { corsHeaders, error: tooManyRequests(failures.retryAfterSeconds, corsHeaders) }
+    }
     const authErr = verifyAdmin(request, env, corsHeaders)
-    if (authErr) return { corsHeaders, error: authErr }
+    if (authErr) {
+      if (authErr.status === 401) await recordFailedAttempt(request, ADMIN_FAILURE_BUCKET)
+      return { corsHeaders, error: authErr }
+    }
   }
 
   if (options.requireDb !== false && !env.DB) {
@@ -79,6 +96,10 @@ export async function guardRequest(
   }
 
   return { corsHeaders }
+}
+
+function tooManyRequests(retryAfterSeconds: number, corsHeaders: Record<string, string>): Response {
+  return errorResponse(429, 'rate limit exceeded', { ...corsHeaders, 'Retry-After': String(retryAfterSeconds) })
 }
 
 export function slugify(input: string): string {

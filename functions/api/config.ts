@@ -11,5 +11,10 @@ export const API_CONFIG = {
     WINDOW_SECONDS: 60,
   },
 
+  AUTH_FAILURES: {
+    MAX_FAILURES: 5,
+    WINDOW_SECONDS: 15 * 60,
+  },
+
   NOTION_PAGE_SIZE: 100,
 } as const
