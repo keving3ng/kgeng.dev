@@ -13,7 +13,12 @@ export const onRequestGet: PagesFunction<TripsEnv> = async ({ request, env, para
   }
 
   const rawKey = String(params.key ?? '').trim()
-  const key = decodeURIComponent(rawKey)
+  let key: string
+  try {
+    key = decodeURIComponent(rawKey)
+  } catch {
+    return errorResponse(400, 'invalid media key', corsHeaders)
+  }
   if (!key || !key.startsWith('trips/')) {
     return errorResponse(400, 'invalid media key', corsHeaders)
   }
