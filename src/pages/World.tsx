@@ -8,6 +8,7 @@ import { UNNAMED_REGION } from '../lib/outputWorld/engineData'
 import type { StoryChange } from '../lib/outputWorld/story'
 import { canCreateWebgl2, mightRunWorld } from '../lib/outputWorld/webgl'
 import { paths } from '../config/paths'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { getOutputWorld } from '../services/outputWorld'
 import type { WorldHandle } from '../world3d/mount'
 import { openingHeadline } from '../world3d/headline'
@@ -55,6 +56,7 @@ function regionChanges(world: PublicWorld, region: string, count: number): Story
 }
 
 function World() {
+  usePageTitle('world')
   const rootRef = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('loading')
   const [world, setWorld] = useState<PublicWorld | null>(null)
