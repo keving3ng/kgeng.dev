@@ -147,6 +147,20 @@ const SMALL_GROUND = {
 const SKIRT_EARTH = srgb("#7a5a3c");
 const SKIRT_ROCK = srgb("#74726e");
 
+const WATER_BOX = { x0: -34, z0: -38, x1: 34, z1: 38 };
+const WATER_MARGIN = 1.5;
+const SHADOW_HALF = 36;
+const SHADOW_MARGIN = 3.5;
+
+export function waterBox({ minX, maxX, minZ, maxZ }) {
+	const x0 = Math.min(WATER_BOX.x0, Math.floor(minX - WATER_MARGIN)),
+		z0 = Math.min(WATER_BOX.z0, Math.floor(minZ - WATER_MARGIN)),
+		x1 = Math.max(WATER_BOX.x1, Math.ceil(maxX + WATER_MARGIN)),
+		z1 = Math.max(WATER_BOX.z1, Math.ceil(maxZ + WATER_MARGIN));
+	const reach = Math.max(-minX, maxX, -minZ, maxZ);
+	return { x0, z0, w: x1 - x0, h: z1 - z0, shadow: Math.max(SHADOW_HALF, Math.ceil(reach + SHADOW_MARGIN)) };
+}
+
 export function buildWorld(plan, ships, names) {
 	const cells = new Map();
 	const lakeKeys = new Set(plan.lake.map(([q, r]) => key(q, r)));
@@ -1825,6 +1839,7 @@ export function buildWorld(plan, ships, names) {
 		regions,
 		center: { x: cx, z: cz },
 		bounds: { minX, maxX, minZ, maxZ },
+		water: waterBox({ minX, maxX, minZ, maxZ }),
 		roadCells,
 		riverPath: riverUsed,
 		role,

@@ -44,8 +44,10 @@ A placed tile never moves, and new changes only add tiles. `src/lib/outputWorld/
 place that decides where an added tile lands. It is deterministic. Each project has an anchor on the map
 (already reserved for approved projects that have no changes yet); a new tile takes the free cell next to
 existing land that is cheapest for its project (near its anchor, inside its own territory, snug against
-land). The four middle cells stay water, so land around them makes the lake. The map holds tiles up to 16
-steps from the middle. The page designs terrain, roads, the river and props from the tiles (`src/world3d/design.js`),
+land). The four middle cells stay water, so land around them makes the lake. The map fills every cell up to 16
+steps from the middle first; once those are taken (813 tiles, reached on 2026-12-16) it grows one ring at a
+time, so a feed never fails for lack of room (SITE-90). The page's water and shadow area widen to fit land
+past the first 16 rings (`waterBox` in `src/world3d/design.js`). The page designs terrain, roads, the river and props from the tiles (`src/world3d/design.js`),
 so a place's buildings can change as it grows; its tiles do not.
 
 ## Code

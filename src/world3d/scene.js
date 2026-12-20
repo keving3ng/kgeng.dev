@@ -37,11 +37,7 @@ import { toCell, CIRCUM } from "./hexgrid.js";
 
 const DEG = Math.PI / 180;
 export const SEA_LEVEL = -0.2;
-const SDF_RES = 0.16,
-	SDF_X0 = -34,
-	SDF_Z0 = -38,
-	SDF_W = 68,
-	SDF_H = 76;
+const SDF_RES = 0.16;
 const SDF_MAX = 6;
 
 
@@ -463,10 +459,11 @@ export class Scene3D {
 		this.sun.castShadow = true;
 		const s = this.sun.shadow;
 		s.mapSize.set(3072, 3072);
-		s.camera.left = -36;
-		s.camera.right = 36;
-		s.camera.top = 36;
-		s.camera.bottom = -36;
+		const { shadow } = this.world.water;
+		s.camera.left = -shadow;
+		s.camera.right = shadow;
+		s.camera.top = shadow;
+		s.camera.bottom = -shadow;
 		s.camera.near = 20;
 		s.camera.far = 190;
 		s.bias = -0.0009;
@@ -478,11 +475,10 @@ export class Scene3D {
 	}
 
 	addWater() {
-		this.sdfData = new Uint8Array(
-			Math.ceil(SDF_W / SDF_RES) * Math.ceil(SDF_H / SDF_RES) * 4,
-		);
-		this.sdfCols = Math.ceil(SDF_W / SDF_RES);
-		this.sdfRows = Math.ceil(SDF_H / SDF_RES);
+		const { x0, z0, w, h } = this.world.water;
+		this.sdfCols = Math.ceil(w / SDF_RES);
+		this.sdfRows = Math.ceil(h / SDF_RES);
+		this.sdfData = new Uint8Array(this.sdfCols * this.sdfRows * 4);
 		this.sdfTex = new DataTexture(
 			this.sdfData,
 			this.sdfCols,
@@ -502,8 +498,8 @@ export class Scene3D {
 		const byKey = new Map(tiles.map((c) => [c.q + "," + c.r, c.i]));
 		for (let j = 0; j < rows; j++)
 			for (let i = 0; i < cols; i++) {
-				const x = SDF_X0 + (i + 0.5) * SDF_RES,
-					z = SDF_Z0 + (j + 0.5) * SDF_RES;
+				const x = x0 + (i + 0.5) * SDF_RES,
+					z = z0 + (j + 0.5) * SDF_RES;
 				const [q, r] = toCell(x + center.x, z + center.z);
 				const owner = byKey.get(q + "," + r);
 				if (owner !== undefined) this.texOwner[j * cols + i] = owner;
@@ -520,7 +516,7 @@ export class Scene3D {
 		const uniforms = {
 			uTime: { value: 0 },
 			uSdf: { value: this.sdfTex },
-			uSdfBox: { value: [SDF_X0, SDF_Z0, SDF_W, SDF_H] },
+			uSdfBox: { value: [x0, z0, w, h] },
 			uSun: { value: this.sunDir.clone() },
 			uFogColor: { value: this.fogColor },
 			uFogNear: { value: 90 },

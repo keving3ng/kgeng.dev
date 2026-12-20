@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { toEngineData } from '../lib/outputWorld/engineData'
 import { placeNewTiles } from '../lib/outputWorld/layout'
 import type { PublicWorld } from '../lib/outputWorld/publicWorld'
-import { buildWorld } from './design'
+import { buildWorld, waterBox } from './design'
 
 const PROJECTS: [string | null, number][] = [
   ['workbench', 14],
@@ -43,5 +43,11 @@ describe('buildWorld', () => {
   ])('designs a world for %s without failing', (_label, projects) => {
     const world = worldFrom(projects)
     expect(design(world).built.tiles).toHaveLength(world.tiles.length)
+  })
+
+  it('SITE-90: keeps the old water and shadow box for a map that fits it, and widens it for land past the edge', () => {
+    expect(waterBox({ minX: -32.01, maxX: 32.01, minZ: -27.72, maxZ: 27.72 })).toEqual({ x0: -34, z0: -38, w: 68, h: 76, shadow: 36 })
+    const grown = waterBox({ minX: -40, maxX: 38, minZ: -30, maxZ: 41 })
+    expect(grown).toEqual({ x0: -42, z0: -38, w: 82, h: 81, shadow: 45 })
   })
 })

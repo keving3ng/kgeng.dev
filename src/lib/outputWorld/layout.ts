@@ -26,7 +26,7 @@ export const LAKE_CELLS: readonly Point[] = [
   [1, -1],
 ]
 
-export const MAX_RADIUS = 16
+export const BASE_RADIUS = 16
 
 const UNLISTED_ANCHOR_RADIUS = 22
 
@@ -152,24 +152,27 @@ function costOf(occupancy: Occupancy, cell: Point, project: string | null, spine
 function frontierCells(occupancy: Occupancy, reserved: ReadonlySet<string>): Point[] {
   const seen = new Set<string>()
   const cells: Point[] = []
+  let radius = Infinity
   for (const key of occupancy.taken.keys()) {
     const [q, r] = key.split(',').map(Number)
     for (const [dq, dr] of HEX_STEPS) {
       const next = cellKey(q + dq, r + dr)
       if (seen.has(next) || occupancy.taken.has(next) || reserved.has(next)) continue
       seen.add(next)
-      if (hexRadius(q + dq, r + dr) <= MAX_RADIUS) cells.push([q + dq, r + dr])
+      cells.push([q + dq, r + dr])
+      radius = Math.min(radius, hexRadius(q + dq, r + dr))
     }
   }
-  return cells.sort(compareCells)
+  const limit = Math.max(BASE_RADIUS, radius)
+  return cells.filter(([q, r]) => hexRadius(q, r) <= limit).sort(compareCells)
 }
 
 function cellNearest(point: Point, reserved: ReadonlySet<string>): Point {
   let best: Point = [0, 0]
   let bestDistance = Infinity
-  for (let q = -MAX_RADIUS; q <= MAX_RADIUS; q++) {
-    for (let r = -MAX_RADIUS; r <= MAX_RADIUS; r++) {
-      if (hexRadius(q, r) > MAX_RADIUS || reserved.has(cellKey(q, r))) continue
+  for (let q = -BASE_RADIUS; q <= BASE_RADIUS; q++) {
+    for (let r = -BASE_RADIUS; r <= BASE_RADIUS; r++) {
+      if (hexRadius(q, r) > BASE_RADIUS || reserved.has(cellKey(q, r))) continue
       const [x, z] = worldPoint(q, r)
       const distance = Math.hypot(x - point[0], z - point[1])
       if (distance < bestDistance) {
@@ -185,7 +188,7 @@ function chooseCell(occupancy: Occupancy, project: string | null, reserved: Read
   if (occupancy.taken.size === 0) return cellNearest(anchorOf(project)[0], reserved)
   const candidates = frontierCells(occupancy, reserved)
   const [first] = candidates
-  if (first === undefined) throw new Error('the map has no free cell left')
+  if (first === undefined) throw new Error('the map has no land to grow from')
   let best = first
   let bestCost = Infinity
   for (const cell of candidates) {

@@ -10,4 +10,18 @@ export interface DesignedTile {
   props: { m: string }[]
 }
 
-export function buildWorld(plan: WorldPlan, ships: { p: number }[], names: string[]): { tiles: DesignedTile[] }
+export interface WaterBox {
+  x0: number
+  z0: number
+  w: number
+  h: number
+  shadow: number
+}
+
+export function waterBox(bounds: { minX: number; maxX: number; minZ: number; maxZ: number }): WaterBox
+
+export function buildWorld(
+  plan: WorldPlan,
+  ships: { p: number }[],
+  names: string[],
+): { tiles: (DesignedTile & { x: number; z: number })[]; water: WaterBox }

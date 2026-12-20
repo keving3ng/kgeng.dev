@@ -82,7 +82,32 @@ describe('output world routes', () => {
     expect(await res.json()).toMatchObject({ added: 0, total: SEEDED_CHANGES })
   })
 
+  it('SITE-90: POST still lands new changes once the first 16 rings are full, and a repeat adds nothing', async () => {
+    const names = [null, ...PUBLIC_PROJECT_NAMES]
+    t.raw.run('DELETE FROM output_world_tiles')
+    for (let q = -16, n = 0; q <= 16; q++) {
+      for (let r = Math.max(-16, -q - 16); r <= Math.min(16, -q + 16); r++) {
+        if (![[0, 0], [-1, 0], [0, -1], [1, -1]].some(([a, b]) => a === q && b === r)) {
+          t.raw.run('INSERT INTO output_world_tiles (project, day, q, r) VALUES (?, ?, ?, ?)', [names[n++ % names.length], '2026-12-16', q, r])
+        }
+      }
+    }
+    const before = (await getWorld(env)).world?.tiles ?? []
+    const history = [...before.map(({ project, day }) => ({ project, day })), { project: 'kgeng-dev', day: '2026-12-19' }]
+    for (const added of [1, 0]) {
+      const res = await call(onRequestPost as Handler, post(history), env)
+      expect(await res.json()).toEqual({ ok: true, added, total: 814 })
+    }
+    const after = (await getWorld(env)).world?.tiles ?? []
+    expect(after.slice(0, 813)).toEqual(before)
+    expect(after[813]).toMatchObject({ project: 'kgeng-dev', day: '2026-12-19' })
+    expect(Math.max(Math.abs(after[813].q), Math.abs(after[813].r), Math.abs(after[813].q + after[813].r))).toBe(17)
+    expect(new Set(after.map(({ q, r }) => `${q},${r}`)).size).toBe(814)
+    expect(after.every((tile) => tile.project === null || PUBLIC_PROJECT_NAMES.has(tile.project))).toBe(true)
+  })
+
   it.each([
+    ['no secret', ''],
     ['a wrong secret', 'nope'],
     ["Kevin's admin secret", ADMIN_SECRET],
   ])('POST rejects %s with 401', async (_label, token) => {
