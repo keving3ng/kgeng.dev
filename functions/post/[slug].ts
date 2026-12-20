@@ -1,4 +1,4 @@
-import { postMetaTags, postTabTitle } from '../_postMeta'
+import { SITE_DESCRIPTION, rewriteShell } from '../_pageMeta'
 import { logger } from '../api/_shared'
 import { notFound } from '../_notFound'
 
@@ -20,12 +20,8 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   try {
     const row = await DB.prepare('SELECT title FROM posts WHERE slug = ? AND published = 1').bind(slug).first<TitleRow>()
     if (!row) return notFound(shell)
-    const url = new URL(context.request.url)
-    const canonical = `${url.origin}/post/${encodeURIComponent(slug)}`
-    return new HTMLRewriter()
-      .on('title', { element: (title) => title.setInnerContent(postTabTitle(row.title)) })
-      .on('head', { element: (head) => head.append(postMetaTags(row.title, canonical), { html: true }) })
-      .transform(shell)
+    if (method === 'HEAD') return shell
+    return await rewriteShell(shell, { title: row.title, description: SITE_DESCRIPTION, type: 'article' }, `/post/${encodeURIComponent(slug)}`)
   } catch (error) {
     logger.error('Failed to add post meta tags', { endpoint: 'post-meta', slug, detail: String(error) })
     return shell

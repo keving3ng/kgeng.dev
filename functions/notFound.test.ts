@@ -38,7 +38,6 @@ describe('SITE-79: unknown pages and posts return 404 with the app shell', () =>
     ['real-post', 200],
     ['nope', 404],
   ])('post page /post/%s answers %i', async (slug, status) => {
-    vi.stubGlobal('HTMLRewriter', class { on() { return this } transform(r: Response) { return r } })
     const { db } = await createTestD1()
     await db.prepare("INSERT INTO posts (id, title, slug) VALUES ('1', 'Real', 'real-post')").run()
     const res = await postPage(context(`/post/${slug}`, { DB: db }, { slug }))
