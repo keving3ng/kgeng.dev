@@ -3,18 +3,27 @@ import { flushSync } from 'react-dom'
 import { Router } from 'react-router-dom'
 import { createBrowserHistory, type Action, type Location } from '@remix-run/router'
 import { turnPage } from '../lib/pageTurn'
+import { loadRoute } from '../config/routes'
+
+type Update = { action: Action; location: Location }
 
 export default function PageTurnRouter({ children }: { children: ReactNode }) {
   const [history] = useState(() => createBrowserHistory({ v5Compat: true }))
-  const [state, setState] = useState<{ action: Action; location: Location }>(() => ({ action: history.action, location: history.location }))
-  const latest = useRef(state)
+  const [state, setState] = useState<Update>(() => ({ action: history.action, location: history.location }))
+  const shown = useRef(state)
+  const wanted = useRef(state)
 
   useLayoutEffect(
     () =>
       history.listen((update) => {
-        const from = latest.current.location.pathname
-        latest.current = update
-        turnPage(() => flushSync(() => setState(latest.current)), from, update.location.pathname)
+        wanted.current = update
+        const turn = () => {
+          if (wanted.current !== update) return
+          const from = shown.current.location.pathname
+          shown.current = update
+          turnPage(() => flushSync(() => setState(update)), from, update.location.pathname)
+        }
+        loadRoute(update.location.pathname).then(turn, turn)
       }),
     [history],
   )

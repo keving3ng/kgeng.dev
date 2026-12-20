@@ -1,57 +1,73 @@
-import type { ComponentType } from 'react'
-import Home from '../pages/Home'
-import ProjectDetail from '../pages/ProjectDetail'
-import PostDetail from '../pages/PostDetail'
-import About from '../pages/About'
-import CV from '../pages/CV'
-import Work from '../pages/Work'
-import Writing from '../pages/Writing'
-import GoneHome from '../pages/GoneHome'
-import Picks from '../pages/Picks'
-import Recipes from '../pages/Recipes'
-import RecipeDetail from '../pages/RecipeDetail'
-import Trips from '../pages/Trips'
-import TripDetail from '../pages/TripDetail'
-import Bullpen from '../pages/Bullpen'
-import BakeryPage from '../pages/BakeryPage'
-import Mail from '../pages/Mail'
-import CmsLogin from '../pages/CmsLogin'
-import CmsPosts from '../pages/CmsPosts'
-import CmsMail from '../pages/CmsMail'
-import NotFound from '../pages/NotFound'
-import World from '../pages/World'
+import { lazy, useState, type ComponentType } from 'react'
+import { matchRoutes } from 'react-router-dom'
 import { paths } from './paths'
 import { routePatterns, type RoutePattern } from './routePatterns'
 
 export interface AppRoute {
   path: string
   Component: ComponentType
+  load: () => Promise<unknown>
 }
 
-const pages: Record<RoutePattern, ComponentType> = {
-  [paths.home]: Home,
-  '/work/:slug': ProjectDetail,
-  '/post/:slug': PostDetail,
-  [paths.cv]: CV,
-  [paths.about]: About,
-  [paths.work]: Work,
-  [paths.writing]: Writing,
-  [paths.picks]: Picks,
-  [paths.recipes]: Recipes,
-  '/picks/recipes/:id': RecipeDetail,
-  [paths.trips]: Trips,
-  '/trips/:slug': TripDetail,
-  [paths.bullpen]: Bullpen,
-  [paths.bakery]: BakeryPage,
-  [paths.world]: World,
-  [paths.mail]: Mail,
-  [paths.cms]: CmsLogin,
-  [paths.cmsPosts]: CmsPosts,
-  [paths.cmsMail]: CmsMail,
-  '/tools/*': GoneHome,
+interface Page {
+  Component: ComponentType
+  load: () => Promise<unknown>
+}
+
+function lazyPage(importPage: () => Promise<{ default: ComponentType }>): Page {
+  let loaded: ComponentType | null = null
+  let loading: Promise<{ default: ComponentType }> | null = null
+  const load = () => {
+    loading ??= importPage().then(
+      (module) => {
+        loaded = module.default
+        return module
+      },
+      (error: unknown) => {
+        loading = null
+        throw error
+      },
+    )
+    return loading
+  }
+  const Waiting = lazy(load)
+  function Component() {
+    const [Ready] = useState(() => loaded)
+    return Ready ? <Ready /> : <Waiting />
+  }
+  return { Component, load }
+}
+
+const pages: Record<RoutePattern, Page> = {
+  [paths.home]: lazyPage(() => import('../pages/Home')),
+  '/work/:slug': lazyPage(() => import('../pages/ProjectDetail')),
+  '/post/:slug': lazyPage(() => import('../pages/PostDetail')),
+  [paths.cv]: lazyPage(() => import('../pages/CV')),
+  [paths.about]: lazyPage(() => import('../pages/About')),
+  [paths.work]: lazyPage(() => import('../pages/Work')),
+  [paths.writing]: lazyPage(() => import('../pages/Writing')),
+  [paths.picks]: lazyPage(() => import('../pages/Picks')),
+  [paths.recipes]: lazyPage(() => import('../pages/Recipes')),
+  '/picks/recipes/:id': lazyPage(() => import('../pages/RecipeDetail')),
+  [paths.trips]: lazyPage(() => import('../pages/Trips')),
+  '/trips/:slug': lazyPage(() => import('../pages/TripDetail')),
+  [paths.bullpen]: lazyPage(() => import('../pages/Bullpen')),
+  [paths.bakery]: lazyPage(() => import('../pages/BakeryPage')),
+  [paths.world]: lazyPage(() => import('../pages/World')),
+  [paths.mail]: lazyPage(() => import('../pages/Mail')),
+  [paths.cms]: lazyPage(() => import('../pages/CmsLogin')),
+  [paths.cmsPosts]: lazyPage(() => import('../pages/CmsPosts')),
+  [paths.cmsMail]: lazyPage(() => import('../pages/CmsMail')),
+  '/tools/*': lazyPage(() => import('../pages/GoneHome')),
 }
 
 export const appRoutes: AppRoute[] = [
-  ...routePatterns.map((path) => ({ path, Component: pages[path] })),
-  { path: '*', Component: NotFound },
+  ...routePatterns.map((path) => ({ path, ...pages[path] })),
+  { path: '*', ...lazyPage(() => import('../pages/NotFound')) },
 ]
+
+export function loadRoute(pathname: string): Promise<unknown> {
+  const matches = matchRoutes(appRoutes, pathname) ?? []
+  const last = matches[matches.length - 1]
+  return last ? last.route.load() : Promise.resolve()
+}

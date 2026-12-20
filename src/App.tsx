@@ -12,7 +12,7 @@ function App() {
       <PageTurnRouter>
         <Layout>
           <ErrorBoundary>
-            <Suspense fallback={null}>
+            <Suspense fallback={<p role="status" className="text-content-muted">loading</p>}>
               <Routes>
                 {appRoutes.map(({ path, Component }) => (
                   <Route key={path} path={path} element={<Component />} />
