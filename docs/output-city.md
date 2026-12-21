@@ -9,7 +9,8 @@ isometric city idea.
 - Public only. Text is labels and numbers: project names, "changes shipped", dates and streaks. Tapping a
   tile shows its project name and day. Nothing else about a change is stored or served.
 - Approved project names are in `src/lib/outputCity/publicNames.ts` (`PUBLIC_PROJECT_NAMES`). Every other
-  project's changes share one unnamed place (the mountains) and carry no name anywhere.
+  project's changes share one unnamed place (the mountains) and carry no name anywhere. Boardroom was added on
+  2026-12-21 (Kevin: "Show it by name"); before that Bullpen's full history carried it by key and the feed got 400.
 - Today's tiles get scaffolding and a light beam that shows from the overview.
 - The project panel (tap a tile, then the project button) tells the project's story as a timeline with streaks
   (SITE-67, design A of `docs/design/world-project-stories/`): its one line from /work, four facts, then ship days

@@ -143,6 +143,7 @@ const SMALL_GROUND = {
 	claudespace: "#9aa7a0",
 	"keg-watch": "#a3a07a",
 	"tv-but-better": "#b59a7c",
+	boardroom: "#a89a86",
 };
 const SKIRT_EARTH = srgb("#7a5a3c");
 const SKIRT_ROCK = srgb("#74726e");

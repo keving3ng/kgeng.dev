@@ -1,4 +1,5 @@
 export const PUBLIC_PROJECT_NAMES: ReadonlySet<string> = new Set([
+  'boardroom',
   'bullpen',
   'claudespace',
   'icloud-mover',

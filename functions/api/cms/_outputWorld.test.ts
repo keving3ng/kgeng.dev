@@ -132,6 +132,12 @@ describe('output world routes', () => {
     expect((await getWorld(env)).world?.totals.changes).toBe(SEEDED_CHANGES + 1)
   })
 
+  it('SITE-90: a full history with boardroom lands by name, and a replay adds nothing', async () => {
+    const history = [...((await getWorld(env)).world?.tiles ?? []).map(({ project, day }) => ({ project, day })), { project: 'boardroom', day: '2026-12-20' }]
+    for (const added of [1, 0]) expect(await (await call(onRequestPost as Handler, post(history), env)).json()).toEqual({ ok: true, added, total: SEEDED_CHANGES + 1 })
+    expect((await getWorld(env)).world?.tiles.filter((tile) => tile.project === 'boardroom').map(({ day }) => day)).toEqual(['2026-12-20'])
+  })
+
   it.each([
     ['no secret', ''],
     ['a wrong secret', 'nope'],
