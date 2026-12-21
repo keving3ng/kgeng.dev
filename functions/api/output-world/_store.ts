@@ -23,9 +23,12 @@ export async function loadUpdatedAt(db: D1Database): Promise<string | null> {
   return row?.updated_at ?? null
 }
 
-export async function addTiles(db: D1Database, tiles: readonly PlacedTile[], receivedAt: string): Promise<void> {
+export async function addTiles(db: D1Database, placedBefore: number, tiles: readonly PlacedTile[], receivedAt: string): Promise<void> {
+  const abortIfMapChanged = db
+    .prepare('INSERT INTO output_world_meta (id, updated_at) SELECT 0, ? WHERE (SELECT COUNT(*) FROM output_world_tiles) <> ?')
+    .bind(receivedAt, placedBefore)
   const insert = db.prepare('INSERT INTO output_world_tiles (project, day, q, r) VALUES (?, ?, ?, ?)')
-  const statements = tiles.map((tile) => insert.bind(tile.project, tile.day, tile.q, tile.r))
+  const statements = [abortIfMapChanged, ...tiles.map((tile) => insert.bind(tile.project, tile.day, tile.q, tile.r))]
   statements.push(
     db
       .prepare(

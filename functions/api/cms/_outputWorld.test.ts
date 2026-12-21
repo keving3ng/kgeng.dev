@@ -106,6 +106,32 @@ describe('output world routes', () => {
     expect(after.every((tile) => tile.project === null || PUBLIC_PROJECT_NAMES.has(tile.project))).toBe(true)
   })
 
+  it('SITE-90: two overlapping full-history POSTs both succeed and each change lands once', async () => {
+    const history = ((await getWorld(env)).world?.tiles ?? []).map(({ project, day }) => ({ project, day }))
+    const mine = { project: 'kgeng-dev', day: '2026-12-19' }
+    const responses = await Promise.all([post([...history, mine]), post([...history, { project: null, day: '2026-12-18' }, mine])].map((req) => call(onRequestPost as Handler, req, env)))
+    expect(responses.map((res) => res.status)).toEqual([200, 200])
+    const after = (await getWorld(env)).world?.tiles ?? []
+    expect(after.filter((tile) => tile.day >= '2026-12-18').map(({ project, day }) => ({ project, day }))).toEqual([mine, { project: null, day: '2026-12-18' }])
+    expect(new Set(after.map(({ q, r }) => `${q},${r}`)).size).toBe(after.length)
+  })
+
+  it('SITE-90: a POST whose map changed before it stored places again instead of doubling a change', async () => {
+    const history = ((await getWorld(env)).world?.tiles ?? []).map(({ project, day }) => ({ project, day }))
+    const batch = t.db.batch.bind(t.db)
+    let raced = false
+    const racing = Object.assign(Object.create(t.db), {
+      batch: (statements: D1PreparedStatement[]) => {
+        if (!raced) t.raw.run("INSERT INTO output_world_tiles (project, day, q, r) VALUES ('bullpen', '2026-12-19', 40, 40)")
+        raced = true
+        return batch(statements)
+      },
+    })
+    const res = await call(onRequestPost as Handler, post([...history, { project: 'bullpen', day: '2026-12-19' }]), { ...env, DB: racing })
+    expect(await res.json()).toEqual({ ok: true, added: 0, total: SEEDED_CHANGES + 1 })
+    expect((await getWorld(env)).world?.totals.changes).toBe(SEEDED_CHANGES + 1)
+  })
+
   it.each([
     ['no secret', ''],
     ['a wrong secret', 'nope'],

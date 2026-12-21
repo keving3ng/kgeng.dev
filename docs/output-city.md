@@ -30,6 +30,9 @@ Public feed, sent by Bullpen (`POST /api/cms/output-world`, `Authorization: Bear
   day in Kevin's time zone, `America/Toronto`). No ticket ids, titles, authors, usage or times.
 - Send the whole history each time. Changes that already have a tile are skipped, new ones add tiles.
   Unknown fields and project keys that are not approved are rejected with 400 and nothing is stored.
+  Two posts can overlap: a post stores its tiles only if the map still has the tile count it placed them
+  against, otherwise it reloads and places again (up to 3 times), so overlap never answers 500 or doubles a
+  change (SITE-90).
   Bullpen's history feed (`src/history/feed.ts`, days of shipped changes) maps onto it by dropping every
   field except `project` and the day, and sending `null` for projects that are not approved.
 - Schema and validation: `src/lib/outputWorld/feed.ts`. Route: `functions/api/cms/output-world.ts`.
