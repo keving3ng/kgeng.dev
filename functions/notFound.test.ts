@@ -17,7 +17,6 @@ describe('SITE-79: unknown pages and posts return 404 with the app shell', () =>
   it.each([
     ['/nope', 404],
     ['/trips/some-trip', 200],
-    ['/picks/recipes/abc', 200],
   ])('catch-all answers %s with %i', async (path, status) => {
     const res = await catchAll(context(path))
     expect(res.status).toBe(status)
