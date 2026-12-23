@@ -40,7 +40,7 @@ npm run check
 | `npm run check` | **build** + **lint** + **test** — run this before finishing substantive work. |
 | `npm run build` | TypeScript + Vite production build. |
 | `npm run lint` | ESLint (zero warnings, no comments), then the no-comment check for non-JS files. |
-| `npm run test` | Test budget guard, then Vitest single run (CI-style). |
+| `npm run test` | Test guard (no `.only`/`.skip`/snapshots; prints the suite size), then Vitest single run (CI-style). |
 | `npm run test:watch` | Vitest watch mode. |
 | `npm run preview` | Preview production `dist` with Wrangler Pages. |
 
@@ -63,13 +63,13 @@ npm run check
 ### Testing rules (keep the suite small and useful)
 
 1. **Test behaviour through public interfaces**: rendered output, HTTP responses, exported functions. Don't assert on mocks' call arguments, private helpers or copied string literals.
-2. **One test per behaviour or branch.** Before adding a test, check that no existing test already fails for the same bug.
+2. **One test per behaviour or branch; check existing coverage first.** Name the failure a visitor or caller could see (a wrong page, status, response or leaked secret). Search the tests by module, error text and behaviour, then write one of three answers in the commit: **new test** (the failure, and that no existing test catches it), **cited test** (file and test name that already fails for it), or **no test** (trivial or framework code, no observable behaviour, or already enforced by a named type, lint or schema check). A cited test or a justified no-test is a complete answer.
 3. **Table-driven over copy-paste**: variants of one behaviour go in `it.each`.
 4. **No tests for trivial or framework code**: constants, path literals, thin `fetch` wrappers, static copy, React/library behaviour.
 5. **Regression tests name their bug** in the test title (ticket id or a one-line description of what broke).
-6. **A new test must fail without the change it covers.** Revert or break the code once and watch it go red.
-7. **Review suite size when adding many tests.** `npm test` first runs `scripts/check-test-budget.mjs`, which fails on `.only`/`.skip`/`.todo`, snapshot assertions, and test code over the line budget (`MAX_TEST_LINES`). Raise the budget only on purpose, and say why in the commit.
-8. Keep any test that is the **only guard** on a real behaviour, a regression, a security control (auth, schema allowlists, sanitising) or an API contract.
+6. **A new test must fail without the change it covers.** Revert or break the code once in your worktree, watch it go red for the named failure (not an import error or typo), restore it, and say so in the commit. Only local runs: no live system, secrets or network.
+7. **No size caps or quotas; review runtime and flakes instead.** `npm test` first runs `scripts/check-tests.mjs`, which fails on `.only`/`.skip`/`.todo` and snapshot assertions and prints the test file and line count. There is no line budget (retired in SITE-91, see `docs/test-value-pilot.md`), no coverage target and no tests-per-change minimum. When you add or change tests, note Vitest's `Duration` before and after, and run each new test more than once. A test that depends on the clock, random values, network, load or test order is fixed (fixed time, seeded values, local fakes, preloaded lazy pages), never retried until green or deleted quietly.
+8. Keep any test that is the **only guard** on a real behaviour, a regression, a security control (auth, schema allowlists, sanitising) or an API contract. Remove or weaken one only when its code was deleted, another named test fails for the same failure, or the contract was retired by a named ticket. Trimming for size or overlap never removes the only guard.
 
 ---
 
@@ -246,7 +246,7 @@ For human and AI reviewers (Gauntlet, Codex, Claude). A nested `AGENTS.md` adds 
 
 ### Blockers (do not merge)
 
-- **`npm run check` fails**: type errors, any ESLint warning, a comment in code, styles or config (see §1), a failing test, or `scripts/check-test-budget.mjs` failing (`.only`/`.skip`/`.todo`, snapshots, over `MAX_TEST_LINES` without a reason in the commit).
+- **`npm run check` fails**: type errors, any ESLint warning, a comment in code, styles or config (see §1), a failing test, or `scripts/check-tests.mjs` failing (`.only`/`.skip`/`.todo`, snapshots).
 - **Secrets**: a key, token or `.dev.vars` content committed or logged. A route that lets one secret stand in for another: each of `ADMIN_SECRET`, `BULLPEN_PUBLISH_SECRET`, `BULLPEN_MAIL_SECRET`, `RUNS_FEED_SECRET` works only on its own routes, and Bullpen/runs routes go through `functions/api/cms/_publishAuth.ts` (503 when unset or equal to a secret it must differ from).
 - **Untrusted text rendered unsafely**: mail notes, Bullpen markdown or Notion content reaching the DOM without escaping or `src/lib/markdown.ts` (DOMPurify). Any new `dangerouslySetInnerHTML` outside `MarkdownRenderer.tsx`.
 - **Private data leaking**: mail note text or IP hashes in a public response or log; runs carrying maps, places, names or heart rate.
@@ -271,4 +271,6 @@ For human and AI reviewers (Gauntlet, Codex, Claude). A nested `AGENTS.md` adds 
 - **New or changed API route**: tests for the happy path, auth rejection (wrong secret, other secrets), bad body (400) and rate limit or size limit where the route has one, using `functions/api/_testing/`.
 - **New logic in `src/lib/` or `src/hooks/`**: behaviour tests through exported functions; components only when they branch on data.
 - **Not expected**: tests for constants, static copy, thin wrappers or framework behaviour (§4 rule 4). Flag tests that assert on mock call arguments or private helpers, duplicate an existing test, or copy-paste variants instead of `it.each`.
+- **Every test choice is stated** (§4 rule 2): new test with red/green, cited existing test, or justified no-test. Accept a cited test or justified no-test as complete; never ask for "more tests" without naming the uncaught failure. Flag a new test that duplicates an existing one by citing the test that already fails for it.
+- **Navigation and routes**: a new or changed route is covered by `isKnownRoute` (`src/config/routePatterns.test.ts`, server 404s) and, for redirects, a row in Home's "old links" table (`src/pages/Home.test.tsx`). Cite those before adding a route test; add one only for a failure neither catches.
 - Docs-only and copy-only changes need no tests.
