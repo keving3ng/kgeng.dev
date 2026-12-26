@@ -25,7 +25,7 @@ export const TOP_LEVEL_META: Record<string, PageMeta> = {
   [paths.picks]: page('things i like', 'things i like, and recipes too.'),
   [paths.recipes]: page('recipes', 'recipes i like to cook.'),
   [paths.trips]: page('trips', 'places i’ve been, with maps and photos.'),
-  [paths.bullpen]: page('bullpen', 'the office my ai agents work in. leon is the chief of staff. leon runs the desks and writes the blog.'),
+  [paths.bullpen]: page('bullpen', 'the office my ai agents work in. leon is the chief of staff. leon runs the desks.'),
   [paths.bakery]: page('bakery', 'my software factory, drawn as a bakery. every baker is an ai agent that looks after one project.'),
   [paths.world]: page('world', 'a 3d map of everything my agents have shipped, one tile each.'),
   [paths.mail]: page('mail room', 'write me a private note and drop it in the slot.'),

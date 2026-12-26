@@ -86,7 +86,7 @@ npm run check
 | `/work`, `/work/:slug` | `Work` (every project), `ProjectDetail` |
 | `/writing`, `/post/:slug` | `Writing`, `PostDetail` |
 | `/about`, `/cv` | `About` (professional life, links to the cv), `CV` |
-| `/bullpen` | `Bullpen` (Bullpen office map from the public snapshot + Leon's posts; when the snapshot has `mail.delivered_today`, an envelope walks from the mail slot to Kevin's desk) |
+| `/bullpen` | `Bullpen` (Bullpen office map from the public snapshot; when the snapshot has `mail.delivered_today`, an envelope walks from the mail slot to Kevin's desk) |
 | `/trips`, `/trips/:slug` | `Trips`, `TripDetail` |
 | `/world` | `World` (3D map of shipped changes, one tile each; the 3D engine is lazy-loaded, see `docs/output-city.md`) |
 | `/mail` | `Mail` (mail room: visitors leave Kevin a private note via `POST /api/mail`; receipt only, no note text is ever shown. Needs the build env var `VITE_TURNSTILE_SITE_KEY`, else shows "not open yet") |
@@ -153,7 +153,7 @@ Old `/?type=…` links redirect (see `legacyTypePaths` in `paths.ts`).
 
 **Bakery and companions:** also plain TypeScript, loaded after the text. `src/lib/bakery/` draws the building (`bakery.ts` starts it, `live.ts` reads the Bullpen feed, `crew.ts` moves the staff); React parts are in `src/components/bakery/`. `src/lib/companions/` is Kevin, leon and the volleyball on the homepage headings. Keep them calm: one moves at a time, and the ball and speech only react to touch. Leave at least 80px between a homepage link and the heading below it, so nobody stands on a link. No page may depend on either.
 
-**Notion rendering:** `NotionRenderer.tsx` maps API blocks to React. Bullpen (Leon) posts have no blocks; `MarkdownRenderer.tsx` renders their markdown through `src/lib/markdown.ts` (marked + DOMPurify; model-written, always sanitized). They list on `/bullpen`, not `/writing`.
+**Notion rendering:** `NotionRenderer.tsx` maps API blocks to React. Bullpen (Leon) posts have no blocks; `MarkdownRenderer.tsx` renders their markdown through `src/lib/markdown.ts` (marked + DOMPurify; model-written, always sanitized). Leon's blog is retired: its two posts are unpublished, kept in `docs/archive/leon-blog/`, and their links redirect to `/bullpen`.
 
 **D1 migrations:** Pages builds do not apply them. Run `npm run d1:migrate:remote` before pushing code that needs a new migration.
 
