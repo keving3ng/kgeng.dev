@@ -22,6 +22,7 @@ export interface WorldOptions {
   data: WorldData
   urls: WorldUrls
   onProject: (region: string, count: number) => void
+  onPick: (ship: number | null) => void
 }
 
 export function mountWorld(root: HTMLElement, options: WorldOptions): Promise<WorldHandle>

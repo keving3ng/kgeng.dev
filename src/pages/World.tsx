@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { ProjectStory } from '../components/world/ProjectStory'
-import { toEngineData } from '../lib/outputWorld/engineData'
+import { TileDetails } from '../components/world/TileDetails'
+import { tilesInShipOrder, toEngineData } from '../lib/outputWorld/engineData'
 import type { PublicWorld } from '../lib/outputWorld/publicWorld'
 import { UNNAMED_REGION } from '../lib/outputWorld/engineData'
 import type { StoryChange } from '../lib/outputWorld/story'
 import { canCreateWebgl2, mightRunWorld } from '../lib/outputWorld/webgl'
 import { paths } from '../config/paths'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useTripAdmin } from '../hooks/useTripAdmin'
 import { getOutputWorld } from '../services/outputWorld'
 import type { WorldHandle } from '../world3d/mount'
 import { openingHeadline } from '../world3d/headline'
@@ -57,12 +59,15 @@ function regionChanges(world: PublicWorld, region: string, count: number): Story
 
 function World() {
   usePageTitle('world')
+  const { token } = useTripAdmin()
   const rootRef = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<Status>('loading')
   const [world, setWorld] = useState<PublicWorld | null>(null)
   const engineData = useMemo(() => (world ? toEngineData(world) : null), [world])
   const headline = useMemo(() => (engineData ? openingHeadline(engineData) : null), [engineData])
   const [opened, setOpened] = useState<{ region: string; count: number } | null>(null)
+  const [picked, setPicked] = useState<number | null>(null)
+  const pickedTile = useMemo(() => (world && picked !== null ? tilesInShipOrder(world)[picked] : undefined), [world, picked])
   const [listBox, setListBox] = useState<HTMLDivElement | null>(null)
   const openedChanges = useMemo(() => (world && opened ? regionChanges(world, opened.region, opened.count) : []), [world, opened])
 
@@ -90,7 +95,7 @@ function World() {
     let handle: WorldHandle | null = null
     afterNextPaint()
       .then(() => import('../world3d/mount'))
-      .then(({ mountWorld }) => mountWorld(root, { data: engineData, urls: MODEL_URLS, onProject: (region, count) => setOpened({ region, count }) }))
+      .then(({ mountWorld }) => mountWorld(root, { data: engineData, urls: MODEL_URLS, onProject: (region, count) => setOpened({ region, count }), onPick: setPicked }))
       .then((mounted) => {
         if (cancelled) {
           mounted.destroy()
@@ -154,6 +159,7 @@ function World() {
           <h2 id="world-card-title" data-w="what" tabIndex={-1} className="text-base font-bold outline-none" />
           <button data-w="close" aria-label="close" className="-mr-2 -mt-1 row-span-2 h-11 w-11 text-2xl leading-none text-content-muted">×</button>
           <p data-w="info" className="text-sm text-content-secondary" />
+          {token && pickedTile && <TileDetails key={pickedTile.id} token={token} tileId={pickedTile.id} />}
           <button data-w="all" className="col-span-2 mt-2 flex min-h-11 items-center justify-between rounded-lg bg-content px-3 font-bold text-surface">
             <span data-w="allName" /><span data-w="allCount" className="tabular-nums" />
           </button>

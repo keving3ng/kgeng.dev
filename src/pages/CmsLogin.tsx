@@ -75,6 +75,19 @@ export default function CmsLogin() {
             </Link>
 
             <Link
+              to={paths.world}
+              className="block rounded-xl border border-border bg-surface-secondary/40 p-4 hover:border-content-muted transition-colors"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-content">world</span>
+                <span className="text-sm text-content-muted">→</span>
+              </div>
+              <p className="mt-1 text-sm text-content-secondary">
+                tap a tile to see what shipped, why and who built it.
+              </p>
+            </Link>
+
+            <Link
               to={paths.trips}
               className="block rounded-xl border border-border bg-surface-secondary/40 p-4 hover:border-content-muted transition-colors"
             >

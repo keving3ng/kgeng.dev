@@ -7,7 +7,7 @@ isometric city idea.
 ## What the page shows
 
 - Public only. Text is labels and numbers: project names, "changes shipped", dates and streaks. Tapping a
-  tile shows its project name and day. Nothing else about a change is stored or served.
+  tile shows its project name and day. Nothing else about a change is served to visitors.
 - Approved project names are in `src/lib/outputCity/publicNames.ts` (`PUBLIC_PROJECT_NAMES`). Every other
   project's changes share one unnamed place (the mountains) and carry no name anywhere. Boardroom was added on
   2026-12-21 (Kevin: "Show it by name"); before that Bullpen's full history carried it by key and the feed got 400.
@@ -16,6 +16,9 @@ isometric city idea.
   (SITE-67, design A of `docs/design/world-project-stories/`): its one line from /work, four facts, then ship days
   newest first with streaks, quiet spells and milestones. `src/components/world/ProjectStory.tsx`, logic in
   `src/lib/outputWorld/story.ts`.
+- Kevin only (SITE-46): after the CMS login (`/cms`, then "world", in the same tab) the card of a tapped tile also
+  shows what shipped, why, who built it, the ticket, and Claude usage where known.
+  `src/components/world/TileDetails.tsx`; a visitor's page never asks for it.
 - Phone and desktop show the same map. `prefers-reduced-motion` shows the settled map and replays in steps.
   Without WebGL 2 the page lists the totals per project instead.
 
@@ -41,6 +44,19 @@ Public feed, sent by Bullpen (`POST /api/cms/output-world`, `Authorization: Bear
   `day`, `q`, `r`), `totals` and `streaks`. `world` is `null` until the map has tiles.
 - D1: migration `0010_output_world.sql` (tables, and a trigger that refuses to change a placed tile) and
   `0011_output_world_seed.sql` (the first data: the changes shipped so far, reduced to the public fields).
+
+## Private details (SITE-46)
+
+Bullpen sends them apart from the public feed (`POST /api/cms/output-world/details`, same bearer secret; the format is
+in Bullpen's `docs/OPERATIONS.md`, "Private shipped-change details"). They live in their own table,
+`output_world_details` (migration `0015_output_world_details.sql`), which `GET /api/output-world` never reads.
+
+- `ref` is the ticket id; a change is stored once and updated by it.
+- `tile: { project, day, n }` finds the tile: the `n`th (from 0) of that project and day, ordered by tile `id`. When two
+  changes claim one tile, the newer `generated_at` wins.
+- `GET /api/cms/output-world/tiles/[id]` reads one tile's change and accepts only Kevin's passcode (`ADMIN_SECRET`).
+- Schema: `src/lib/outputWorld/details.ts`. Storage: `functions/api/output-world/_details.ts`.
+- Until the migration is applied both routes answer 503 and the public map is unaffected.
 
 ## The saved map
 
@@ -68,7 +84,7 @@ so a place's buildings can change as it grows; its tiles do not.
 
 ## Release steps
 
-1. `npm run d1:migrate:remote` (adds the tables and the seed).
+1. `npm run d1:migrate:remote` (adds the tables and the seed, and the private details table).
 2. Pages secret `BULLPEN_PUBLISH_SECRET` must be set (already used by the other Bullpen routes).
 3. Push the code; Pages deploys it.
 4. Bullpen sends its feed to `POST /api/cms/output-world` when it is ready; until then the seed is the data.

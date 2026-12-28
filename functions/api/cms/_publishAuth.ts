@@ -20,6 +20,7 @@ export const BULLPEN_ROUTES = {
   posts: { bucket: 'cms-bullpen-publish', secret: 'BULLPEN_PUBLISH_SECRET', mustDiffer: ['ADMIN_SECRET'], feature: 'publishing' },
   snapshot: { bucket: 'cms-bullpen-snapshot', secret: 'BULLPEN_PUBLISH_SECRET', mustDiffer: ['ADMIN_SECRET'], feature: 'publishing' },
   world: { bucket: 'cms-output-world', secret: 'BULLPEN_PUBLISH_SECRET', mustDiffer: ['ADMIN_SECRET'], feature: 'publishing' },
+  worldDetails: { bucket: 'cms-output-world-details', secret: 'BULLPEN_PUBLISH_SECRET', mustDiffer: ['ADMIN_SECRET'], feature: 'publishing' },
   runs: {
     bucket: 'cms-runs',
     secret: 'RUNS_FEED_SECRET',

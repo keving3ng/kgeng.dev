@@ -24,7 +24,7 @@ const LABEL_GAP = 3;
 const BIG_PLACES = new Set(['workbench', 'bullpen', 'vivisualizer', 'kgeng-dev', 'overpour', 'matchamap']);
 const SMALL_LABEL_DIST = 48;
 
-export async function mountWorld(root, { data, urls, onProject }) {
+export async function mountWorld(root, { data, urls, onProject, onPick }) {
   const ac = new AbortController();
   const { signal } = ac;
   const $ = id => root.querySelector(`[data-w="${id}"]`);
@@ -152,8 +152,8 @@ export async function mountWorld(root, { data, urls, onProject }) {
     if (tile) showTile(ships[tile.i]); else if (pick) hideTile();
     if (!$('stats').hidden) toggleStats(false);
   }
-  function showTile(s) { setPlaying(false); toggleStats(false); pick = s; render(); $('what').focus({ preventScroll: true }); dirty = true; }
-  function hideTile() { pick = null; $('card').hidden = true; dirty = true; }
+  function showTile(s) { setPlaying(false); toggleStats(false); pick = s; onPick(s.i); render(); $('what').focus({ preventScroll: true }); dirty = true; }
+  function hideTile() { pick = null; onPick(null); $('card').hidden = true; dirty = true; }
   function render() {
     if (!pick) return; const P = projects[pick.p], k = countAt(P.ships);
     $('card').hidden = false; put('what', P.name); put('info', fmt(pick.day)); put('allName', P.name); put('allCount', String(k));

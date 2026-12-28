@@ -1,14 +1,18 @@
 import { LAKE_CELLS } from './layout'
 import { dayFromSerial, daySerial } from './stats'
-import type { PublicWorld } from './publicWorld'
+import type { PublicTile, PublicWorld } from './publicWorld'
 import type { WorldData } from '../../world3d/mount'
 
 export const UNNAMED_REGION = 'unnamed'
 
 const DESIGNED_REGIONS = ['workbench', 'bullpen', UNNAMED_REGION, 'vivisualizer', 'kgeng-dev', 'overpour', 'matchamap']
 
+export function tilesInShipOrder(world: PublicWorld): PublicTile[] {
+  return [...world.tiles].sort((a, b) => a.day.localeCompare(b.day) || a.id - b.id)
+}
+
 export function toEngineData(world: PublicWorld): WorldData {
-  const tiles = [...world.tiles].sort((a, b) => a.day.localeCompare(b.day) || a.id - b.id)
+  const tiles = tilesInShipOrder(world)
   const names = [...DESIGNED_REGIONS]
   for (const tile of tiles) {
     const region = tile.project ?? UNNAMED_REGION

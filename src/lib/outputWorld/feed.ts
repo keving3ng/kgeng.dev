@@ -23,13 +23,13 @@ export interface OutputWorldFeed {
 
 export type FeedParseResult = { ok: true; feed: OutputWorldFeed } | { ok: false; message: string }
 
-class FeedError extends Error {}
+export class FeedError extends Error {}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function requireExactRecord(value: unknown, label: string, keys: string[]): Record<string, unknown> {
+export function requireExactRecord(value: unknown, label: string, keys: string[]): Record<string, unknown> {
   if (!isRecord(value)) throw new FeedError(`${label} must be an object`)
   const unknownKey = Object.keys(value).find((key) => !keys.includes(key))
   if (unknownKey !== undefined) throw new FeedError(`${label} has unknown field '${unknownKey}'`)
@@ -49,7 +49,10 @@ export function isValidDay(value: string): boolean {
 
 function parseChange(raw: unknown, index: number): FeedChange {
   const label = `changes[${index}]`
-  const record = requireExactRecord(raw, label, CHANGE_KEYS)
+  return requirePublicPair(requireExactRecord(raw, label, CHANGE_KEYS), label)
+}
+
+export function requirePublicPair(record: Record<string, unknown>, label: string): FeedChange {
   const { project, day } = record
   if (project !== null && (typeof project !== 'string' || !PUBLIC_PROJECT_NAMES.has(project))) {
     throw new FeedError(`${label}.project must be null or an approved project key`)
@@ -60,7 +63,7 @@ function parseChange(raw: unknown, index: number): FeedChange {
   return { project, day }
 }
 
-function parseFeed(raw: unknown): OutputWorldFeed {
+export function requireEnvelope(raw: unknown, maxChanges: number): { generatedAt: string; changes: unknown[] } {
   const record = requireExactRecord(raw, 'feed', FEED_KEYS)
   if (record.version !== FEED_VERSION) throw new FeedError(`version must be ${FEED_VERSION}`)
   const generatedAt = record.generated_at
@@ -68,10 +71,15 @@ function parseFeed(raw: unknown): OutputWorldFeed {
     throw new FeedError('generated_at must be an ISO 8601 UTC timestamp ending in Z')
   }
   if (!Array.isArray(record.changes)) throw new FeedError('changes must be an array')
-  if (record.changes.length > MAX_FEED_CHANGES) {
-    throw new FeedError(`changes must have at most ${MAX_FEED_CHANGES} entries`)
+  if (record.changes.length > maxChanges) {
+    throw new FeedError(`changes must have at most ${maxChanges} entries`)
   }
-  return { version: FEED_VERSION, generated_at: generatedAt, changes: record.changes.map(parseChange) }
+  return { generatedAt, changes: record.changes }
+}
+
+function parseFeed(raw: unknown): OutputWorldFeed {
+  const { generatedAt, changes } = requireEnvelope(raw, MAX_FEED_CHANGES)
+  return { version: FEED_VERSION, generated_at: generatedAt, changes: changes.map(parseChange) }
 }
 
 export function parseOutputWorldFeed(raw: unknown): FeedParseResult {
