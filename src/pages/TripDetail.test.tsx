@@ -133,6 +133,28 @@ describe('maps list import', () => {
   })
 })
 
+describe('maps list import in progress', () => {
+  it('freezes the list so a spot changed mid-import is not left ticked and imported twice', async () => {
+    const answers: Array<(response: Response) => void> = []
+    const imported = [{ name: 'one', url: 'https://www.google.com/maps/one', lat: null, lng: null, note: null }]
+    openTrip()
+    fireEvent.click(await screen.findByRole('button', { name: '+ maps list' }))
+    fireEvent.change(screen.getByPlaceholderText(/maps\.app\.goo\.gl/), { target: { value: 'https://maps.app.goo.gl/x' } })
+    respond = () => Response.json({ kind: 'list', listTitle: 'my list', sourceUrl: 'https://maps.app.goo.gl/x', spots: imported })
+    fireEvent.click(screen.getByRole('button', { name: 'fetch list' }))
+    const importButton = await screen.findByRole('button', { name: 'import 1 spots' })
+    expect(screen.getByRole('checkbox')).toBeEnabled()
+    vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => { answers.push(resolve) }))
+    fireEvent.click(importButton)
+
+    expect(screen.getByRole('checkbox')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'fetch list' })).toBeDisabled()
+    await act(async () => { answers[0](Response.json({ error: REFUSED }, { status: 429 })) })
+    expect(await screen.findByText(REFUSED)).toBeInTheDocument()
+    expect(screen.getByRole('checkbox')).toBeEnabled()
+  })
+})
+
 describe('region delete', () => {
   it('sends nothing when the confirmation is declined', async () => {
     vi.stubGlobal('confirm', () => false)
@@ -280,6 +302,15 @@ describe('an edit the server refuses', () => {
     await settleRequests(1)
     expect(screen.getByRole('alert')).toHaveTextContent(REFUSED)
     unchanged()
+  })
+
+  it('takes the reason off the page when the trip is locked', async () => {
+    openTrip('?region=taipei')
+    await openSpots()
+    fireEvent.click(within(spotCard('bravo')).getByRole('button', { name: 'del' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(REFUSED)
+    fireEvent.click(screen.getByRole('button', { name: 'lock' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('shows the county as unowned when its removal saved but the new owner was refused', async () => {
