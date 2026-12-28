@@ -14,6 +14,12 @@ interface RegionPinMapProps {
   onPickCoords?: (lat: number, lng: number) => void
 }
 
+function textTooltip(text: string): HTMLElement {
+  const label = document.createElement('span')
+  label.textContent = text
+  return label
+}
+
 export default function RegionPinMap({
   centerLat,
   centerLng,
@@ -98,7 +104,7 @@ export default function RegionPinMap({
       const statusLabel = isRecommended
         ? `${BUCKET_META[spot.bucket].label} ★ recommended`
         : BUCKET_META[spot.bucket].label
-      marker.bindTooltip(`${spot.name} (${statusLabel})`, {
+      marker.bindTooltip(textTooltip(`${spot.name} (${statusLabel})`), {
         direction: 'top',
       })
 
