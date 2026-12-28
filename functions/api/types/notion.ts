@@ -69,9 +69,13 @@ export interface NotionBlockChildrenResponse {
   next_cursor: string | null
 }
 
+function joinPlainText(spans: NotionRichText[] | undefined): string {
+  return spans?.map((span) => span.plain_text).join('') ?? ''
+}
+
 export function getTitle(page: NotionPage, property: 'Title' | 'Recipe Name' = 'Title'): string {
   const prop = page.properties[property] as NotionTitleProperty | undefined
-  return prop?.title?.[0]?.plain_text || 'Untitled'
+  return joinPlainText(prop?.title) || 'Untitled'
 }
 
 export function getSlug(page: NotionPage): string {
@@ -95,5 +99,5 @@ export function getUrl(page: NotionPage): string | null {
 }
 
 export function getNotes(page: NotionPage): string | null {
-  return page.properties.Notes?.rich_text?.[0]?.plain_text || null
+  return joinPlainText(page.properties.Notes?.rich_text) || null
 }

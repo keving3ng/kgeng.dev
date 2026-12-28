@@ -54,6 +54,20 @@ function findNearestRegionId(
   return bestId
 }
 
+function insertAt<T>(items: T[], index: number, item: T): T[] {
+  return [...items.slice(0, index), item, ...items.slice(index)]
+}
+
+function restoreSpotOrder(current: TripSpot[], previous: TripSpot[]): TripSpot[] {
+  const before = new Map(previous.map((spot, index) => [spot.id, { spot, index }]))
+  return current
+    .map((spot) => {
+      const old = before.get(spot.id)?.spot
+      return old ? { ...spot, bucket: old.bucket, recommended: old.recommended, sortOrder: old.sortOrder } : spot
+    })
+    .sort((a, b) => (before.get(a.id)?.index ?? current.length) - (before.get(b.id)?.index ?? current.length))
+}
+
 export default function TripDetail() {
   const { slug = 'taiwan' } = useParams<{ slug: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -62,6 +76,7 @@ export default function TripDetail() {
   const [data, setData] = useState<TripDetailData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [editError, setEditError] = useState<string | null>(null)
 
   const { token, isAuthenticated, editMode, setEditMode, lock } = useTripAdmin()
 
@@ -138,18 +153,33 @@ export default function TripDetail() {
     [data, setSearchParams],
   )
 
+  const updateRegions = (update: (regions: TripRegion[]) => TripRegion[]) => {
+    setData((prev) => prev && { ...prev, regions: update(prev.regions) })
+  }
+
+  const patchRegion = (regionId: string, update: (region: TripRegion) => TripRegion) => {
+    updateRegions((regions) => regions.map((r) => (r.id === regionId ? update(r) : r)))
+  }
+
   const updateRegionSpots = (regionId: string, update: (spots: TripSpot[]) => TripSpot[]) => {
-    setData((prev) =>
-      prev && {
-        ...prev,
-        regions: prev.regions.map((r) => (r.id === regionId ? { ...r, spots: update(r.spots) } : r)),
-      },
-    )
+    patchRegion(regionId, (r) => ({ ...r, spots: update(r.spots) }))
   }
 
   const updateSelectedSpot = (spotId: string, update: (spot: TripSpot) => TripSpot) => {
     if (!selectedRegion) return
     updateRegionSpots(selectedRegion.id, (spots) => spots.map((s) => (s.id === spotId ? update(s) : s)))
+  }
+
+  const runEdit = async (request: () => Promise<void>, rollBack?: () => void): Promise<boolean> => {
+    setEditError(null)
+    try {
+      await request()
+      return true
+    } catch (err) {
+      rollBack?.()
+      setEditError(err instanceof Error ? err.message.toLowerCase() : 'failed to save the change')
+      return false
+    }
   }
 
   const handleToggleMapCounty = async (regionId: string, countyKey: string) => {
@@ -162,31 +192,32 @@ export default function TripDetail() {
       ? region.mapRegionKeys.filter((k) => k !== countyKey)
       : [...region.mapRegionKeys, countyKey]
 
-    setData((prev) => {
-      if (!prev) return prev
-      return {
-        ...prev,
-        regions: prev.regions.map((r) => {
-          if (r.id === regionId) return { ...r, mapRegionKeys: nextKeys }
-          if (!exists && r.mapRegionKeys.includes(countyKey)) {
-            return { ...r, mapRegionKeys: r.mapRegionKeys.filter((k) => k !== countyKey) }
-          }
-          return r
-        }),
-      }
-    })
+    const donors = exists
+      ? []
+      : data.regions.filter((r) => r.id !== regionId && r.mapRegionKeys.includes(countyKey))
+    const changes = [
+      ...donors.map((r) => ({
+        id: r.id,
+        before: r.mapRegionKeys,
+        after: r.mapRegionKeys.filter((k) => k !== countyKey),
+      })),
+      { id: regionId, before: region.mapRegionKeys, after: nextKeys },
+    ]
+    changes.forEach((change) => patchRegion(change.id, (r) => ({ ...r, mapRegionKeys: change.after })))
 
-    if (!exists) {
-      for (const other of data.regions) {
-        if (other.id !== regionId && other.mapRegionKeys.includes(countyKey)) {
-          await updateRegion(token, slug, {
-            id: other.id,
-            mapRegionKeys: other.mapRegionKeys.filter((k) => k !== countyKey),
-          })
+    const saved = new Set<string>()
+    await runEdit(
+      async () => {
+        for (const change of changes) {
+          await updateRegion(token, slug, { id: change.id, mapRegionKeys: change.after })
+          saved.add(change.id)
         }
-      }
-    }
-    await updateRegion(token, slug, { id: regionId, mapRegionKeys: nextKeys })
+      },
+      () =>
+        changes
+          .filter((change) => !saved.has(change.id))
+          .forEach((change) => patchRegion(change.id, (r) => ({ ...r, mapRegionKeys: change.before }))),
+    )
   }
 
   const handleDropRegion = async (targetRegionId: string) => {
@@ -198,47 +229,55 @@ export default function TripDetail() {
     const [moved] = list.splice(fromIdx, 1)
     list.splice(toIdx, 0, moved)
 
+    const previousIds = data.regions.map((r) => r.id)
     setData({ ...data, regions: list })
     setDraggedRegionId(null)
-    await reorderRegions(
-      token,
-      slug,
-      list.map((r) => r.id),
+    await runEdit(
+      () => reorderRegions(token, slug, list.map((r) => r.id)),
+      () =>
+        updateRegions((regions) =>
+          [...regions].sort((a, b) => previousIds.indexOf(a.id) - previousIds.indexOf(b.id)),
+        ),
     )
   }
 
   const handleCreateRegion = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!token || !newRegionName.trim() || !data) return
-    const created = await createRegion(token, slug, {
-      name: newRegionName.trim(),
-      summary: newRegionSummary.trim() || undefined,
-      color: newRegionColor,
+    await runEdit(async () => {
+      const created = await createRegion(token, slug, {
+        name: newRegionName.trim(),
+        summary: newRegionSummary.trim() || undefined,
+        color: newRegionColor,
+      })
+      updateRegions((regions) => [...regions, created])
+      setNewRegionName('')
+      setNewRegionSummary('')
+      setPaintingRegionId(created.id)
     })
-    setData({ ...data, regions: [...data.regions, created] })
-    setNewRegionName('')
-    setNewRegionSummary('')
-    setPaintingRegionId(created.id)
   }
 
   const handleUpdateRegionColor = async (regionId: string, color: string) => {
     if (!token || !data) return
-    setData({
-      ...data,
-      regions: data.regions.map((r) => (r.id === regionId ? { ...r, color } : r)),
-    })
-    await updateRegion(token, slug, { id: regionId, color })
+    const previous = data.regions.find((r) => r.id === regionId)?.color
+    if (!previous) return
+    patchRegion(regionId, (r) => ({ ...r, color }))
+    await runEdit(
+      () => updateRegion(token, slug, { id: regionId, color }),
+      () => patchRegion(regionId, (r) => ({ ...r, color: previous })),
+    )
   }
 
-  const handleDeleteRegion = async (regionId: string) => {
-    if (!token || !data) return
-    await deleteRegion(token, slug, regionId)
-    setData({
-      ...data,
-      regions: data.regions.filter((r) => r.id !== regionId),
+  const handleDeleteRegion = async (region: TripRegion) => {
+    if (!token) return
+    const question = `delete "${region.name.toLowerCase()}" and its ${region.spots.length} spots? this cannot be undone.`
+    if (!window.confirm(question)) return
+    await runEdit(async () => {
+      await deleteRegion(token, slug, region.id)
+      updateRegions((regions) => regions.filter((r) => r.id !== region.id))
+      if (selectedRegion?.id === region.id) selectRegion(null)
+      if (paintingRegionId === region.id) setPaintingRegionId(null)
     })
-    if (selectedRegion?.id === regionId) selectRegion(null)
-    if (paintingRegionId === regionId) setPaintingRegionId(null)
   }
 
   const handleFillSpotFromMaps = async (rawUrl: string) => {
@@ -298,7 +337,6 @@ export default function TripDetail() {
     setMapsListImporting(true)
     setMapsListError(null)
     try {
-      const createdByRegion = new Map<string, TripSpot[]>()
       for (const item of selected) {
         const created = await createSpot(token, slug, {
           regionId: item.regionId,
@@ -310,14 +348,10 @@ export default function TripDetail() {
           lat: item.lat,
           lng: item.lng,
         })
-        const list = createdByRegion.get(item.regionId) ?? []
-        list.push(created)
-        createdByRegion.set(item.regionId, list)
+        updateRegionSpots(item.regionId, (spots) => [...spots, created])
+        setMapsListSpots((prev) => prev.map((s) => (s === item ? { ...s, selected: false } : s)))
       }
 
-      for (const [regionId, added] of createdByRegion) {
-        updateRegionSpots(regionId, (spots) => [...spots, ...added])
-      }
       setMapsListUrl('')
       setMapsListTitle(null)
       setMapsListSpots([])
@@ -332,33 +366,41 @@ export default function TripDetail() {
   const handleCreateSpot = async (e: React.FormEvent, bucket: SpotBucket) => {
     e.preventDefault()
     if (!token || !selectedRegion || !newSpotName.trim() || !data) return
-    const created = await createSpot(token, slug, {
-      regionId: selectedRegion.id,
-      name: newSpotName.trim(),
-      bucket,
-      recommended: bucket === 'visited' ? newSpotRecommended : false,
-      category: newSpotCategory.trim() || undefined,
-      note: newSpotNote.trim() || undefined,
-      url: newSpotUrl.trim() || undefined,
-      lat: newSpotLat,
-      lng: newSpotLng,
-    })
+    await runEdit(async () => {
+      const created = await createSpot(token, slug, {
+        regionId: selectedRegion.id,
+        name: newSpotName.trim(),
+        bucket,
+        recommended: bucket === 'visited' ? newSpotRecommended : false,
+        category: newSpotCategory.trim() || undefined,
+        note: newSpotNote.trim() || undefined,
+        url: newSpotUrl.trim() || undefined,
+        lat: newSpotLat,
+        lng: newSpotLng,
+      })
 
-    updateRegionSpots(selectedRegion.id, (spots) => [...spots, created])
-    setNewSpotMapsUrl('')
-    setNewSpotName('')
-    setNewSpotRecommended(false)
-    setNewSpotCategory('')
-    setNewSpotNote('')
-    setNewSpotUrl('')
-    setNewSpotLat(null)
-    setNewSpotLng(null)
-    setMapsFillError(null)
-    setAddingBucket(null)
+      updateRegionSpots(selectedRegion.id, (spots) => [...spots, created])
+      setNewSpotMapsUrl('')
+      setNewSpotName('')
+      setNewSpotRecommended(false)
+      setNewSpotCategory('')
+      setNewSpotNote('')
+      setNewSpotUrl('')
+      setNewSpotLat(null)
+      setNewSpotLng(null)
+      setMapsFillError(null)
+      setAddingBucket(null)
+    })
   }
 
   const handleDropSpotOnBucket = async (targetBucket: SpotBucket, beforeSpotId?: string) => {
     if (!token || !selectedRegion || !draggedSpot || !data) return
+
+    if (beforeSpotId === draggedSpot.id) {
+      setDraggedSpot(null)
+      setDropBucket(null)
+      return
+    }
 
     const regionSpots = [...selectedRegion.spots]
     const movingIdx = regionSpots.findIndex((s) => s.id === draggedSpot.id)
@@ -371,7 +413,7 @@ export default function TripDetail() {
       recommended: targetBucket === 'visited' ? moving.recommended : false,
     }
 
-    if (beforeSpotId && beforeSpotId !== moving.id) {
+    if (beforeSpotId) {
       const targetIdx = regionSpots.findIndex((s) => s.id === beforeSpotId)
       if (targetIdx !== -1) regionSpots.splice(targetIdx, 0, updatedSpot)
       else regionSpots.push(updatedSpot)
@@ -385,14 +427,20 @@ export default function TripDetail() {
       return { ...s, sortOrder: order }
     })
 
-    updateRegionSpots(selectedRegion.id, () => normalized)
+    const regionId = selectedRegion.id
+    const previous = selectedRegion.spots
+    updateRegionSpots(regionId, () => normalized)
     setDraggedSpot(null)
     setDropBucket(null)
 
-    await reorderSpots(
-      token,
-      slug,
-      normalized.map((s) => ({ id: s.id, bucket: s.bucket, sortOrder: s.sortOrder })),
+    await runEdit(
+      () =>
+        reorderSpots(
+          token,
+          slug,
+          normalized.map((s) => ({ id: s.id, bucket: s.bucket, sortOrder: s.sortOrder })),
+        ),
+      () => updateRegionSpots(regionId, (spots) => restoreSpotOrder(spots, previous)),
     )
   }
 
@@ -407,28 +455,50 @@ export default function TripDetail() {
       lat?: number | null
       lng?: number | null
     },
-  ) => {
-    if (!token || !selectedRegion) return
+  ): Promise<boolean> => {
+    const previous = selectedRegion?.spots.find((s) => s.id === spotId)
+    if (!token || !previous) return false
+    const undo = Object.fromEntries(
+      (Object.keys(patch) as Array<keyof typeof patch>).map((key) => [key, previous[key]]),
+    )
     updateSelectedSpot(spotId, (s) => ({ ...s, ...patch }))
-    await updateSpot(token, slug, { id: spotId, ...patch })
+    return runEdit(
+      () => updateSpot(token, slug, { id: spotId, ...patch }),
+      () => updateSelectedSpot(spotId, (s) => ({ ...s, ...undo })),
+    )
   }
 
   const handleDeleteSpot = async (spotId: string) => {
     if (!token || !selectedRegion) return
-    updateRegionSpots(selectedRegion.id, (spots) => spots.filter((s) => s.id !== spotId))
-    await deleteSpot(token, slug, spotId)
+    const regionId = selectedRegion.id
+    const index = selectedRegion.spots.findIndex((s) => s.id === spotId)
+    const removed = selectedRegion.spots[index]
+    if (!removed) return
+    updateRegionSpots(regionId, (spots) => spots.filter((s) => s.id !== spotId))
+    await runEdit(
+      () => deleteSpot(token, slug, spotId),
+      () => updateRegionSpots(regionId, (spots) => insertAt(spots, index, removed)),
+    )
   }
 
   const handleUploadImage = async (spotId: string, file: File, caption?: string) => {
     if (!token || !selectedRegion) return
-    const uploaded = await uploadSpotImage(token, spotId, file, caption)
-    updateSelectedSpot(spotId, (s) => ({ ...s, images: [...s.images, uploaded] }))
+    await runEdit(async () => {
+      const uploaded = await uploadSpotImage(token, spotId, file, caption)
+      updateSelectedSpot(spotId, (s) => ({ ...s, images: [...s.images, uploaded] }))
+    })
   }
 
   const handleDeleteImage = async (spotId: string, imageId: string) => {
-    if (!token || !selectedRegion) return
+    const images = selectedRegion?.spots.find((s) => s.id === spotId)?.images ?? []
+    const index = images.findIndex((img) => img.id === imageId)
+    const removed = images[index]
+    if (!token || !removed) return
     updateSelectedSpot(spotId, (s) => ({ ...s, images: s.images.filter((img) => img.id !== imageId) }))
-    await deleteSpotImage(token, imageId)
+    await runEdit(
+      () => deleteSpotImage(token, imageId),
+      () => updateSelectedSpot(spotId, (s) => ({ ...s, images: insertAt(s.images, index, removed) })),
+    )
   }
 
   const handlePickCoords = async (lat: number, lng: number) => {
@@ -468,6 +538,7 @@ export default function TripDetail() {
                   const next = !editMode
                   setEditMode(next)
                   if (!next) {
+                    setEditError(null)
                     setPaintingRegionId(null)
                     setPickingSpotId(null)
                     setShowMapsListImport(false)
@@ -493,6 +564,15 @@ export default function TripDetail() {
       >
         {data?.trip.subtitle}
       </PageHeader>
+
+      {editError && (
+        <p
+          role="alert"
+          className="sticky top-2 z-[1100] mb-4 rounded-xl border border-border bg-surface-secondary px-4 py-2.5 text-sm text-error"
+        >
+          {editError}
+        </p>
+      )}
 
       {selectedRegion && (
         <button type="button" onClick={() => selectRegion(null)} className="text-link mb-4 min-h-[44px]">
@@ -1059,7 +1139,7 @@ export default function TripDetail() {
                           <button
                             type="button"
                             onClick={() => {
-                              void handleDeleteRegion(region.id)
+                              void handleDeleteRegion(region)
                             }}
                             className="rounded-lg border border-border px-2 py-1 text-error hover:bg-surface"
                           >

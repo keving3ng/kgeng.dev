@@ -14,7 +14,7 @@ interface SpotCardProps {
     category?: string | null
     note?: string | null
     url?: string | null
-  }) => Promise<void>
+  }) => Promise<boolean>
   onDelete: () => Promise<void>
   onUploadImage: (file: File, caption?: string) => Promise<void>
   onDeleteImage: (imageId: string) => Promise<void>
@@ -50,14 +50,14 @@ export default function SpotCard({
     if (!name.trim()) return
     setSaving(true)
     try {
-      await onUpdate({
+      const saved = await onUpdate({
         name: name.trim(),
         recommended: spot.bucket === 'visited' ? recommended : false,
         category: category.trim() || null,
         note: note.trim() || null,
         url: url.trim() || null,
       })
-      setEditing(false)
+      if (saved) setEditing(false)
     } finally {
       setSaving(false)
     }

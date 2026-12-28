@@ -19,6 +19,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       posts = results ?? []
     } catch (error) {
       logger.error('Failed to read posts for the sitemap', { endpoint: 'sitemap', detail: String(error) })
+      return new Response('sitemap unavailable', { status: 503 })
     }
   }
   return new Response(buildSitemap(SITE_ORIGIN, posts), {

@@ -233,7 +233,8 @@ export async function withEdgeCache(
   if (cached) return cached
 
   const response = await build()
-  if (response.ok) context.waitUntil(caches.default.put(cacheKey, response.clone()))
+  const storable = response.ok && response.headers.get('Cache-Control') !== 'no-store'
+  if (storable) context.waitUntil(caches.default.put(cacheKey, response.clone()))
   return response
 }
 

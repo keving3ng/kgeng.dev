@@ -25,14 +25,14 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }
   if (error) return error
 
-  const hasContent = async (pageId: string): Promise<boolean> => {
+  const hasContent = async (pageId: string): Promise<boolean | null> => {
     try {
       const response = await notionFetch(NOTION_API_KEY, `blocks/${pageId}/children?page_size=10`)
-      if (!response.ok) return false
+      if (!response.ok) return null
       const blocks = (await response.json()) as NotionBlockChildrenResponse
       return blocks.results.some(isMeaningfulBlock)
     } catch {
-      return false
+      return null
     }
   }
 
@@ -59,11 +59,16 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
           hasContent: await hasContent(page.id),
         })),
       )
+      const contentUnknown = recipes.some((recipe) => recipe.hasContent === null)
 
-      return jsonResponse(recipes, 200, {
-        ...corsHeaders,
-        'Cache-Control': publicCacheControl(isLocalDev, API_CONFIG.CACHE_TTL.LIST),
-      })
+      return jsonResponse(
+        recipes.map((recipe) => ({ ...recipe, hasContent: recipe.hasContent === true })),
+        200,
+        {
+          ...corsHeaders,
+          'Cache-Control': contentUnknown ? 'no-store' : publicCacheControl(isLocalDev, API_CONFIG.CACHE_TTL.LIST),
+        },
+      )
     } catch (error) {
       logger.error('Unexpected error', { endpoint: 'recipes', detail: String(error) })
       return errorResponse(500, 'An unexpected error occurred', corsHeaders)
