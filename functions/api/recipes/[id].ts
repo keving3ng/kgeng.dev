@@ -10,18 +10,14 @@ import {
 } from '../_shared'
 import { API_CONFIG } from '../config'
 import { NotionPage, getTitle, getTags, getUrl, getNotes } from '../types/notion'
+import { NotionParent, isInDatabase } from './_membership'
 
 interface Env {
   NOTION_API_KEY: string
   NOTION_RECIPES_DATABASE_ID: string
 }
 
-type ParentedPage = NotionPage & { parent?: { database_id?: string } }
-
-const bareId = (value: string): string => value.replace(/-/g, '').toLowerCase()
-
-const isInDatabase = (page: ParentedPage, databaseId: string): boolean =>
-  bareId(page.parent?.database_id ?? '') === bareId(databaseId)
+type ParentedPage = NotionPage & { parent?: NotionParent }
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const { NOTION_API_KEY, NOTION_RECIPES_DATABASE_ID } = context.env

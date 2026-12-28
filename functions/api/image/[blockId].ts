@@ -1,7 +1,7 @@
 import { isAllowedImageUrl, checkRateLimit, isLocalDevelopment, logger, notionFetch } from '../_shared'
+import { PublishedImageEnv, isPublishedImage } from './_published'
 
-interface Env {
-  NOTION_API_KEY: string
+interface Env extends PublishedImageEnv {
   IMAGES: R2Bucket
 }
 
@@ -19,6 +19,15 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     if (!allowed) {
       return new Response('Too many requests', { status: 429, headers: { 'Retry-After': '60' } })
     }
+  }
+
+  try {
+    if (!(await isPublishedImage(context.env, blockId))) {
+      return new Response('Image not found', { status: 404 })
+    }
+  } catch (e) {
+    logger.error('Could not check where an image belongs', { endpoint: 'image', blockId, detail: String(e) })
+    return new Response('Failed to check image', { status: 502 })
   }
 
   try {

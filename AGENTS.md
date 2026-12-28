@@ -196,7 +196,7 @@ Old `/?type=…` links redirect (see `legacyTypePaths` in `paths.ts`).
 | `PATCH, DELETE /api/cms/inbox/[id]` | Same auth. PATCH `{ starred?: boolean, read?: true, archived?: boolean }` → 200 `{ note }` (`read` sets `read_at` once and status `read`; `archived: false` returns a note to the inbox as read); DELETE removes it for good. 400 bad body, 404 unknown id |
 | `GET /api/recipes` | Recipes list |
 | `GET /api/recipes/[id]` | Single recipe + Notion blocks |
-| `GET /api/image/[blockId]` | Image proxy + R2 cache |
+| `GET /api/image/[blockId]` | Image proxy + R2 cache. Only images on a published post (D1) or a page in the recipe database; anything else, stored or not, is 404; 502 when Notion can't say where an image belongs |
 | `POST /api/trips/auth` | Verify `ADMIN_SECRET` for trip CMS |
 | `GET, POST /api/trips` | List trips / create trip |
 | `GET, PATCH, DELETE /api/trips/[slug]` | Fetch full trip tree / update / delete |
