@@ -16,6 +16,13 @@ interface Env {
   NOTION_RECIPES_DATABASE_ID: string
 }
 
+type ParentedPage = NotionPage & { parent?: { database_id?: string } }
+
+const bareId = (value: string): string => value.replace(/-/g, '').toLowerCase()
+
+const isInDatabase = (page: ParentedPage, databaseId: string): boolean =>
+  bareId(page.parent?.database_id ?? '') === bareId(databaseId)
+
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const { NOTION_API_KEY, NOTION_RECIPES_DATABASE_ID } = context.env
   const id = context.params.id as string
@@ -38,7 +45,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         return errorResponse(500, 'Failed to fetch recipe', corsHeaders)
       }
 
-      const page = (await pageResponse.json()) as NotionPage
+      const page = (await pageResponse.json()) as ParentedPage
+      if (!isInDatabase(page, NOTION_RECIPES_DATABASE_ID)) {
+        return errorResponse(404, 'Recipe not found', corsHeaders)
+      }
 
       let blocks
       try {
