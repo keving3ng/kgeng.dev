@@ -1,5 +1,5 @@
 import { errorResponse, jsonResponse, logger } from '../_shared'
-import { TripsEnv, guardRequest, handleOptions } from './_helpers'
+import { TripsEnv, guardRequest, handleOptions, removeStoredFiles } from './_helpers'
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -103,16 +103,13 @@ export const onRequestDelete: PagesFunction<TripsEnv> = async ({ request, env })
   if (!imageId) return errorResponse(400, 'image id is required', corsHeaders)
 
   try {
-    const img = await env.DB!.prepare('SELECT id, r2_key FROM spot_images WHERE id = ?')
+    const img = await env.DB!.prepare('DELETE FROM spot_images WHERE id = ? RETURNING r2_key')
       .bind(imageId)
-      .first<{ id: string; r2_key: string }>()
+      .first<{ r2_key: string }>()
 
     if (!img) return errorResponse(404, 'image not found', corsHeaders)
 
-    if (env.IMAGES) {
-      await env.IMAGES.delete(img.r2_key)
-    }
-    await env.DB!.prepare('DELETE FROM spot_images WHERE id = ?').bind(imageId).run()
+    await removeStoredFiles(env.IMAGES, [img.r2_key])
 
     return jsonResponse({ ok: true }, 200, corsHeaders)
   } catch (err) {

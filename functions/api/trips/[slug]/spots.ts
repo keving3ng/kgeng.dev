@@ -1,5 +1,5 @@
 import { errorResponse, jsonResponse, logger } from '../../_shared'
-import { TripsEnv, guardRequest, handleOptions } from '../_helpers'
+import { TripsEnv, guardRequest, handleOptions, removeStoredFiles } from '../_helpers'
 
 type SpotBucket = 'visited' | 'saved'
 
@@ -195,24 +195,21 @@ export const onRequestDelete: PagesFunction<TripsEnv> = async ({ request, env, p
   if (!spotId) return errorResponse(400, 'spot id is required', corsHeaders)
 
   try {
-    if (env.IMAGES) {
-      const { results: imgs } = await env.DB!.prepare(
-        'SELECT r2_key FROM spot_images WHERE spot_id = ?',
-      )
-        .bind(spotId)
-        .all<{ r2_key: string }>()
-      for (const img of imgs ?? []) {
-        await env.IMAGES.delete(img.r2_key)
-      }
-    }
+    const { results: images } = await env.DB!.prepare('SELECT r2_key FROM spot_images WHERE spot_id = ?')
+      .bind(spotId)
+      .all<{ r2_key: string }>()
 
-    await env.DB!.prepare(
+    const deleted = await env.DB!.prepare(
       `DELETE FROM spots WHERE id = ? AND region_id IN (
         SELECT r.id FROM regions r JOIN trips t ON r.trip_id = t.id WHERE t.slug = ?
-      )`,
+      ) RETURNING id`,
     )
       .bind(spotId, tripSlug)
-      .run()
+      .first<{ id: string }>()
+
+    if (!deleted) return errorResponse(404, 'spot not found', corsHeaders)
+
+    await removeStoredFiles(env.IMAGES, images.map((image) => image.r2_key))
 
     return jsonResponse({ ok: true }, 200, corsHeaders)
   } catch (err) {

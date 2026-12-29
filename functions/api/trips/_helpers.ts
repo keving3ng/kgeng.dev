@@ -102,6 +102,17 @@ function tooManyRequests(retryAfterSeconds: number, corsHeaders: Record<string, 
   return errorResponse(429, 'rate limit exceeded', { ...corsHeaders, 'Retry-After': String(retryAfterSeconds) })
 }
 
+export async function removeStoredFiles(bucket: R2Bucket | undefined, keys: string[]): Promise<void> {
+  if (!bucket) return
+  for (const key of keys) {
+    try {
+      await bucket.delete(key)
+    } catch (err) {
+      logger.error('Failed to remove stored trip image', { key, error: err instanceof Error ? err.message : 'unknown' })
+    }
+  }
+}
+
 export function slugify(input: string): string {
   return input
     .toLowerCase()

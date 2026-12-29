@@ -107,6 +107,14 @@ describe('/api/trips/images', () => {
     expect(imageRows()).toEqual([])
   })
 
+  it('keeps the file when the row delete fails (SITE-101)', async () => {
+    const { id, r2Key } = (await (await upload({ spotId: 'spot-1', file: png() })).json()) as { id: string; r2Key: string }
+    t.raw.run("CREATE TRIGGER refuse BEFORE DELETE ON spot_images BEGIN SELECT RAISE(ABORT, 'db down'); END")
+    expect((await remove(id)).status).toBe(500)
+    expect(objects.has(r2Key)).toBe(true)
+    expect(imageRows()).toHaveLength(1)
+  })
+
   it.each([
     ['no token', {}, 'id', 401],
     ['no id', AUTH, null, 400],
