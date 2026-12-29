@@ -325,6 +325,68 @@ describe('an edit the server refuses', () => {
   })
 })
 
+describe('SITE-100: a create form submitted again while the server is still answering', () => {
+  interface CreateForm {
+    form: string
+    search: string
+    open: () => Promise<void>
+    field: RegExp
+    submit: string
+    busy: string
+    created: () => unknown
+    listed: () => Array<string | null | undefined>
+    after: string[]
+  }
+
+  it.each<CreateForm>([
+    {
+      form: 'add spot',
+      search: '?region=taipei',
+      open: async () => { fireEvent.click((await screen.findAllByRole('button', { name: '+ add' }))[0]) },
+      field: /^spot name$/,
+      submit: 'add spot',
+      busy: 'adding…',
+      created: () => makeSpot('spot-new', 'delta', 3),
+      listed: spotNames,
+      after: ['alpha', 'bravo', 'charlie', 'delta'],
+    },
+    {
+      form: 'create region',
+      search: '',
+      open: async () => { await screen.findByPlaceholderText(/region name/) },
+      field: /region name/,
+      submit: 'create region',
+      busy: 'creating…',
+      created: () => ({ ...makeTrip().regions[0], id: 'reg-new', slug: 'delta', name: 'delta', spots: [] }),
+      listed: regionNames,
+      after: ['taipei', 'delta'],
+    },
+  ])('$form saves once, and can be sent again after a failure', async ({ search, open, field, submit, busy, created, listed, after }) => {
+    const answers: Array<(response: Response) => void> = []
+    openTrip(search)
+    await open()
+    vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => { answers.push(resolve) }))
+    fireEvent.change(screen.getByPlaceholderText(field), { target: { value: 'delta' } })
+    const button = screen.getByRole('button', { name: submit })
+    const form = button.closest('form')
+    if (!form) throw new Error('no form')
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+
+    expect(answers).toHaveLength(1)
+    expect(button).toBeDisabled()
+    expect(button).toHaveTextContent(busy)
+
+    await act(async () => { answers[0](Response.json({ error: REFUSED }, { status: 429 })) })
+    expect(await screen.findByRole('alert')).toHaveTextContent(REFUSED)
+    expect(screen.getByPlaceholderText(field)).toHaveValue('delta')
+    fireEvent.click(screen.getByRole('button', { name: submit }))
+    expect(answers).toHaveLength(2)
+    await act(async () => { answers[1](Response.json(created(), { status: 201 })) })
+    await waitFor(() => expect(listed()).toEqual(after))
+  })
+})
+
 describe('spot drag', () => {
   it('keeps the order when a spot is dropped on itself', async () => {
     openTrip('?region=taipei')

@@ -90,6 +90,7 @@ export default function TripDetail() {
   const [newRegionName, setNewRegionName] = useState('')
   const [newRegionSummary, setNewRegionSummary] = useState('')
   const [newRegionColor, setNewRegionColor] = useState<string>(REGION_PALETTE[0])
+  const [creatingRegion, setCreatingRegion] = useState(false)
 
   const [draggedSpot, setDraggedSpot] = useState<{ id: string; bucket: SpotBucket } | null>(null)
   const [dropBucket, setDropBucket] = useState<SpotBucket | null>(null)
@@ -103,6 +104,7 @@ export default function TripDetail() {
   const [newSpotUrl, setNewSpotUrl] = useState('')
   const [newSpotLat, setNewSpotLat] = useState<number | null>(null)
   const [newSpotLng, setNewSpotLng] = useState<number | null>(null)
+  const [creatingSpot, setCreatingSpot] = useState(false)
   const [mapsFillLoading, setMapsFillLoading] = useState(false)
   const [mapsFillError, setMapsFillError] = useState<string | null>(null)
 
@@ -243,7 +245,8 @@ export default function TripDetail() {
 
   const handleCreateRegion = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!token || !newRegionName.trim() || !data) return
+    if (creatingRegion || !token || !newRegionName.trim() || !data) return
+    setCreatingRegion(true)
     await runEdit(async () => {
       const created = await createRegion(token, slug, {
         name: newRegionName.trim(),
@@ -255,6 +258,7 @@ export default function TripDetail() {
       setNewRegionSummary('')
       setPaintingRegionId(created.id)
     })
+    setCreatingRegion(false)
   }
 
   const handleUpdateRegionColor = async (regionId: string, color: string) => {
@@ -365,7 +369,8 @@ export default function TripDetail() {
 
   const handleCreateSpot = async (e: React.FormEvent, bucket: SpotBucket) => {
     e.preventDefault()
-    if (!token || !selectedRegion || !newSpotName.trim() || !data) return
+    if (creatingSpot || !token || !selectedRegion || !newSpotName.trim() || !data) return
+    setCreatingSpot(true)
     await runEdit(async () => {
       const created = await createSpot(token, slug, {
         regionId: selectedRegion.id,
@@ -391,6 +396,7 @@ export default function TripDetail() {
       setMapsFillError(null)
       setAddingBucket(null)
     })
+    setCreatingSpot(false)
   }
 
   const handleDropSpotOnBucket = async (targetBucket: SpotBucket, beforeSpotId?: string) => {
@@ -1013,9 +1019,10 @@ export default function TripDetail() {
                         </button>
                         <button
                           type="submit"
-                          className="rounded-lg bg-content px-3 py-1 font-medium text-surface"
+                          disabled={creatingSpot}
+                          className="rounded-lg bg-content px-3 py-1 font-medium text-surface disabled:opacity-50"
                         >
-                          add spot
+                          {creatingSpot ? 'adding…' : 'add spot'}
                         </button>
                       </div>
                     </form>
@@ -1212,9 +1219,10 @@ export default function TripDetail() {
                   </div>
                   <button
                     type="submit"
-                    className="rounded-xl bg-content px-3.5 py-1.5 text-sm font-medium text-surface"
+                    disabled={creatingRegion}
+                    className="rounded-xl bg-content px-3.5 py-1.5 text-sm font-medium text-surface disabled:opacity-50"
                   >
-                    create region
+                    {creatingRegion ? 'creating…' : 'create region'}
                   </button>
                 </div>
               </form>
