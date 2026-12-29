@@ -12,8 +12,8 @@ export const onRequestGet: PagesFunction<TripsEnv> = async ({ request, env }) =>
   try {
     const removed = await deleteExpiredMailNotes(env.DB!, new Date())
     if (removed > 0) logger.info('mail notes past retention deleted', { endpoint: '/api/cms/inbox', removed })
-    const notes = await listInboxNotes(env.DB!)
-    return jsonResponse({ notes }, 200, headers)
+    const list = await listInboxNotes(env.DB!)
+    return jsonResponse(list, 200, headers)
   } catch (err) {
     if (isMissingStarredColumn(err)) {
       logger.error('mail inbox needs migration 0009_mail_starred.sql', { endpoint: '/api/cms/inbox' })

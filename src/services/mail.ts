@@ -33,9 +33,13 @@ export interface InboxUpdate {
   archived?: boolean
 }
 
-export async function getInboxNotes(token: string): Promise<InboxNote[]> {
-  const { notes } = await apiJson<{ notes: InboxNote[] }>('/cms/inbox', 'failed to load notes', { token })
-  return notes
+export interface InboxList {
+  notes: InboxNote[]
+  older_omitted: boolean
+}
+
+export function getInboxNotes(token: string): Promise<InboxList> {
+  return apiJson('/cms/inbox', 'failed to load notes', { token })
 }
 
 export async function updateInboxNote(token: string, id: string, update: InboxUpdate): Promise<InboxNote> {

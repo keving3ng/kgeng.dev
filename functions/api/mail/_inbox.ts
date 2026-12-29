@@ -35,15 +35,24 @@ export async function deleteExpiredMailNotes(db: D1Database, now: Date): Promise
   return meta.changes ?? 0
 }
 
-export async function listInboxNotes(db: D1Database): Promise<InboxNote[]> {
+export interface InboxList {
+  notes: InboxNote[]
+  older_omitted: boolean
+}
+
+export async function listInboxNotes(db: D1Database): Promise<InboxList> {
   const { results } = await db
     .prepare(
-      `SELECT id, receipt_code, body, name, reply_to, status, label, starred, created_at, delivered_at, read_at
-       FROM mail_notes ORDER BY created_at DESC, id DESC LIMIT ?`,
+      `SELECT id, receipt_code, body, name, reply_to, status, label, starred, created_at, delivered_at, read_at,
+              (SELECT COUNT(*) FROM mail_notes) AS total
+       FROM mail_notes
+       WHERE starred = 1 OR id IN (SELECT id FROM mail_notes ORDER BY created_at DESC, id DESC LIMIT ?)
+       ORDER BY created_at DESC, id DESC`,
     )
     .bind(MAIL_INBOX_LIMITS.MAX_LIST)
-    .all<InboxRow>()
-  return (results ?? []).map(toInboxNote)
+    .all<InboxRow & { total: number }>()
+  const listed = results.map(({ total, ...row }) => ({ total, note: toInboxNote(row) }))
+  return { notes: listed.map(({ note }) => note), older_omitted: listed.some(({ total }) => total > listed.length) }
 }
 
 export interface InboxUpdate {

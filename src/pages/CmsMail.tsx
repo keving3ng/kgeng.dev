@@ -39,6 +39,7 @@ function isUnread(note: InboxNote): boolean {
 export default function CmsMail() {
   const { token, isAuthenticated, lock } = useTripAdmin()
   const [notes, setNotes] = useState<InboxNote[]>([])
+  const [olderOmitted, setOlderOmitted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<FilterTab>('inbox')
@@ -48,7 +49,9 @@ export default function CmsMail() {
     if (!token) return
     setLoading(true)
     try {
-      setNotes(await getInboxNotes(token))
+      const list = await getInboxNotes(token)
+      setNotes(list.notes)
+      setOlderOmitted(list.older_omitted)
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'failed to load notes')
@@ -153,6 +156,12 @@ export default function CmsMail() {
         >
           {error}
         </div>
+      )}
+
+      {olderOmitted && (
+        <p className="mb-4 text-sm text-content-secondary">
+          older notes are not shown. this list and its counts cover only the newest notes and every starred one.
+        </p>
       )}
 
       <div className="mb-5 flex flex-wrap items-center gap-2 text-sm">

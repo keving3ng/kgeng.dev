@@ -55,6 +55,25 @@ describe("kevin's mail inbox (GET /api/cms/inbox, PATCH/DELETE /api/cms/inbox/:i
     expect(res.body.notes?.[0]).not.toHaveProperty('ip_hash')
   })
 
+  it.each([
+    ['501 newer notes', 501, 501, true],
+    ['500 newer notes', 500, 501, false],
+    ['499 newer notes', 499, 500, false],
+  ])('SITE-102: keeps an old starred note behind %s and says whether older notes were left out', async (_label, newer, listed, omitted) => {
+    t.raw.run('DELETE FROM mail_notes')
+    insert('kept', 'read', 100, 100, 1)
+    t.raw.run('BEGIN')
+    for (let i = 0; i < newer; i++) insert(`n${i}`, 'delivered', 1 + i / 10, 1)
+    t.raw.run('COMMIT')
+
+    const { body } = await list()
+    expect(body.notes).toHaveLength(listed)
+    expect(body.notes?.[0]?.id).toBe('n0')
+    expect(body.notes?.at(-1)).toMatchObject({ id: 'kept', starred: true })
+    expect(body.notes?.some((n) => n.id === 'n500')).toBe(false)
+    expect(body.older_omitted).toBe(omitted)
+  })
+
   it.each([['the bullpen mail secret', 'mail'], ['the publish secret', 'publish'], ['a wrong secret', 'nope']])(
     'refuses %s with 401',
     async (_label, token) => {
