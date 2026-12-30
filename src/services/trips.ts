@@ -29,6 +29,10 @@ export async function verifyTripAdmin(token: string): Promise<boolean> {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
   })
+  if (response.status === 429) {
+    const body = (await response.json().catch(() => null)) as { error?: string } | null
+    throw new Error(body?.error || 'too many attempts, try again later')
+  }
   return response.ok
 }
 

@@ -2,13 +2,10 @@ import {
   getCorsHeaders,
   errorResponse,
   checkRateLimit,
-  checkFailedAttempts,
-  recordFailedAttempt,
   logger,
 } from '../_shared'
+import { claimAuthAttempt } from '../_authAttempts'
 import { API_CONFIG } from '../config'
-
-const ADMIN_FAILURE_BUCKET = 'trips-admin-failed-passcode'
 
 export interface TripsEnv {
   DB?: D1Database
@@ -39,6 +36,11 @@ export function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0
 }
 
+function readPasscode(request: Request): string {
+  const authHeader = request.headers.get('Authorization') ?? ''
+  return authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
+}
+
 export function verifyAdmin(
   request: Request,
   env: TripsEnv,
@@ -49,9 +51,7 @@ export function verifyAdmin(
     return errorResponse(503, 'cms editing is not configured', corsHeaders)
   }
 
-  const authHeader = request.headers.get('Authorization') ?? ''
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
-
+  const token = readPasscode(request)
   if (!token || !timingSafeEqual(token, env.ADMIN_SECRET)) {
     return errorResponse(401, 'invalid passcode', corsHeaders)
   }
@@ -76,15 +76,8 @@ export async function guardRequest(
   }
 
   if (options.requireAuth) {
-    const failures = await checkFailedAttempts(request, ADMIN_FAILURE_BUCKET)
-    if (!failures.allowed) {
-      return { corsHeaders, error: tooManyRequests(failures.retryAfterSeconds, corsHeaders) }
-    }
-    const authErr = verifyAdmin(request, env, corsHeaders)
-    if (authErr) {
-      if (authErr.status === 401) await recordFailedAttempt(request, ADMIN_FAILURE_BUCKET)
-      return { corsHeaders, error: authErr }
-    }
+    const authErr = await guardAdmin(request, env, corsHeaders)
+    if (authErr) return { corsHeaders, error: authErr }
   }
 
   if (options.requireDb !== false && !env.DB) {
@@ -96,6 +89,40 @@ export async function guardRequest(
   }
 
   return { corsHeaders }
+}
+
+async function guardAdmin(
+  request: Request,
+  env: TripsEnv,
+  corsHeaders: Record<string, string>,
+): Promise<Response | null> {
+  if (!env.ADMIN_SECRET || !readPasscode(request)) return verifyAdmin(request, env, corsHeaders)
+
+  const unavailable = () => errorResponse(503, 'sign-in is unavailable', corsHeaders)
+  if (!env.DB) {
+    logger.warn('D1 DB binding not configured; refusing the sign-in')
+    return unavailable()
+  }
+
+  try {
+    const attempt = await claimAuthAttempt(env.DB, request)
+    if (!attempt.allowed) return lockedOut(attempt.siteWide, attempt.retryAfterSeconds, corsHeaders)
+    const authErr = verifyAdmin(request, env, corsHeaders)
+    await (authErr ? attempt.failed() : attempt.succeeded())
+    return authErr
+  } catch (err) {
+    logger.warn('attempt counter unavailable; refusing the sign-in', {
+      error: err instanceof Error ? err.message : 'unknown',
+    })
+    return unavailable()
+  }
+}
+
+function lockedOut(siteWide: boolean, retryAfterSeconds: number, corsHeaders: Record<string, string>): Response {
+  const minutes = Math.ceil(retryAfterSeconds / 60)
+  const where = siteWide ? 'across the site' : 'from this address'
+  const message = `sign-in locked: too many wrong passcodes ${where}. try again in ${minutes} min`
+  return errorResponse(429, message, { ...corsHeaders, 'Retry-After': String(retryAfterSeconds) })
 }
 
 function tooManyRequests(retryAfterSeconds: number, corsHeaders: Record<string, string>): Response {

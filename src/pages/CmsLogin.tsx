@@ -29,8 +29,8 @@ export default function CmsLogin() {
       } else {
         setError('invalid passcode')
       }
-    } catch {
-      setError('failed to verify passcode')
+    } catch (err) {
+      setError(err instanceof Error ? err.message.toLowerCase() : 'failed to verify passcode')
     } finally {
       setSubmitting(false)
     }

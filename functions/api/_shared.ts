@@ -163,40 +163,6 @@ export async function checkRateLimit(
   }
 }
 
-export type FailedAttemptCheck = { allowed: true } | { allowed: false; retryAfterSeconds: number }
-
-export async function checkFailedAttempts(request: Request, bucket: string): Promise<FailedAttemptCheck> {
-  const { MAX_FAILURES, WINDOW_SECONDS } = API_CONFIG.AUTH_FAILURES
-  const windowMs = WINDOW_SECONDS * 1000
-  const now = Date.now()
-  try {
-    const current = await readWindow(rateLimitCacheKey(request, bucket), windowMs, now)
-    if (current.count < MAX_FAILURES) return { allowed: true }
-    return { allowed: false, retryAfterSeconds: secondsLeftIn(current, windowMs, now) }
-  } catch (err) {
-    logger.warn('failed-attempt cache unreadable; refusing the sign-in', {
-      bucket,
-      error: err instanceof Error ? err.message : 'unknown',
-    })
-    return { allowed: false, retryAfterSeconds: API_CONFIG.RATE_LIMIT.WINDOW_SECONDS }
-  }
-}
-
-export async function recordFailedAttempt(request: Request, bucket: string): Promise<void> {
-  const windowMs = API_CONFIG.AUTH_FAILURES.WINDOW_SECONDS * 1000
-  const cacheKey = rateLimitCacheKey(request, bucket)
-  const now = Date.now()
-  try {
-    const current = await readWindow(cacheKey, windowMs, now)
-    await writeWindow(cacheKey, { count: current.count + 1, windowStart: current.windowStart }, windowMs, now)
-  } catch (err) {
-    logger.warn('failed-attempt cache unwritable', {
-      bucket,
-      error: err instanceof Error ? err.message : 'unknown',
-    })
-  }
-}
-
 export function rateLimitResponse(headers: Record<string, string> = {}): Response {
   return errorResponse(429, 'Too many requests. Please try again later.', {
     'Retry-After': String(API_CONFIG.RATE_LIMIT.WINDOW_SECONDS),

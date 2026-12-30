@@ -13,6 +13,7 @@ export const API_CONFIG = {
 
   AUTH_FAILURES: {
     MAX_FAILURES: 5,
+    MAX_SITE_FAILURES: 30,
     WINDOW_SECONDS: 15 * 60,
   },
 

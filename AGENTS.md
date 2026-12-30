@@ -205,7 +205,7 @@ Old `/?type=…` links redirect (see `legacyTypePaths` in `paths.ts`).
 | `POST, DELETE /api/trips/images` | Upload / delete spot photos in R2 |
 | `GET /api/trips/media/[key]` | Serve uploaded trip photos from R2 |
 
-**Cross-cutting:** CORS to allowed origins, rate limit ~60/min/IP, image URL allowlist (Notion S3, Unsplash), sanitized client errors + structured server logs.
+**Cross-cutting:** CORS to allowed origins, rate limit ~60/min/IP, wrong-passcode limit in D1 (5 per address or IPv6 /64 and 30 site-wide per 15 min, `_authAttempts.ts`), image URL allowlist (Notion S3, Unsplash), sanitized client errors + structured server logs.
 
 **Useful `_shared` exports:** `getCorsHeaders`, `jsonResponse`, `errorResponse`, `checkRateLimit`, `guardPublicRead` (CORS + rate limit for public GETs), `withEdgeCache`, `notionFetch`, `fetchNotionPageBlocks`, `parseStringArray`, `logger`, `isAllowedImageUrl`, `isLocalDevelopment`.
 
