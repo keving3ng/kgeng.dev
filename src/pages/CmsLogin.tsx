@@ -119,7 +119,7 @@ export default function CmsLogin() {
             disabled={submitting}
             className="w-full rounded-lg border border-border bg-surface-secondary/50 px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-content focus:outline-none disabled:opacity-50"
           />
-          {error && <p className="text-sm text-error text-center">{error}</p>}
+          {error && <p role="alert" className="text-sm text-error text-center">{error}</p>}
         </form>
       </div>
     </div>

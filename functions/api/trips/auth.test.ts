@@ -126,6 +126,15 @@ describe('POST /api/trips/auth wrong-passcode lockout', () => {
     }
   })
 
+  it.each([
+    ['ten at once', 0, 10],
+    ['two at once after four typos', 4, 2],
+  ])('leaves the address open after overlapping correct passcodes, %s', async (_label, typos, overlapping) => {
+    for (let i = 0; i < typos; i++) await login(WRONG)
+    await Promise.all(Array.from({ length: overlapping }, () => login(RIGHT)))
+    expect((await login(RIGHT)).status).toBe(200)
+  })
+
   it('refuses the sign-in with 503 when the attempt counter fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const broken = { prepare: () => { throw new Error('d1 down') } } as unknown as D1Database

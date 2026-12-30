@@ -83,7 +83,10 @@ export async function claimAuthAttempt(db: D1Database, request: Request): Promis
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown'
 
   const address = await claimSlot(db, `admin:address:${addressGroup(ip)}`, now)
-  if (address.count > MAX_FAILURES) return refused(address, now)
+  if (address.count > MAX_FAILURES) {
+    await refundSlots(db, [address])
+    return refused(address, now)
+  }
 
   const site = await claimSlot(db, SITE_KEY, now)
   if (site.count > MAX_SITE_FAILURES) {
