@@ -84,6 +84,7 @@ npm run check
 | `/` | `Home`: intro, the "right now" list, then one section per line of `homeSections.ts` |
 | `/bakery` | `BakeryPage`: the whole building, with staff cards. `/` shows one room of it at a time |
 | `/work`, `/work/:slug` | `Work` (every project), `ProjectDetail` |
+| `/work/icloud-mover` | `Mover` (download page for iCloud Mover, links to its GitHub releases) |
 | `/writing`, `/post/:slug` | `Writing`, `PostDetail` |
 | `/about`, `/cv` | `About` (professional life, links to the cv), `CV` |
 | `/bullpen` | `Bullpen` (Bullpen office map from the public snapshot; when the snapshot has `mail.delivered_today`, an envelope walks from the mail slot to Kevin's desk) |

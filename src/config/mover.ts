@@ -4,5 +4,4 @@ export const mover = {
   downloadUrl: `${REPOSITORY}/releases/latest`,
   sourceUrl: REPOSITORY,
   downloadSize: '230 mb',
-  testedMacos: 'macos 26',
 }

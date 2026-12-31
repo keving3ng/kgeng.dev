@@ -21,8 +21,8 @@ const limits = [
 const firstOpen = [
   'open the app once. macos says it can’t check it. click done, not move to trash.',
   'go to system settings, then privacy & security, and scroll down to security.',
-  'click open anyway, then type your mac password.',
-  'if it can’t read your photos, turn it on in privacy & security, under full disk access.',
+  'click open anyway, then type your mac password. the button goes away after about an hour.',
+  'if it can’t read your photos, turn it on in privacy & security, under full disk access, then quit and reopen it.',
 ]
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -44,7 +44,7 @@ export default function Mover() {
         <div>
           <p><a href={mover.downloadUrl} className="button">download for mac</a></p>
           <p className="mt-3 max-w-sm text-content-secondary">
-            free, {mover.downloadSize}, for apple silicon and intel. tested on {mover.testedMacos}.{' '}
+            free, {mover.downloadSize}, for macos 13 to 26. made for apple silicon and intel, but only tested on apple silicon with macos 26.{' '}
             <a href={mover.sourceUrl} className="text-link">source code</a>
           </p>
           <p className="mt-3 max-w-sm text-content-secondary">
