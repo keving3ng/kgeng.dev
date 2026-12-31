@@ -122,7 +122,7 @@ function World() {
   return (
     <div ref={rootRef} className="fixed inset-0 z-50 overflow-hidden bg-surface font-mono text-content">
       <div className="absolute inset-0">
-        <canvas data-w="c" role="img" aria-label="hex tiles, one per shipped change, grouped by project" tabIndex={0} className="block h-full w-full cursor-grab touch-none outline-none active:cursor-grabbing" />
+        <canvas data-w="c" role="img" aria-label="hex tiles, one per shipped change, grouped by project" tabIndex={0} className="block h-full w-full cursor-grab touch-none outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-content active:cursor-grabbing" />
         <div data-w="labels" aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden" />
       </div>
       {status === 'loading' && <p role="status" className="absolute inset-0 grid place-items-center text-content-muted">loading</p>}
@@ -136,12 +136,14 @@ function World() {
             <svg viewBox="0 0 14 14" aria-hidden="true" className="h-3.5 w-3.5 flex-none fill-none stroke-current stroke-[2.4] group-aria-expanded:rotate-180"><path d="M2 4l5 5 5-5" /></svg>
           </button>
         </div>
-        <section data-w="stats" aria-label="totals" hidden className={`${PANEL} pointer-events-auto mt-2 max-w-xl px-4 py-1 text-sm`}>
+        <section data-w="stats" aria-label="totals" hidden className={`${PANEL} pointer-events-auto mt-2 max-h-[60vh] max-w-xl overflow-y-auto overscroll-contain px-4 py-1 text-sm`}>
           <dl className="divide-y divide-border">
             {[['changes shipped', 'total'], ['current streak', 'streak'], ['best streak', 'bestStreak'], ['best day', 'best'], ['last 7 days', 'week']].map(([label, id]) => (
               <div key={id} className="flex justify-between py-2"><dt className="text-content-secondary">{label}</dt><dd data-w={id} className="font-bold tabular-nums" /></div>
             ))}
           </dl>
+          <h2 className="border-t border-border pt-3 font-bold">places</h2>
+          <ul data-w="places" className="divide-y divide-border" />
         </section>
       </div>
 

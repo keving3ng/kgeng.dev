@@ -176,24 +176,6 @@ export function waterBox({ minX, maxX, minZ, maxZ }) {
 	return { x0, z0, w: x1 - x0, h: z1 - z0, shadow: Math.max(SHADOW_HALF, Math.ceil(reach + SHADOW_MARGIN)) };
 }
 
-function moorings(regions, cells) {
-	const reach = 3.4;
-	return regions.map((region) => {
-		let best = null;
-		for (const c of region.cells)
-			c.sea.forEach((open, e) => {
-				if (!open) return;
-				const x = c.x + Math.cos(edgeAngle(e)) * reach,
-					z = c.z + Math.sin(edgeAngle(e)) * reach;
-				let room = 9;
-				for (const o of cells) room = Math.min(room, Math.hypot(o.x - x, o.z - z));
-				const score = Math.min(room, 3.2) + Math.abs(Math.cos(edgeAngle(e)));
-				if (!best || score > best.score) best = { x, z, score, room };
-			});
-		return best && best.room > 2.2 ? best : null;
-	});
-}
-
 export function buildWorld(plan, ships, names) {
 	const cells = new Map();
 	const lakeKeys = new Set(plan.lake.map(([q, r]) => key(q, r)));
@@ -1722,6 +1704,7 @@ export function buildWorld(plan, ships, names) {
 		const pk = c.peak ?? 0;
 		c.skirt = c.p === P_HOME && pk > 0.1 ? SKIRT_ROCK : SKIRT_EARTH;
 		c.role = role.get(c.key) || "";
+		c.landmark = LANDMARKS.has(c.role);
 		tiles[c.i] = c;
 	}
 	for (const Rg of regions) {
@@ -1749,7 +1732,6 @@ export function buildWorld(plan, ships, names) {
 		cells,
 		lake,
 		regions,
-		moorings: moorings(regions, all),
 		center: { x: cx, z: cz },
 		bounds: { minX, maxX, minZ, maxZ },
 		water: waterBox({ minX, maxX, minZ, maxZ }),

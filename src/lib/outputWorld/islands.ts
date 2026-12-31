@@ -31,25 +31,25 @@ const LAGOON_WATER_RADIUS = 4.1
 const LAGOON_REACH = 5
 
 const ISLANDS: Readonly<Record<string, IslandPlan>> = {
-  [UNNAMED_PROJECT]: { spine: [[-14, -54], [4, -43], [20, -48], [36, -38]], skerries: [[-26, -62], [48, -56]], rough: 13 },
-  bullpen: { spine: [[0, 36], [14, 26], [26, 36], [36, 28]], skerries: [[16, 60], [46, 52]], rough: 14 },
-  workbench: { spine: [[-40, -18], [-32, -4], [-41, 14]], skerries: [[-56, -2], [-20, 24]], rough: 12 },
-  'vball-tracker': { spine: [[40, -20], [50, -6], [46, 12]], skerries: [[56, -22]], rough: 6 },
+  [UNNAMED_PROJECT]: { spine: [[-16, -54], [2, -43], [18, -48], [33, -39]], skerries: [[-27, -63], [42, -60]], rough: 13 },
+  bullpen: { spine: [[0, 36], [14, 26], [26, 36], [36, 28]], skerries: [[14, 62], [30, 66]], rough: 14 },
+  workbench: { spine: [[-37, -18], [-30, -4], [-38, 14]], skerries: [[-50, 24], [-19, 24]], rough: 12 },
+  'vball-tracker': { spine: [[38, -20], [46, -6], [43, 10]], skerries: [[52, 14]], rough: 6 },
   vivisualizer: { spine: [[-1, -SQRT3]], rough: 4, lagoon: 7.5 },
-  overpour: { spine: [[-42, -48], [-30, -40]], skerries: [[-46, -62]], rough: 9 },
+  overpour: { spine: [[-40, -48], [-29, -40]], skerries: [[-46, -62]], rough: 9 },
   'kgeng-dev': { spine: [[21, -3], [28, 4]], rough: 7 },
-  kegclaude: { spine: [[-17, -25]], skerries: [[-8, -29]], rough: 6 },
+  kegclaude: { spine: [[-15, -26]], rough: 6 },
   kegrun: { spine: [[-18, 36], [-15, 42]], rough: 6 },
-  'tv-but-better': { spine: [[-33, 46]], rough: 6 },
-  'icloud-mover': { spine: [[-51, 34], [-46, 37]], rough: 5 },
+  'tv-but-better': { spine: [[-30, 52]], rough: 6 },
+  'icloud-mover': { spine: [[-46, 38], [-42, 41]], rough: 5 },
   boardroom: { spine: [[-10, 60]], rough: 5 },
-  'partiful-api': { spine: [[17, -23]], rough: 4 },
-  kwant: { spine: [[54, 27]], rough: 4 },
-  'keg-watch': { spine: [[54, -39]], rough: 4 },
+  'partiful-api': { spine: [[21, -23]], rough: 4 },
+  kwant: { spine: [[47, 56]], rough: 4 },
+  'keg-watch': { spine: [[49, -38]], rough: 4 },
   matchamap: { spine: [[-17, 11]], rough: 3 },
-  'keg-discord': { spine: [[29, -19]], rough: 3 },
-  vivoot: { spine: [[-54, -31]], rough: 3 },
-  claudespace: { spine: [[-46, 57]], rough: 3 },
+  'keg-discord': { spine: [[31, -15]], rough: 3 },
+  vivoot: { spine: [[-49, -31]], rough: 3 },
+  claudespace: { spine: [[-45, 62]], rough: 3 },
 }
 
 const DEFAULT_ROUGHNESS = 4
@@ -72,7 +72,17 @@ function hashString(text: string): number {
   return hash
 }
 
-const lattice = (seed: string, x: number, z: number): number => hashString(`${x}:${seed}:${z}:${x * z}`) / UINT32
+const corners = new Map<string, number>()
+
+function lattice(seed: string, x: number, z: number): number {
+  const key = `${x}:${seed}:${z}:${x * z}`
+  const known = corners.get(key)
+  if (known !== undefined) return known
+  const value = hashString(key) / UINT32
+  corners.set(key, value)
+  return value
+}
+
 const smooth = (t: number): number => t * t * (3 - 2 * t)
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 

@@ -39,7 +39,7 @@ import { landmarkGeometries } from "./landmarks.js";
 const DEG = Math.PI / 180;
 export const SEA_LEVEL = -0.2;
 const FINEST_SDF_RES = 0.16;
-const SDF_TEXELS = 520000;
+const SDF_TEXELS = 360000;
 const SDF_MAX = 6;
 
 

@@ -6,13 +6,17 @@ import { CameraRig } from './camera.js';
 import { toCell, key as cellKey } from './hexgrid.js';
 import { countLabel, dayLabel } from './headline.js';
 import { marksFor } from './marks.js';
+import { boxOf, placeLabel } from './labels.js';
+import { mooringFor } from './moorings.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
 const easeOutBack = (x, c = 1.5) => { const t = x - 1; return 1 + (c + 1) * t * t * t + c * t * t; };
 const WEEK = 7;
 const DROP = .55;
-const MARK_SCALE = 1.5;
+const MARK_SCALE = 1.5, MARK_BESIDE = .8;
+const TAP_REACH = 24, FAR_ZOOM = 90, FLY_MIN = 26, FLY_PITCH = 44 * DEG, KEY_PAN = 60, KEY_ZOOM = 1.2;
+const BOAT_GLIDE = .08;
 const SMALL_ISLAND = 60;
 const LIFT_TODAY = .32, LIFT_PICK = .22;
 const TODAY_GLOW = [.95, .55, .16], PICK_GLOW = [.75, .92, 1], TODAY_BEAM = [1, .72, .3];
@@ -21,10 +25,10 @@ const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const el = (tag, text, parent, className = '') => { const e = document.createElement(tag); if (text) e.textContent = text; if (className) e.className = className; if (parent) parent.append(e); return e; };
 
 const LABEL_CLASS = 'absolute left-0 top-0 flex items-baseline gap-1.5 whitespace-nowrap rounded-full border border-content bg-surface px-2 py-px text-[11px] font-bold text-content shadow-md transition-opacity will-change-transform md:px-2.5 md:text-xs';
-const LABEL_COUNT_CLASS = 'font-normal tabular-nums text-content-muted';
+const PLACE_CLASS = 'flex min-h-11 w-full items-center justify-between gap-3 text-left hover:underline';
+const LABEL_COUNT_CLASS = 'hidden font-normal sm:inline tabular-nums text-content-muted';
 const PICK_LABEL_CLASS = LABEL_CLASS.replace('bg-surface ', 'bg-content ').replace('text-content ', 'text-surface ');
-const LABEL_GAP = 3;
-const PHONE_WIDTH = 640, PHONE_LABEL_MIN = 40, SMALL_LABEL_DIST = 70;
+const PHONE_WIDTH = 640, PHONE_LABELS = 8, SMALL_LABEL_DIST = 70;
 
 export async function mountWorld(root, { data, urls, onProject }) {
   const ac = new AbortController();
@@ -59,13 +63,15 @@ export async function mountWorld(root, { data, urls, onProject }) {
   const countAt = list => { let n = 0; while (n < list.length && list[n].t <= t) n++; return n; };
   const tileHeight = tile => { let h = .15; for (const p of tile.props) { const parts = models[p.m]; if (parts) h = Math.max(h, p.y + p.s * p.sy * Math.max(...parts.map(q => q.max ? q.max[1] : 1))); else h = Math.max(h, .3); } return Math.min(h, 9); };
   for (const tile of tiles) tile.height = tileHeight(tile);
-  const marks = marksFor(ships, perDay);
+  const marks = marksFor(ships, perDay, i => !tiles[i].landmark && !tiles[i].shallow);
   for (const [i, mark] of marks) {
     const tile = tiles[i];
-    tile.props = [{ m: mark.model, x: 0, z: 0, y: 0, rot: 0, s: MARK_SCALE, sy: 1, lx: 1 }];
+    const beside = tile.landmark ? MARK_BESIDE : 0;
+    tile.props = [...(tile.landmark ? tile.props : []), { m: mark.model, x: beside, z: beside, y: 0, rot: 0, s: MARK_SCALE, sy: 1, lx: 1 }];
     tile.height = mark.model === 'balloon' ? 9 : 5.6;
   }
   const byKey = new Map(tiles.map(c => [c.key, c]));
+  const lakeKeys = new Set(world.lake.map(c => c.key));
   const bounds = $('c').parentElement;
 
   const VW = () => bounds.clientWidth, VH = () => bounds.clientHeight;
@@ -74,7 +80,7 @@ export async function mountWorld(root, { data, urls, onProject }) {
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, n = 0;
     for (const tile of tiles) if (ships[tile.i].t <= t) { n++; x0 = Math.min(x0, tile.x); x1 = Math.max(x1, tile.x); z0 = Math.min(z0, tile.z); z1 = Math.max(z1, tile.z); }
     if (!n) return { x: 0, z: 0, rx: 3, rz: 3 };
-    const pad = portrait() ? -1.5 : 2.4;
+    const pad = portrait() ? -3 : 2.4;
     return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, rx: Math.max(3.5, (x1 - x0) / 2 + pad), rz: Math.max(3.5, (z1 - z0) / 2 + pad) };
   }
   function frame(snap = false) {
@@ -90,15 +96,25 @@ export async function mountWorld(root, { data, urls, onProject }) {
     const dpr = Math.min(devicePixelRatio || 1, 2);
     S.renderer.setPixelRatio(dpr); S.renderer.setSize(VW(), VH(), false);
     rig.inset.top = $('hud').getBoundingClientRect().height + 8; rig.inset.bottom = $('foot').getBoundingClientRect().height + 8;
-    rig.size(VW(), VH()); if (follow) frame(true); sizeBars(); dirty = true;
+    rig.size(VW(), VH()); if (follow) frame(true); sizeBars(); measurePanels(); for (const L of labels) L.w = 0; labelView = ''; dirty = true;
   }
 
   const sixty = Math.PI / 3;
+  let boatDay = -1, boatTiles = -1, berths = [];
+  const boats = projects.map(() => null);
+  function findBerths(day, present) {
+    const isLand = k => { const tile = byKey.get(k); return tile ? present[tile.i] === 1 : lakeKeys.has(k); };
+    return projects.map(P => {
+      if (!P.ships.some(s => present[s.i] && s.day > day - WEEK)) return null;
+      return mooringFor(P.ships.filter(s => present[s.i]).map(s => tiles[s.i]), isLand, world.center);
+    });
+  }
   function refresh() {
     const day = today(), n = tiles.length, present = new Uint8Array(n), landed = new Uint8Array(n);
     const motionless = reduced() || (!playing && !scrub);
     const beam = clamp(rig.dist / FAR_BEAM_DIST, 1, 3.4);
     for (const tile of tiles) { const s = ships[tile.i]; present[tile.i] = s.t <= t ? 1 : 0; landed[tile.i] = present[tile.i] && (motionless || (t - s.t) / DROP > .6) ? 1 : 0; }
+    const shown = present.reduce((sum, on) => sum + on, 0);
     S.begin();
     for (const tile of tiles) {
       if (!present[tile.i]) continue;
@@ -137,9 +153,13 @@ export async function mountWorld(root, { data, urls, onProject }) {
         if (p.smoke && a >= 1 && !(tile.shallow)) { const sm = p.smoke, c = Math.cos(p.rot), si = Math.sin(p.rot), ox = (c * sm[0] + si * sm[2]) * p.s, oz = (-si * sm[0] + c * sm[2]) * p.s; for (let m = 0; m < 3; m++) S.writeSmoke(tile.x + p.x + ox, topY + p.y + sm[1] * p.s, tile.z + p.z + oz, ((tile.i * 0.37 + k * 0.21 + m / 3) % 1), 1.0 + p.s * .3); }
       }
     }
-    world.moorings.forEach((spot, p) => {
-      const shipped = spot && projects[p].ships.some(s => s.t <= t && s.day > day - WEEK);
-      if (shipped) S.put('boat', spot.x, SEA_LEVEL - .04, spot.z, (p * 1.3) % 6.28, 1.5, [1, 1, 1], 0);
+    if (boatDay !== day || (boatTiles !== shown && !playing)) { boatDay = day; boatTiles = shown; berths = findBerths(day, present); }
+    berths.forEach((berth, p) => {
+      if (!berth) { boats[p] = null; return; }
+      const boat = boats[p], glide = motionless || !boat ? 1 : BOAT_GLIDE;
+      const from = boat ?? berth;
+      boats[p] = { x: from.x + (berth.x - from.x) * glide, z: from.z + (berth.z - from.z) * glide };
+      S.put('boat', boats[p].x, SEA_LEVEL - .04, boats[p].z, (p * 1.3) % 6.28, 1.5, [1, 1, 1], 0);
     });
     S.end();
     const k = landed.join('');
@@ -147,7 +167,7 @@ export async function mountWorld(root, { data, urls, onProject }) {
     beamScale = beam; dirty = false;
   }
 
-  const ray = new Raycaster(), ndc = new Vector2();
+  const ray = new Raycaster(), ndc = new Vector2(), v3 = new Vector3();
   function tileAtScreen(px, py) {
     const box = bounds.getBoundingClientRect();
     ndc.set((px - box.left) / VW() * 2 - 1, -((py - box.top) / VH()) * 2 + 1); ray.setFromCamera(ndc, S.camera);
@@ -161,13 +181,58 @@ export async function mountWorld(root, { data, urls, onProject }) {
     }
     return null;
   }
+  function screenOf(x, y, z) {
+    v3.set(x, y, z).project(S.camera);
+    return { x: (v3.x * .5 + .5) * VW(), y: (-v3.y * .5 + .5) * VH() };
+  }
+  function nearestTile(px, py) {
+    const box = bounds.getBoundingClientRect();
+    let best = null, reach = TAP_REACH;
+    for (const tile of tiles) {
+      if (ships[tile.i].t > t) continue;
+      const at = screenOf(tile.x, tile.elev, tile.z), d = Math.hypot(at.x + box.left - px, at.y + box.top - py);
+      if (d < reach) { reach = d; best = tile; }
+    }
+    return best;
+  }
+  function labelAt(px, py) {
+    const inside = r => px >= r.left && px <= r.right && py >= r.top && py <= r.bottom;
+    return labels.find(L => +L.d.style.opacity > 0 && inside(L.d.getBoundingClientRect()));
+  }
+  function flyNear(tile, radius = 0) {
+    follow = false; $('reset').dataset.show = '1';
+    rig.setGoal({ x: tile.x, z: tile.z, dist: Math.max(FLY_MIN, rig.fitRect({ x: 0, z: 0, rx: radius, rz: radius }, FLY_PITCH).dist), pitch: FLY_PITCH });
+  }
+  function flyTo(P) {
+    const present = P.ships.filter(s => s.t <= t);
+    if (!present.length) return;
+    const centre = { x: 0, z: 0 };
+    for (const s of present) { centre.x += tiles[s.i].x / present.length; centre.z += tiles[s.i].z / present.length; }
+    flyNear(centre, Math.sqrt(present.length) * 1.2);
+    showTile(present[present.length - 1]);
+  }
+  function flyToMark(i) { flyNear(tiles[i]); showTile(ships[i]); }
+  function listPlaces() {
+    const list = $('places'); list.replaceChildren();
+    const row = (name, detail, go) => {
+      const button = el('button', '', el('li', '', list), PLACE_CLASS);
+      el('span', name, button); el('span', detail, button, 'tabular-nums text-content-muted');
+      button.onclick = () => { go(); returnTo = 'top'; };
+    };
+    projects.map(P => [P, countAt(P.ships)]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).forEach(([P, n]) => row(P.name, String(n), () => flyTo(P)));
+    for (const [i, mark] of [...marks].sort((a, b) => a[0] - b[0])) if (ships[i].t <= t) row(mark.text, fmt(ships[i].day), () => flyToMark(i));
+  }
   function tapAt(x, y) {
-    const tile = tileAtScreen(x, y);
+    const named = labelAt(x, y);
+    if (named) { flyTo(named.P); return; }
+    const tile = tileAtScreen(x, y) ?? nearestTile(x, y);
+    if (tile && VW() < PHONE_WIDTH && rig.dist > FAR_ZOOM) flyNear(tile);
     if (tile) showTile(ships[tile.i]); else if (pick) hideTile();
     if (!$('stats').hidden) toggleStats(false);
   }
   function showTile(s) { setPlaying(false); toggleStats(false); pick = s; render(); $('what').focus({ preventScroll: true }); dirty = true; }
-  function hideTile() { pick = null; $('card').hidden = true; dirty = true; }
+  let returnTo = 'c';
+  function hideTile() { if ($('card').contains(document.activeElement)) $(returnTo).focus({ preventScroll: true }); returnTo = 'c'; pick = null; $('card').hidden = true; dirty = true; }
   function render() {
     if (!pick) return; const P = projects[pick.p], k = countAt(P.ships);
     $('card').hidden = false; put('what', P.name); put('info', [fmt(pick.day), marks.get(pick.i)?.text].filter(Boolean).join(', ')); put('allName', P.name); put('allCount', String(k));
@@ -180,38 +245,58 @@ export async function mountWorld(root, { data, urls, onProject }) {
 
   const labels = projects.filter(P => nameOf(P.p) !== 'unnamed').map(P => { const d = el('div', '', $('labels'), LABEL_CLASS); el('b', P.name, d); const n = el('i', '', d, LABEL_COUNT_CLASS); return { P, d, n, count: 0 }; });
   const pickLabel = el('div', '', $('labels'), PICK_LABEL_CLASS); el('b', '', pickLabel); el('i', '', pickLabel, 'font-normal tabular-nums');
-  const anchorLift = P => (nameOf(P.p) === 'vivisualizer' ? 1.0 : 1.5);
-  const v3 = new Vector3();
-  const overlaps = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && a.y - a.h < b.y + LABEL_GAP && b.y - b.h < a.y + LABEL_GAP;
-  const viewDepth = tile => tile.x * Math.sin(rig.yaw) + tile.z * Math.cos(rig.yaw);
-  function panelBoxes() {
+  const land = { shown: -1, places: [], landmarks: [] };
+  const landmarkTiles = tiles.filter(tile => tile.landmark || marks.has(tile.i));
+  const lagoon = world.lake.map(c => ({ x: c.x, y: 0, z: c.z }));
+  const cornersOf = (list, height) => {
+    const xs = list.map(p => p.x), zs = list.map(p => p.z), x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1, z0 = Math.min(...zs) - 1, z1 = Math.max(...zs) + 1;
+    return [[x0, 0, z0], [x1, 0, z0], [x0, 0, z1], [x1, 0, z1], [(x0 + x1) / 2, height, (z0 + z1) / 2]];
+  };
+  const landmarkCorners = tile => [[-1, 0, 0], [1, 0, 0], [0, 0, 1], [0, tile.height, 0]].map(([x, y, z]) => [tile.x + x, tile.elev + y, tile.z + z]);
+  function readShown() {
+    const shown = countAt(ships); if (land.shown === shown) return;
+    land.shown = shown;
+    land.places = labels.map(L => {
+      const own = L.P.ships.filter(s => s.t <= t).map(s => tiles[s.i]); L.count = own.length;
+      if (!own.length) return null;
+      return { corners: cornersOf(own, Math.max(...own.map(tile => tile.elev + (tile.landmark ? tile.height : 0)))), centre: [own.reduce((sum, c) => sum + c.x, 0) / own.length, 0, own.reduce((sum, c) => sum + c.z, 0) / own.length] };
+    });
+    land.landmarks = landmarkTiles.filter(tile => ships[tile.i].t <= t).map(landmarkCorners);
+    if (lagoon.length) land.landmarks.push(cornersOf(lagoon, 0));
+  }
+  const projected = corners => boxOf(corners.map(c => screenOf(...c)));
+  let panels = [], labelView = '';
+  function measurePanels() {
     const box = bounds.getBoundingClientRect();
-    return ['back-link', 'top', 'bar'].map(id => $(id).getBoundingClientRect()).map(r => ({ x: r.left - box.left + r.width / 2, y: r.bottom - box.top, w: r.width, h: r.height }));
+    panels = ['back-link', 'top', 'bar'].map(id => $(id)).map(node => node.getBoundingClientRect())
+      .map(r => ({ left: r.left - box.left, right: r.right - box.left, top: r.top - box.top, bottom: r.bottom - box.top }));
+  }
+  function ownerAt(px, py) {
+    v3.set(px / VW() * 2 - 1, 1 - py / VH() * 2, .5).unproject(S.camera).sub(S.camera.position);
+    if (v3.y >= 0) return null;
+    const reach = -S.camera.position.y / v3.y;
+    const [q, r] = toCell(S.camera.position.x + v3.x * reach + world.center.x, S.camera.position.z + v3.z * reach + world.center.z), tile = byKey.get(cellKey(q, r));
+    return tile && ships[tile.i].t <= t ? tile.p : null;
   }
   function placeLabels() {
-    const fade = clamp((rig.dist - 22) / 14, 0, 1), candidates = [];
-    for (const L of labels) {
-      const present = L.P.ships.filter(s => s.t <= t);
-      L.count = present.length;
-      const tooFar = VW() < PHONE_WIDTH && L.P.ships.length < PHONE_LABEL_MIN && rig.dist > SMALL_LABEL_DIST;
+    const view = [...S.camera.matrixWorld.elements.map(n => n.toFixed(3)), t, pick?.i, VW(), VH(), panels.length].join();
+    if (view === labelView) return;
+    labelView = view;
+    readShown();
+    const fade = clamp((rig.dist - 22) / 14, 0, 1), width = VW(), height = VH(), placed = [...panels];
+    const landmarks = land.landmarks.map(projected);
+    const order = labels.map((L, id) => ({ L, id })).sort((a, b) => b.L.count - a.L.count);
+    for (const [rank, { L, id }] of order.entries()) {
+      const place = land.places[id];
+      const tooFar = width < PHONE_WIDTH && rank >= PHONE_LABELS && rig.dist > SMALL_LABEL_DIST;
       const opacity = tooFar ? 0 : pick ? (pick.p === L.P.p ? 0 : .35 * fade) : fade;
-      if (!present.length || opacity <= 0) { L.d.style.opacity = 0; continue; }
-      const lt = tiles[world.regions[L.P.p].labelTile], near = ships[lt.i].t <= t ? lt : present.map(s => tiles[s.i]).reduce((a, b) => Math.hypot(a.x - lt.x, a.z - lt.z) < Math.hypot(b.x - lt.x, b.z - lt.z) ? a : b);
-      L.under = present.length < SMALL_ISLAND;
-      if (L.under) { const front = present.map(s => tiles[s.i]).reduce((a, b) => (viewDepth(b) > viewDepth(a) ? b : a)); v3.set(front.x + Math.sin(rig.yaw) * 1.4, SEA_LEVEL, front.z + Math.cos(rig.yaw) * 1.4).project(S.camera); }
-      else v3.set(near.x, Math.max(0, near.elev) + anchorLift(L.P), near.z).project(S.camera);
-      if (Math.abs(v3.x) > 1 || Math.abs(v3.y) > 1) { L.d.style.opacity = 0; continue; }
-      L.w = L.d.offsetWidth || 90; L.h = L.d.offsetHeight || 22;
-      L.x = clamp((v3.x * .5 + .5) * VW(), L.w / 2 + 6, VW() - L.w / 2 - 6); L.y = (-v3.y * .5 + .5) * VH() + (L.under ? L.h : 0); L.opacity = opacity;
-      const txt = String(L.count); if (L.n.textContent !== txt) L.n.textContent = txt;
-      candidates.push(L);
-    }
-    const placed = panelBoxes(), step = 22 + LABEL_GAP;
-    for (const L of candidates.sort((a, b) => b.count - a.count)) {
-      const baseY = L.y; let fits = false;
-      for (const shift of [0, -1, 1, -2, 2]) { L.y = baseY + shift * step; if (placed.every(o => !overlaps(L, o))) { fits = true; break; } }
-      L.d.style.opacity = fits ? L.opacity : 0;
-      if (fits) { placed.push(L); L.d.style.transform = `translate(${L.x}px, ${L.y}px) translate(-50%, -100%)`; }
+      const centre = place && screenOf(...place.centre), onScreen = centre && centre.x > 0 && centre.x < width && centre.y > 0 && centre.y < height;
+      if (!onScreen || opacity <= 0) { L.d.style.opacity = 0; continue; }
+      const txt = String(L.count); if (L.n.textContent !== txt) { L.n.textContent = txt; L.w = 0; }
+      if (!L.w) { L.w = L.d.offsetWidth || 90; L.h = L.d.offsetHeight || 22; }
+      const at = placeLabel({ id: L.P.p, w: L.w, h: L.h, centre, land: projected(place.corners), small: L.count < SMALL_ISLAND, spot: L.spot }, { placed, landmarks, ownerAt, width, height });
+      L.d.style.opacity = at ? opacity : 0; L.spot = at?.spot;
+      if (at) { placed.push(at.box); L.d.style.transform = `translate(${at.x}px, ${at.bottom}px) translate(-50%, -100%)`; }
     }
     if (pick) {
       const tile = tiles[pick.i], P = projects[pick.p]; v3.set(tile.x, tile.elev + tile.height + .8, tile.z).project(S.camera);
@@ -250,11 +335,13 @@ export async function mountWorld(root, { data, urls, onProject }) {
     if (reduced()) { stepClock += dt; if (stepClock > .6) { stepClock = 0; setT(Math.floor(t) + 1); } } else setT(t + dt / dayLength(Math.min(DAYS - 1, Math.floor(t))));
     if (t >= DAYS) setPlaying(false);
   }
-  function toggleStats(on) { $('stats').hidden = !on; $('top').setAttribute('aria-expanded', on); }
+  function toggleStats(on) { if (on) listPlaces(); $('stats').hidden = !on; $('top').setAttribute('aria-expanded', on); }
   $('top').onclick = () => toggleStats($('stats').hidden);
   $('play').onclick = () => setPlaying(!playing);
   $('reset').onclick = () => { follow = true; rig.setGoal({ yaw: 0 }); frame(); delete $('reset').dataset.show; };
   listen(window, 'keydown', e => { if (e.key === 'Escape') { if (!$('project').hidden) leave(); else if (pick) hideTile(); else toggleStats(false); } });
+  const keyMoves = { ArrowLeft: () => rig.panBy(KEY_PAN, 0), ArrowRight: () => rig.panBy(-KEY_PAN, 0), ArrowUp: () => rig.panBy(0, KEY_PAN), ArrowDown: () => rig.panBy(0, -KEY_PAN), '+': () => rig.zoomBy(1 / KEY_ZOOM), '=': () => rig.zoomBy(1 / KEY_ZOOM), '-': () => rig.zoomBy(KEY_ZOOM) };
+  listen($('c'), 'keydown', e => { if (keyMoves[e.key] && !e.metaKey && !e.ctrlKey) { e.preventDefault(); keyMoves[e.key](); } });
   const T = $('track'); const scrubTo = e => { const r = T.getBoundingClientRect(); setT((e.clientX - r.left) / r.width * DAYS); };
   listen(T, 'pointerdown', e => { T.setPointerCapture(e.pointerId); scrub = true; setPlaying(false); if (pick) hideTile(); scrubTo(e); });
   listen(T, 'pointermove', e => { if (scrub) scrubTo(e); });
