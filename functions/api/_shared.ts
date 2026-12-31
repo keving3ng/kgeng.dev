@@ -285,3 +285,9 @@ export async function fetchNotionPageBlocks(
     throw err
   }
 }
+
+const SITE_TIME_ZONE = 'America/Toronto'
+
+export function todayInSiteZone(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: SITE_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+}

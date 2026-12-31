@@ -1,4 +1,4 @@
-import { errorResponse, guardPublicRead, jsonResponse, logger, publicCacheControl } from './_shared'
+import { errorResponse, guardPublicRead, jsonResponse, logger, publicCacheControl, todayInSiteZone } from './_shared'
 import { toPublicWorld } from '../../src/lib/outputWorld/publicWorld'
 import { loadTiles, loadUpdatedAt } from './output-world/_store'
 
@@ -7,12 +7,6 @@ interface Env {
 }
 
 const CACHE_SECONDS = 60
-const SITE_TIME_ZONE = 'America/Toronto'
-
-function todayInSiteZone(now: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: SITE_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
-}
-
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const { corsHeaders, isLocalDev, error } = await guardPublicRead(request, 'output-world')
   if (error) return error

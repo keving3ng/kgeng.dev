@@ -37,7 +37,25 @@ describe('PUT /api/cms/posts/[slug]', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllGlobals()
+  })
+
+  it.each([
+    ['winter', '2026-01-15T23:30:00-05:00', '2026-01-15'],
+    ['summer', '2026-07-15T23:30:00-04:00', '2026-07-15'],
+  ])('dates a post first written at 23:30 Toronto in %s that day and keeps it on update', async (_season, instant, day) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(instant))
+    const put = () => call(onRequestPut as Handler, putRequest('late-post', validBody), env, { slug: 'late-post' })
+    const storedDate = () => t.db.prepare('SELECT date FROM posts WHERE slug = ?').bind('late-post').first()
+
+    expect((await put()).status).toBe(201)
+    expect(await storedDate()).toEqual({ date: day })
+
+    vi.setSystemTime(new Date(Date.parse(instant) + 3 * 86_400_000))
+    expect((await put()).status).toBe(200)
+    expect(await storedDate()).toEqual({ date: day })
   })
 
   it.each([

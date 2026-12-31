@@ -1,4 +1,4 @@
-import { errorResponse, jsonResponse, logger } from '../../_shared'
+import { errorResponse, jsonResponse, logger, todayInSiteZone } from '../../_shared'
 import { BULLPEN_SOURCE, upsertBullpenPost } from '../../posts/_store'
 import { handleOptions } from '../../trips/_helpers'
 import { CmsPublishEnv, guardPublishRequest } from '../_publishAuth'
@@ -40,10 +40,6 @@ function parseBody(raw: unknown): ParseResult {
   return { ok: true, body: { title: title.trim(), markdown, published } }
 }
 
-function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
 export const onRequestOptions = handleOptions
 
 export const onRequestPut: PagesFunction<CmsPublishEnv> = async ({ request, env, params }) => {
@@ -67,7 +63,7 @@ export const onRequestPut: PagesFunction<CmsPublishEnv> = async ({ request, env,
   if (!parsed.ok) return errorResponse(400, parsed.message, corsHeaders)
 
   try {
-    const result = await upsertBullpenPost(db, { slug, ...parsed.body, today: todayIsoDate() })
+    const result = await upsertBullpenPost(db, { slug, ...parsed.body, today: todayInSiteZone(new Date()) })
     if (result.kind === 'conflict') {
       return errorResponse(409, 'slug belongs to a notion post', corsHeaders)
     }
