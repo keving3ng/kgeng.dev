@@ -22,7 +22,7 @@ const firstOpen = [
   'open the app once. macos says it can’t check it. click done, not move to trash.',
   'go to system settings, then privacy & security, and scroll down to security.',
   'click open anyway, then type your mac password.',
-  'if it can’t read your photos, turn it on in privacy & security, under full disk access, then reopen it.',
+  'if it can’t read your photos, turn it on in privacy & security, under full disk access.',
 ]
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
