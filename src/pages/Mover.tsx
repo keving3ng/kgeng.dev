@@ -24,6 +24,7 @@ const firstOpen = [
   'go to system settings, then privacy & security, and scroll down to security.',
   'click open anyway, then type your mac password. the button goes away after about an hour.',
   'if it can’t read your photos, turn it on in privacy & security, under full disk access, then quit and reopen it.',
+  'when you first copy, your mac asks to let imm use photos. say yes to full access.',
 ]
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
