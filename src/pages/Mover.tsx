@@ -5,10 +5,10 @@ import { mover } from '../config/mover'
 import { paths } from '../config/paths'
 
 const steps = [
-  { name: 'library', detail: 'see your photos and videos, biggest first. filter by type or date, look at each one, and stage the ones you want to deal with.' },
-  { name: 'action', detail: 'choose what happens to each one: move, move & delete, or delete.' },
-  { name: 'review', detail: 'a dry run. see exactly what will happen, before anything changes.' },
-  { name: 'progress', detail: 'it works in small batches and reads every copy back to check it. your mac asks you before anything is deleted.' },
+  { name: 'library', detail: 'see your photos and videos, biggest first. filter by type or date, go through them one at a time, and choose what happens to each one.' },
+  { name: 'action', detail: 'choose your drive. you can also change what happens to a lot of items at once.' },
+  { name: 'review', detail: 'a dry run. see what will happen to every item before anything changes, and change your mind if you want.' },
+  { name: 'progress', detail: 'it works in batches and reads every copy back to check it. your mac asks you before anything is deleted.' },
   { name: 'done', detail: 'see what was copied, what was deleted, what wasn’t, and where your copies are.' },
 ]
 
@@ -16,6 +16,16 @@ const actions = [
   { name: 'move', detail: 'copies it to your drive. it stays in photos too, so this doesn’t free up any space.' },
   { name: 'move & delete', detail: 'copies it to your drive, checks the copy, then deletes it from photos.' },
   { name: 'delete', detail: 'deletes it from photos without copying it anywhere. imm keeps no copy, so once it leaves recently deleted, it’s gone.' },
+]
+
+const keys = [
+  { name: 'arrow keys', detail: 'go to the next or previous one.' },
+  { name: 'a, s, d', detail: 'move, move & delete, or delete.' },
+  { name: 'x', detail: 'leave it alone after all.' },
+  { name: 'space', detail: 'play or pause a video.' },
+  { name: 'p', detail: 'turn autoplay on or off. it starts off.' },
+  { name: 'm', detail: 'mute the video.' },
+  { name: 'return, f, esc', detail: 'make it bigger, fill the screen, or go back.' },
 ]
 
 const limits = [
@@ -57,7 +67,7 @@ export default function Mover() {
             <a href={mover.sourceUrl} className="text-link">source code</a>
           </p>
           <p className="mt-3 max-w-sm text-content-secondary">
-            it’s an early version, and so far i’ve only tested it with made-up photo libraries. keep a backup.
+            it’s an early version, and its tests only use made-up photo libraries. keep a backup.
           </p>
         </div>
         <MoverArt />
@@ -67,7 +77,7 @@ export default function Mover() {
           src={mover.screenshot.src}
           width={mover.screenshot.width}
           height={mover.screenshot.height}
-          alt="the library step in imm: a list of photos with their dates and sizes, some of them staged, next to a preview of one."
+          alt="the library step in imm: a list of videos with their dates and sizes, marked to move or delete, next to a large view of one."
           className="h-auto w-full rounded-xl border border-border"
         />
         <figcaption className="mt-2 text-base text-content-secondary">the first step, with made-up photos.</figcaption>
@@ -92,6 +102,19 @@ export default function Mover() {
             </div>
           ))}
         </dl>
+      </Section>
+      <Section title="go through them with your keyboard">
+        <dl className="grid max-w-prose grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+          {keys.map(({ name, detail }) => (
+            <div key={name} className="contents">
+              <dt><b>{name}</b></dt>
+              <dd>{detail}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-4 max-w-prose">
+          it gets the next few videos ready before you reach them. videos that are only in icloud don’t play here. you see a picture instead.
+        </p>
       </Section>
       <Section title="the first time you open it">
         <p className="mb-4 max-w-prose">apple hasn’t checked this app, so your mac will stop it once.</p>
