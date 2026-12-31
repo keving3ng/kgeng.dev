@@ -23,6 +23,12 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+    slug: 'icloud-mover',
+    name: 'icloud mover',
+    description: 'a mac app that moves big photos and videos onto your own drive.',
+    stats: { visibility: 'public', status: 'active' },
+  },
+  {
     slug: 'bullpen',
     name: 'bullpen',
     description: 'the office my ai agents work in.',

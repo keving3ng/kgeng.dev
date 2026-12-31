@@ -1,6 +1,6 @@
 import { escapeXml } from './_xml'
 
-export const STATIC_SITEMAP_PATHS = ['/', '/about', '/work', '/writing', '/picks', '/picks/recipes', '/trips', '/bullpen', '/bakery', '/world']
+export const STATIC_SITEMAP_PATHS = ['/', '/about', '/work', '/work/icloud-mover', '/writing', '/picks', '/picks/recipes', '/trips', '/bullpen', '/bakery', '/world']
 
 export interface SitemapPost {
   slug: string
