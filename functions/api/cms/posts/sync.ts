@@ -1,4 +1,4 @@
-import { errorResponse, jsonResponse, logger } from '../../_shared'
+import { errorResponse, jsonResponse, logger, notionFetch } from '../../_shared'
 import {
   SyncedNotionPost,
   fetchNotionPageById,
@@ -6,12 +6,36 @@ import {
   fetchNotionPostWithBlocks,
 } from '../../posts/_notion'
 import { parseSyncBody } from './_syncBody'
-import { upsertNotionPosts } from '../../posts/_store'
+import { getPublishedNotionPageIds, unpublishNotionPosts, upsertNotionPosts } from '../../posts/_store'
+import { NotionParent, isInDatabase } from '../../recipes/_membership'
 import { TripsEnv, guardRequest, handleOptions } from '../../trips/_helpers'
 
 interface SyncEnv extends TripsEnv {
   NOTION_API_KEY?: string
   NOTION_DATABASE_ID?: string
+}
+
+async function isGoneFromDatabase(apiKey: string, databaseId: string, pageId: string): Promise<boolean> {
+  const response = await notionFetch(apiKey, `pages/${pageId}`)
+  if (response.status === 404) return true
+  if (!response.ok) throw new Error(`Notion page check failed (${response.status}): ${await response.text()}`)
+  const page = (await response.json()) as { archived?: boolean; in_trash?: boolean; parent?: NotionParent }
+  return Boolean(page.in_trash || page.archived) || !isInDatabase(page, databaseId)
+}
+
+async function findRemovedPageIds(
+  db: D1Database,
+  apiKey: string,
+  databaseId: string,
+  returnedPageIds: Set<string>,
+): Promise<string[]> {
+  const missing = (await getPublishedNotionPageIds(db)).filter((id) => !returnedPageIds.has(id))
+  for (const id of missing) {
+    if (!(await isGoneFromDatabase(apiKey, databaseId, id))) {
+      throw new Error(`Notion query was incomplete: page ${id} is still in the database`)
+    }
+  }
+  return missing
 }
 
 export const onRequestOptions = handleOptions
@@ -33,6 +57,15 @@ export const onRequestPost: PagesFunction<SyncEnv> = async ({ request, env }) =>
       ? [await fetchNotionPageById(env.NOTION_API_KEY, notionPageId)]
       : await fetchNotionPostPages(env.NOTION_API_KEY, env.NOTION_DATABASE_ID)
 
+    const removedPageIds = notionPageId
+      ? []
+      : await findRemovedPageIds(
+          env.DB!,
+          env.NOTION_API_KEY,
+          env.NOTION_DATABASE_ID,
+          new Set(pages.map((page) => page.id)),
+        )
+
     const syncedPosts: SyncedNotionPost[] = []
     const batchSize = 3
     for (let i = 0; i < pages.length; i += batchSize) {
@@ -41,6 +74,11 @@ export const onRequestPost: PagesFunction<SyncEnv> = async ({ request, env }) =>
         batch.map((page) => fetchNotionPostWithBlocks(env.NOTION_API_KEY!, page)),
       )
       syncedPosts.push(...results)
+    }
+
+    if (removedPageIds.length > 0) {
+      await unpublishNotionPosts(env.DB!, removedPageIds)
+      logger.info('Unpublished posts whose notion page is gone', { notionPageIds: removedPageIds })
     }
 
     const result = await upsertNotionPosts(env.DB!, syncedPosts)

@@ -100,6 +100,24 @@ export async function upsertNotionPosts(
   }
 }
 
+export async function getPublishedNotionPageIds(db: D1Database): Promise<string[]> {
+  const { results } = await db
+    .prepare('SELECT notion_page_id FROM posts WHERE source = ? AND published = 1 AND notion_page_id IS NOT NULL')
+    .bind(NOTION_SOURCE)
+    .all<{ notion_page_id: string }>()
+  return results.map((r) => r.notion_page_id)
+}
+
+export async function unpublishNotionPosts(db: D1Database, notionPageIds: string[]): Promise<void> {
+  await db
+    .prepare(`
+      UPDATE posts SET published = 0, updated_at = datetime('now')
+      WHERE source = ? AND notion_page_id IN (SELECT value FROM json_each(?))
+    `)
+    .bind(NOTION_SOURCE, JSON.stringify(notionPageIds))
+    .run()
+}
+
 function bullpenPostId(slug: string): string {
   return `bullpen:${slug}`
 }
