@@ -85,6 +85,9 @@ export const onRequestPost: PagesFunction<SyncEnv> = async ({ request, env }) =>
     if (result.skipped.length > 0) {
       logger.warn('Skipped notion posts whose slug belongs to a bullpen post', { skipped: result.skipped })
     }
+    if (result.clashes.length > 0) {
+      logger.warn('Skipped notion pages that share a slug', { clashes: result.clashes })
+    }
 
     return jsonResponse(
       result,

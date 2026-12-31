@@ -108,10 +108,32 @@ describe('posts store', () => {
 
   it('notion sync still creates then updates notion posts', async () => {
     const first = await upsertNotionPosts(t.db, [notionPost()])
-    expect(first).toEqual({ synced: 1, created: 1, updated: 0, skipped: [] })
+    expect(first).toEqual({ synced: 1, created: 1, updated: 0, skipped: [], clashes: [] })
 
     const second = await upsertNotionPosts(t.db, [notionPost({ title: 'Kevin post v2' })])
-    expect(second).toEqual({ synced: 1, created: 0, updated: 1, skipped: [] })
+    expect(second).toEqual({ synced: 1, created: 0, updated: 1, skipped: [], clashes: [] })
     expect((await rowBySlug(t, 'kevin-post'))?.title).toBe('Kevin post v2')
+  })
+
+  describe('pages that share a slug (SITE-107)', () => {
+    const page = (id: string, slug: string) => notionPost({ id, notionPageId: id, slug, title: id })
+    const slugs = async () => {
+      const { results } = await t.db.prepare('SELECT id, slug FROM posts ORDER BY id').all<{ id: string; slug: string }>()
+      return Object.fromEntries(results.map((row) => [row.id, row.slug]))
+    }
+    const named = (id: string) => ({ notionPageId: id, title: id })
+
+    it.each([
+      ['a stored post missing from this sync', [page('old', 'a')], [page('new', 'a'), page('c', 'c')],
+        [{ slug: 'a', pages: [named('new'), named('old')] }], { old: 'a', c: 'c' }],
+      ['a stored post whose own move was skipped', [page('p', 'a'), page('q', 'b')], [page('p', 'b'), page('q', 'b'), page('r', 'a'), page('c', 'c')],
+        [{ slug: 'b', pages: [named('p'), named('q')] }, { slug: 'a', pages: [named('r'), named('p')] }], { p: 'a', q: 'b', c: 'c' }],
+      ['nothing, when two pages swap slugs', [page('p', 'a'), page('q', 'b')], [page('p', 'b'), page('q', 'a')], [], { p: 'b', q: 'a' }],
+      ['nothing, when one page is listed twice', [], [page('p', 'a'), page('p', 'a')], [], { p: 'a' }],
+    ])('names a clash with %s', async (_what, before, incoming, clashes, after) => {
+      await upsertNotionPosts(t.db, before)
+      expect((await upsertNotionPosts(t.db, incoming)).clashes).toEqual(clashes)
+      expect(await slugs()).toEqual(after)
+    })
   })
 })

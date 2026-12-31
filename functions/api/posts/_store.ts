@@ -14,11 +14,25 @@ export interface NotionPostInput {
   blocks: unknown[]
 }
 
+export interface SlugClash {
+  slug: string
+  pages: { notionPageId: string | null; title: string }[]
+}
+
 export interface NotionSyncResult {
   synced: number
   created: number
   updated: number
   skipped: string[]
+  clashes: SlugClash[]
+}
+
+interface StoredPost {
+  id: string
+  notion_page_id: string | null
+  title: string
+  slug: string
+  source: PostSource
 }
 
 export interface BullpenPostInput {
@@ -34,19 +48,56 @@ export type BullpenUpsertResult =
   | { kind: 'updated'; id: string }
   | { kind: 'conflict' }
 
-async function getBullpenSlugs(db: D1Database): Promise<Set<string>> {
+async function getStoredPosts(db: D1Database): Promise<StoredPost[]> {
   const { results } = await db
-    .prepare('SELECT slug FROM posts WHERE source = ?')
-    .bind(BULLPEN_SOURCE)
-    .all<{ slug: string }>()
-  return new Set((results ?? []).map((r) => r.slug))
+    .prepare('SELECT id, notion_page_id, title, slug, source FROM posts')
+    .all<StoredPost>()
+  return results
 }
 
-async function getExistingNotionPageIds(db: D1Database): Promise<Set<string>> {
-  const { results } = await db
-    .prepare('SELECT notion_page_id FROM posts WHERE notion_page_id IS NOT NULL')
-    .all<{ notion_page_id: string }>()
-  return new Set((results ?? []).map((r) => r.notion_page_id))
+function findSlugClashes(posts: NotionPostInput[], stored: StoredPost[]): SlugClash[] {
+  const incomingPageIds = new Set(posts.map((post) => post.notionPageId))
+  const keptRows = stored.filter((row) => !row.notion_page_id || !incomingPageIds.has(row.notion_page_id))
+  const claims = [
+    ...posts.map((post) => ({ slug: post.slug, notionPageId: post.notionPageId, title: post.title })),
+    ...keptRows.map((row) => ({ slug: row.slug, notionPageId: row.notion_page_id, title: row.title })),
+  ]
+
+  const pagesBySlug = new Map<string, Map<string | null, SlugClash['pages'][number]>>()
+  for (const { slug, notionPageId, title } of claims) {
+    const pages = pagesBySlug.get(slug) ?? new Map<string | null, SlugClash['pages'][number]>()
+    pages.set(notionPageId, { notionPageId, title })
+    pagesBySlug.set(slug, pages)
+  }
+
+  return [...pagesBySlug]
+    .filter(([, pages]) => pages.size > 1)
+    .map(([slug, pages]) => ({ slug, pages: [...pages.values()] }))
+}
+
+function separateClashes(
+  posts: NotionPostInput[],
+  stored: StoredPost[],
+): { writable: NotionPostInput[]; clashes: SlugClash[] } {
+  const clashes: SlugClash[] = []
+  let writable = posts
+  let found = findSlugClashes(writable, stored)
+  while (found.length > 0) {
+    clashes.push(...found)
+    const clashingSlugs = new Set(found.map((clash) => clash.slug))
+    writable = writable.filter((post) => !clashingSlugs.has(post.slug))
+    found = findSlugClashes(writable, stored)
+  }
+  return { writable, clashes }
+}
+
+function buildSlugRelease(db: D1Database, notionPageIds: string[]): D1PreparedStatement {
+  return db
+    .prepare(`
+      UPDATE posts SET slug = 'moving:' || id
+      WHERE notion_page_id IN (SELECT value FROM json_each(?))
+    `)
+    .bind(JSON.stringify(notionPageIds))
 }
 
 function buildNotionUpsert(db: D1Database, post: NotionPostInput): D1PreparedStatement {
@@ -81,22 +132,28 @@ export async function upsertNotionPosts(
   db: D1Database,
   posts: NotionPostInput[],
 ): Promise<NotionSyncResult> {
-  const bullpenSlugs = await getBullpenSlugs(db)
-  const existingPageIds = await getExistingNotionPageIds(db)
+  const stored = await getStoredPosts(db)
+  const bullpenSlugs = new Set(stored.filter((row) => row.source === BULLPEN_SOURCE).map((row) => row.slug))
+  const storedSlugs = new Map(stored.map((row) => [row.notion_page_id, row.slug]))
 
-  const writable = posts.filter((post) => !bullpenSlugs.has(post.slug))
   const skipped = posts.filter((post) => bullpenSlugs.has(post.slug)).map((post) => post.slug)
-  const updated = writable.filter((post) => existingPageIds.has(post.notionPageId)).length
+  const { writable, clashes } = separateClashes(posts.filter((post) => !bullpenSlugs.has(post.slug)), stored)
+  const known = writable.filter((post) => storedSlugs.has(post.notionPageId))
+  const moving = known.filter((post) => storedSlugs.get(post.notionPageId) !== post.slug)
 
   if (writable.length > 0) {
-    await db.batch(writable.map((post) => buildNotionUpsert(db, post)))
+    await db.batch([
+      buildSlugRelease(db, moving.map((post) => post.notionPageId)),
+      ...writable.map((post) => buildNotionUpsert(db, post)),
+    ])
   }
 
   return {
     synced: writable.length,
-    created: writable.length - updated,
-    updated,
+    created: writable.length - known.length,
+    updated: known.length,
     skipped,
+    clashes,
   }
 }
 

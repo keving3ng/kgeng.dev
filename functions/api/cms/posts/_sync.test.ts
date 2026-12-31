@@ -37,7 +37,7 @@ async function sync(answers: (() => Response)[], body = '{}'): Promise<number> {
 const statuses = (...slugs: string[]) =>
   Promise.all(slugs.map(async (slug) => (await call(getPost, 'GET', { slug })).status))
 
-describe('a full sync takes down posts whose notion page is gone (SITE-106)', () => {
+describe('syncing posts from notion (SITE-106: a full sync takes down posts whose page is gone)', () => {
   beforeEach(async () => {
     installFakeCaches()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -91,5 +91,22 @@ describe('a full sync takes down posts whose notion page is gone (SITE-106)', ()
   it('keeps every other post on a single-page sync', async () => {
     expect(await sync([], JSON.stringify({ notionPageId: 'post-a' }))).toBe(200)
     expect(await statuses('post-a', 'post-b')).toEqual([200, 200])
+  })
+
+  it('SITE-107: skips and names two pages that share a slug, and still saves the third', async () => {
+    const titled = (id: string, title: string, slug: string) => page(id, {
+      properties: { Title: { title: [{ plain_text: title }] }, Slug: { rich_text: [{ plain_text: slug }] }, Published: { checkbox: true } },
+    })
+    const results = [titled('post-a', 'original', 'post-a'), titled('copy', 'original (1)', 'post-a'), titled('post-b', 'b', 'post-b'), titled('third', 'third', 'third')]
+    queries = [() => Response.json({ results, has_more: false, next_cursor: null })]
+
+    const response = await call(syncPosts, 'POST', {}, '{}')
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      synced: 2,
+      clashes: [{ slug: 'post-a', pages: [{ notionPageId: 'post-a', title: 'original' }, { notionPageId: 'copy', title: 'original (1)' }] }],
+    })
+    expect(await statuses('third', 'post-a', 'post-b')).toEqual([200, 200, 200])
   })
 })

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
+import SyncSkippedNotice from '../components/SyncSkippedNotice'
 import { paths } from '../config/paths'
 import { useTripAdmin } from '../hooks/useTripAdmin'
 import {
@@ -8,7 +9,7 @@ import {
   getCmsPosts,
   syncPostsFromNotion,
 } from '../services/posts'
-import type { CmsPostSummary } from '../types/post'
+import type { CmsPostSummary, SyncPostsResult } from '../types/post'
 
 type FilterTab = 'all' | 'published' | 'drafts'
 
@@ -19,6 +20,7 @@ export default function CmsPosts() {
   const [syncing, setSyncing] = useState(false)
   const [syncingPageId, setSyncingPageId] = useState<string | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  const [syncResult, setSyncResult] = useState<SyncPostsResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<FilterTab>('all')
 
@@ -47,8 +49,10 @@ export default function CmsPosts() {
     setSyncing(true)
     setError(null)
     setStatusMessage(null)
+    setSyncResult(null)
     try {
       const res = await syncPostsFromNotion(token)
+      setSyncResult(res)
       setStatusMessage(
         `synced ${res.synced} ${res.synced === 1 ? 'article' : 'articles'} from notion (${res.created} new, ${res.updated} updated)`,
       )
@@ -65,9 +69,11 @@ export default function CmsPosts() {
     setSyncingPageId(notionPageId)
     setError(null)
     setStatusMessage(null)
+    setSyncResult(null)
     try {
-      await syncPostsFromNotion(token, notionPageId)
-      setStatusMessage('synced latest content from notion')
+      const res = await syncPostsFromNotion(token, notionPageId)
+      setSyncResult(res)
+      if (res.synced > 0) setStatusMessage('synced latest content from notion')
       await loadPosts()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'failed to sync article from notion')
@@ -153,6 +159,8 @@ export default function CmsPosts() {
           {statusMessage}
         </div>
       )}
+
+      {syncResult && <SyncSkippedNotice result={syncResult} />}
 
       {error && (
         <div className="mb-4 rounded-xl border border-border bg-surface-secondary/50 px-4 py-2.5 text-sm text-error">

@@ -23,11 +23,17 @@ export interface CmsPostSummary extends Post {
   updatedAt: string
 }
 
+export interface SlugClash {
+  slug: string
+  pages: { notionPageId: string | null; title: string }[]
+}
+
 export interface SyncPostsResult {
   synced: number
   created: number
   updated: number
   skipped: string[]
+  clashes: SlugClash[]
 }
 
 export type NotionBlock =
