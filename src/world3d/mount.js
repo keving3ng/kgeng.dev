@@ -343,7 +343,7 @@ export async function mountWorld(root, { data, urls, onProject }) {
     if (reduced()) { stepClock += dt; if (stepClock > .6) { stepClock = 0; setT(Math.floor(t) + 1); } } else setT(t + dt / dayLength(Math.min(DAYS - 1, Math.floor(t))));
     if (t >= DAYS) setPlaying(false);
   }
-  function toggleStats(on) { if (on) listPlaces(); else if ($('stats').contains(document.activeElement)) $('top').focus({ preventScroll: true }); $('stats').hidden = !on; $('top').setAttribute('aria-expanded', on); }
+  function toggleStats(on) { if (on) { setPlaying(false); listPlaces(); } else if ($('stats').contains(document.activeElement)) $('top').focus({ preventScroll: true }); $('stats').hidden = !on; $('top').setAttribute('aria-expanded', on); }
   $('top').onclick = () => toggleStats($('stats').hidden);
   $('play').onclick = () => setPlaying(!playing);
   $('reset').onclick = () => { follow = true; rig.setGoal({ yaw: 0 }); frame(); delete $('reset').dataset.show; };
