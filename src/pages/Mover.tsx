@@ -5,16 +5,17 @@ import { mover } from '../config/mover'
 import { paths } from '../config/paths'
 
 const steps = [
-  { name: 'scan', detail: 'it lists your photos library, biggest files first.' },
-  { name: 'pick', detail: 'filter by type or age, look at each one, and mark what should go.' },
+  { name: 'scan', detail: 'it lists your photos and videos, biggest first.' },
+  { name: 'pick', detail: 'filter by type or date, or grab the oldest ones. look at each one, and mark what should go.' },
   { name: 'move', detail: 'it copies them to your drive in small batches, then reads every copy back to check it.' },
-  { name: 'delete', detail: 'only checked copies can go. photos asks you first, and nothing goes until you say yes.' },
+  { name: 'delete', detail: 'it checks the copies again, then your mac asks you first. or keep them in photos too.' },
 ]
 
 const limits = [
   'with icloud photos on, deleting a photo here deletes it from icloud and all your devices. you have up to 30 days to get it back from recently deleted.',
-  'photos that are only in icloud have to be downloaded in photos first.',
+  'photos that are only in icloud get downloaded as they’re copied, so stay online.',
   'one drive is one copy. drives fail, so keep a second one.',
+  'it only reads the library called “photos library” in your pictures folder.',
   'it has no account, no tracking and never uploads anything.',
 ]
 
