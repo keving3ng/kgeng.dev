@@ -167,12 +167,12 @@ const WATER_MARGIN = 7;
 const SHADOW_HALF = 36;
 const SHADOW_MARGIN = 3.5;
 
-export function waterBox({ minX, maxX, minZ, maxZ }) {
+export function waterBox({ minX, maxX, minZ, maxZ, farthest = 0 }) {
 	const x0 = Math.min(WATER_BOX.x0, Math.floor(minX - WATER_MARGIN)),
 		z0 = Math.min(WATER_BOX.z0, Math.floor(minZ - WATER_MARGIN)),
 		x1 = Math.max(WATER_BOX.x1, Math.ceil(maxX + WATER_MARGIN)),
 		z1 = Math.max(WATER_BOX.z1, Math.ceil(maxZ + WATER_MARGIN));
-	const reach = Math.max(-minX, maxX, -minZ, maxZ);
+	const reach = Math.max(-minX, maxX, -minZ, maxZ, farthest);
 	return { x0, z0, w: x1 - x0, h: z1 - z0, shadow: Math.max(SHADOW_HALF, Math.ceil(reach + SHADOW_MARGIN)) };
 }
 
@@ -1707,21 +1707,6 @@ export function buildWorld(plan, ships, names) {
 		c.landmark = LANDMARKS.has(c.role);
 		tiles[c.i] = c;
 	}
-	for (const Rg of regions) {
-		let bestT = null,
-			bestS = 1e9;
-		for (const c of Rg.cells) {
-			const open = Rg.p === P_VIVI ? c.shallow : !c.shallow;
-			if (!open) continue;
-			const centre = Rg.p === P_VIVI ? lakeC : { x: Rg.cx, z: Rg.cz };
-			const s = dist(c, centre) + (c.heroD <= 1 && Rg.p !== P_VIVI ? 6 : 0) + (c.role && Rg.p !== P_VIVI ? 4 : 0);
-			if (s < bestS) {
-				bestS = s;
-				bestT = c;
-			}
-		}
-		Rg.labelTile = bestT ? bestT.i : (Rg.cells[0]?.i ?? 0);
-	}
 	const all = [...cells.values()];
 	const minX = Math.min(...all.map((c) => c.x)),
 		maxX = Math.max(...all.map((c) => c.x)),
@@ -1734,7 +1719,7 @@ export function buildWorld(plan, ships, names) {
 		regions,
 		center: { x: cx, z: cz },
 		bounds: { minX, maxX, minZ, maxZ },
-		water: waterBox({ minX, maxX, minZ, maxZ }),
+		water: waterBox({ minX, maxX, minZ, maxZ, farthest: Math.max(...all.map((c) => Math.hypot(c.x, c.z))) }),
 		roadCells,
 		riverPath: riverUsed,
 		role,

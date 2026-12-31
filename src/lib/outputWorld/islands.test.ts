@@ -8,6 +8,8 @@ const PLACES: [string | null, number][] = [
   ['workbench', 180],
   ['vivisualizer', 80],
   ['kegclaude', 40],
+  ['kgeng-dev', 160],
+  ['keg-discord', 60],
   ['new-project', 30],
 ]
 const LONGEST = Math.max(...PLACES.map(([, count]) => count))

@@ -49,5 +49,6 @@ describe('buildWorld', () => {
     expect(waterBox({ minX: -27, maxX: 27, minZ: -27.72, maxZ: 27.72 })).toEqual({ x0: -34, z0: -38, w: 68, h: 76, shadow: 36 })
     const grown = waterBox({ minX: -40, maxX: 38, minZ: -30, maxZ: 41 })
     expect(grown).toEqual({ x0: -47, z0: -38, w: 92, h: 86, shadow: 45 })
+    expect(waterBox({ minX: -40, maxX: 38, minZ: -30, maxZ: 41, farthest: 55 }).shadow).toBe(59)
   })
 })

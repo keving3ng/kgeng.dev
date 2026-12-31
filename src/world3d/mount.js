@@ -7,7 +7,7 @@ import { toCell, key as cellKey } from './hexgrid.js';
 import { countLabel, dayLabel } from './headline.js';
 import { marksFor } from './marks.js';
 import { boxOf, placeLabel } from './labels.js';
-import { mooringFor } from './moorings.js';
+import { mooringFor, sailTowards } from './moorings.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -16,7 +16,6 @@ const WEEK = 7;
 const DROP = .55;
 const MARK_SCALE = 1.5, MARK_BESIDE = .8;
 const TAP_REACH = 24, FAR_ZOOM = 90, FLY_MIN = 26, FLY_PITCH = 44 * DEG, KEY_PAN = 60, KEY_ZOOM = 1.2;
-const BOAT_GLIDE = .08;
 const SMALL_ISLAND = 60;
 const LIFT_TODAY = .32, LIFT_PICK = .22;
 const TODAY_GLOW = [.95, .55, .16], PICK_GLOW = [.75, .92, 1], TODAY_BEAM = [1, .72, .3];
@@ -96,17 +95,19 @@ export async function mountWorld(root, { data, urls, onProject }) {
     const dpr = Math.min(devicePixelRatio || 1, 2);
     S.renderer.setPixelRatio(dpr); S.renderer.setSize(VW(), VH(), false);
     rig.inset.top = $('hud').getBoundingClientRect().height + 8; rig.inset.bottom = $('foot').getBoundingClientRect().height + 8;
-    rig.size(VW(), VH()); if (follow) frame(true); sizeBars(); measurePanels(); for (const L of labels) L.w = 0; labelView = ''; dirty = true;
+    rig.size(VW(), VH()); if (follow) frame(true); sizeBars(); panelState = ''; for (const L of labels) L.w = 0; labelView = ''; dirty = true;
   }
 
   const sixty = Math.PI / 3;
   let boatDay = -1, boatTiles = -1, berths = [];
   const boats = projects.map(() => null);
-  function findBerths(day, present) {
-    const isLand = k => { const tile = byKey.get(k); return tile ? present[tile.i] === 1 : lakeKeys.has(k); };
+  function findBerths(day, present, isLand) {
+    const taken = [];
     return projects.map(P => {
       if (!P.ships.some(s => present[s.i] && s.day > day - WEEK)) return null;
-      return mooringFor(P.ships.filter(s => present[s.i]).map(s => tiles[s.i]), isLand, world.center);
+      const berth = mooringFor(P.ships.filter(s => present[s.i]).map(s => tiles[s.i]), isLand, world.center, taken);
+      if (berth) taken.push(berth);
+      return berth;
     });
   }
   function refresh() {
@@ -142,8 +143,8 @@ export async function mountWorld(root, { data, urls, onProject }) {
         const pa = clamp((age - .35) / .5, 0, 1), sc = easeOutBack(pa, 2);
         S.write(S.glow, tile.x, topY + .05, tile.z, 0, 1.15 + beam * .12, 1, 1.15 + beam * .12, TODAY_GLOW, 1);
         S.write(S.beam, tile.x, topY, tile.z, 0, beam * .6 * sc, beam * sc, beam * .6 * sc, TODAY_BEAM, 1);
-        if (pa > 0) { S.put('building_scaffolding', tile.x, topY, tile.z, (tile.i % 6) * sixty, (portrait() ? 1.4 : 1.2) * sc, [1, 1, 1], 0); S.put('banner', tile.x + .62, topY, tile.z - .5, (tile.i * 1.7) % 6.28, .8 * sc, [1, 1, 1], 0); }
-        continue;
+        if (pa > 0 && !marks.has(tile.i)) { S.put('building_scaffolding', tile.x, topY, tile.z, (tile.i % 6) * sixty, (portrait() ? 1.4 : 1.2) * sc, [1, 1, 1], 0); S.put('banner', tile.x + .62, topY, tile.z - .5, (tile.i * 1.7) % 6.28, .8 * sc, [1, 1, 1], 0); }
+        if (!marks.has(tile.i)) continue;
       }
       const pop = easeOutBack(clamp((age - .1) / .75, 0, 1), 1.6);
       if (age < .1) continue;
@@ -153,12 +154,13 @@ export async function mountWorld(root, { data, urls, onProject }) {
         if (p.smoke && a >= 1 && !(tile.shallow)) { const sm = p.smoke, c = Math.cos(p.rot), si = Math.sin(p.rot), ox = (c * sm[0] + si * sm[2]) * p.s, oz = (-si * sm[0] + c * sm[2]) * p.s; for (let m = 0; m < 3; m++) S.writeSmoke(tile.x + p.x + ox, topY + p.y + sm[1] * p.s, tile.z + p.z + oz, ((tile.i * 0.37 + k * 0.21 + m / 3) % 1), 1.0 + p.s * .3); }
       }
     }
-    if (boatDay !== day || (boatTiles !== shown && !playing)) { boatDay = day; boatTiles = shown; berths = findBerths(day, present); }
+    const isLand = k => { const tile = byKey.get(k); return tile ? present[tile.i] === 1 : lakeKeys.has(k); };
+    const isLandAt = (x, z) => isLand(cellKey(...toCell(x + world.center.x, z + world.center.z)));
+    const covered = berths.some(berth => berth && isLandAt(berth.x, berth.z));
+    if (boatDay !== day || covered || (boatTiles !== shown && !playing)) { boatDay = day; boatTiles = shown; berths = findBerths(day, present, isLand); }
     berths.forEach((berth, p) => {
       if (!berth) { boats[p] = null; return; }
-      const boat = boats[p], glide = motionless || !boat ? 1 : BOAT_GLIDE;
-      const from = boat ?? berth;
-      boats[p] = { x: from.x + (berth.x - from.x) * glide, z: from.z + (berth.z - from.z) * glide };
+      boats[p] = motionless ? berth : sailTowards(berth, boats[p], isLandAt);
       S.put('boat', boats[p].x, SEA_LEVEL - .04, boats[p].z, (p * 1.3) % 6.28, 1.5, [1, 1, 1], 0);
     });
     S.end();
@@ -265,10 +267,15 @@ export async function mountWorld(root, { data, urls, onProject }) {
     if (lagoon.length) land.landmarks.push(cornersOf(lagoon, 0));
   }
   const projected = corners => boxOf(corners.map(c => screenOf(...c)));
-  let panels = [], labelView = '';
+  let panels = [], panelState = '', labelView = '';
   function measurePanels() {
+    const state = [pick?.i, $('card').hidden, $('reset').dataset.show].join();
+    if (state === panelState) return;
+    panelState = state;
+    labelView = '';
+    const shown = ['back-link', 'top', 'bar', ...($('reset').dataset.show ? ['reset'] : []), ...($('card').hidden ? [] : ['card'])];
     const box = bounds.getBoundingClientRect();
-    panels = ['back-link', 'top', 'bar'].map(id => $(id)).map(node => node.getBoundingClientRect())
+    panels = shown.map(id => $(id)).map(node => node.getBoundingClientRect())
       .map(r => ({ left: r.left - box.left, right: r.right - box.left, top: r.top - box.top, bottom: r.bottom - box.top }));
   }
   function ownerAt(px, py) {
@@ -279,7 +286,8 @@ export async function mountWorld(root, { data, urls, onProject }) {
     return tile && ships[tile.i].t <= t ? tile.p : null;
   }
   function placeLabels() {
-    const view = [...S.camera.matrixWorld.elements.map(n => n.toFixed(3)), t, pick?.i, VW(), VH(), panels.length].join();
+    measurePanels();
+    const view = [...S.camera.matrixWorld.elements.map(n => n.toFixed(3)), t, pick?.i, VW(), VH()].join();
     if (view === labelView) return;
     labelView = view;
     readShown();
@@ -325,7 +333,7 @@ export async function mountWorld(root, { data, urls, onProject }) {
     const x = clamp(t * w, 5, barW - 5); g.fillStyle = now; g.fillRect(x - 1.5, 4, 3, base - 2); g.beginPath(); g.arc(x, 5, 5, 0, 7); g.fill();
   }
   const dayLength = d => perDay[d] ? .8 + Math.min(1.5, perDay[d] * .05) : .16;
-  function setT(v) { t = clamp(v, 0, DAYS); dirty = true; if (follow) frame(); drawText(); drawBars(); }
+  function setT(v) { t = clamp(v, 0, DAYS); dirty = true; if (follow) frame(); drawText(); drawBars(); if (!$('stats').hidden) listPlaces(); }
   function setPlaying(on) {
     playing = on; dirty = true; $('playIcon').setAttribute('d', on ? 'M4 3h4v14H4zM12 3h4v14h-4z' : 'M5 2l13 8-13 8z'); $('play').setAttribute('aria-label', on ? 'pause' : 'play');
     if (!on) return; toggleStats(false); if (pick) hideTile(); if (t >= DAYS) setT(0); follow = true; delete $('reset').dataset.show; stepClock = 0;
@@ -335,7 +343,7 @@ export async function mountWorld(root, { data, urls, onProject }) {
     if (reduced()) { stepClock += dt; if (stepClock > .6) { stepClock = 0; setT(Math.floor(t) + 1); } } else setT(t + dt / dayLength(Math.min(DAYS - 1, Math.floor(t))));
     if (t >= DAYS) setPlaying(false);
   }
-  function toggleStats(on) { if (on) listPlaces(); $('stats').hidden = !on; $('top').setAttribute('aria-expanded', on); }
+  function toggleStats(on) { if (on) listPlaces(); else if ($('stats').contains(document.activeElement)) $('top').focus({ preventScroll: true }); $('stats').hidden = !on; $('top').setAttribute('aria-expanded', on); }
   $('top').onclick = () => toggleStats($('stats').hidden);
   $('play').onclick = () => setPlaying(!playing);
   $('reset').onclick = () => { follow = true; rig.setGoal({ yaw: 0 }); frame(); delete $('reset').dataset.show; };

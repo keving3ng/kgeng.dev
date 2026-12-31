@@ -18,7 +18,7 @@ export interface WaterBox {
   shadow: number
 }
 
-export function waterBox(bounds: { minX: number; maxX: number; minZ: number; maxZ: number }): WaterBox
+export function waterBox(bounds: { minX: number; maxX: number; minZ: number; maxZ: number; farthest?: number }): WaterBox
 
 export function buildWorld(
   plan: WorldPlan,

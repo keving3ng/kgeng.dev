@@ -13,7 +13,8 @@ export const touches = (a, b) => a.left < b.right + GAP && b.left < a.right + GA
 function spotsFor({ w, h, centre, land, small }) {
   const middle = (land.left + land.right) / 2, level = (land.top + land.bottom + h) / 2;
   const around = [[middle, land.bottom + h + GAP], [middle, land.top - GAP], [land.right + w / 2 + GAP, level], [land.left - w / 2 - GAP, level]];
-  if (small) return around;
+  const diagonals = [land.left - w / 4, land.right + w / 4].flatMap(x => [[x, land.bottom + h + GAP], [x, land.top - GAP]]);
+  if (small) return [...around, ...diagonals];
   const step = h + GAP;
   const inside = ROWS.flatMap(row => COLUMNS.map(column => [centre.x + column * w, centre.y + h / 2 + row * step]));
   return [...inside, ...around];

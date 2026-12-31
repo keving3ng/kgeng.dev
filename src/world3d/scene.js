@@ -403,6 +403,10 @@ ${spin.axis === 2 ? "objectNormal = vec3(c_ * objectNormal.x - s_ * objectNormal
 }
 
 
+const SUN_NEAR = 20;
+const SUN_CLEARANCE = 35;
+const SHADOW_BIAS = 0.153;
+
 export class Scene3D {
 	constructor({ canvas, models, atlas, world, reduced }) {
 		this.world = world;
@@ -457,18 +461,19 @@ export class Scene3D {
 	addLights() {
 		this.sunDir = new Vector3(-0.66, 0.40, 0.64).normalize();
 		this.sun = new DirectionalLight(0xffcf96, 3.2);
-		this.sun.position.copy(this.sunDir).multiplyScalar(70);
+		const { shadow } = this.world.water;
+		const sunDistance = shadow + SUN_CLEARANCE;
+		this.sun.position.copy(this.sunDir).multiplyScalar(sunDistance);
 		this.sun.castShadow = true;
 		const s = this.sun.shadow;
 		s.mapSize.set(3072, 3072);
-		const { shadow } = this.world.water;
 		s.camera.left = -shadow;
 		s.camera.right = shadow;
 		s.camera.top = shadow;
 		s.camera.bottom = -shadow;
-		s.camera.near = 20;
-		s.camera.far = 190;
-		s.bias = -0.0009;
+		s.camera.near = SUN_NEAR;
+		s.camera.far = sunDistance + shadow + SUN_NEAR;
+		s.bias = -SHADOW_BIAS / (s.camera.far - s.camera.near);
 		s.normalBias = 0.1;
 		s.radius = 4;
 		this.scene.add(this.sun, this.sun.target);
