@@ -1,4 +1,4 @@
-import { errorResponse, checkRateLimit, getCorsHeaders } from '../../_shared'
+import { errorResponse, checkRateLimit, getCorsHeaders, logger } from '../../_shared'
 import { TripsEnv } from '../_helpers'
 
 export const onRequestGet: PagesFunction<TripsEnv> = async ({ request, env, params }) => {
@@ -11,6 +11,9 @@ export const onRequestGet: PagesFunction<TripsEnv> = async ({ request, env, para
   if (!env.IMAGES) {
     return errorResponse(503, 'image storage not configured', corsHeaders)
   }
+  if (!env.DB) {
+    return errorResponse(503, 'trips database not configured', corsHeaders)
+  }
 
   const rawKey = String(params.key ?? '').trim()
   let key: string
@@ -21,6 +24,14 @@ export const onRequestGet: PagesFunction<TripsEnv> = async ({ request, env, para
   }
   if (!key || !key.startsWith('trips/')) {
     return errorResponse(400, 'invalid media key', corsHeaders)
+  }
+
+  try {
+    const row = await env.DB.prepare('SELECT id FROM spot_images WHERE r2_key = ?').bind(key).first<{ id: string }>()
+    if (!row) return errorResponse(404, 'image not found', corsHeaders)
+  } catch (err) {
+    logger.error('Failed to look up trip image', { key, error: err instanceof Error ? err.message : 'unknown' })
+    return errorResponse(503, 'image lookup failed', corsHeaders)
   }
 
   const object = await env.IMAGES.get(key)

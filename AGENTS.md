@@ -199,11 +199,11 @@ Old `/?type=…` links redirect (see `legacyTypePaths` in `paths.ts`).
 | `GET /api/image/[blockId]` | Image proxy + R2 cache. Only images on a published post (D1) or a page in the recipe database; anything else, stored or not, is 404; 502 when Notion can't say where an image belongs |
 | `POST /api/trips/auth` | Verify `ADMIN_SECRET` for trip CMS |
 | `GET, POST /api/trips` | List trips / create trip |
-| `GET, PATCH, DELETE /api/trips/[slug]` | Fetch full trip tree / update / delete |
-| `POST, PATCH, DELETE /api/trips/[slug]/regions` | Manage & reorder trip regions |
+| `GET, PATCH, DELETE /api/trips/[slug]` | Fetch full trip tree / update / delete (rows, then stored photos; 404 for an unknown trip) |
+| `POST, PATCH, DELETE /api/trips/[slug]/regions` | Manage & reorder trip regions; DELETE removes rows, then stored photos (404 when the trip has no such region) |
 | `POST, PATCH, DELETE /api/trips/[slug]/spots` | Manage & drag-drop reorder trip spots |
 | `POST, DELETE /api/trips/images` | Upload / delete spot photos in R2 |
-| `GET /api/trips/media/[key]` | Serve uploaded trip photos from R2 |
+| `GET /api/trips/media/[key]` | Serve uploaded trip photos from R2; 404 without a `spot_images` row, 503 when D1 can't be read |
 
 **Cross-cutting:** CORS to allowed origins, rate limit ~60/min/IP, wrong-passcode limit in D1 (5 per address or IPv6 /64 and 30 site-wide per 15 min, `_authAttempts.ts`), image URL allowlist (Notion S3, Unsplash), sanitized client errors + structured server logs.
 

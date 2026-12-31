@@ -1,5 +1,5 @@
 import { errorResponse, jsonResponse, logger, parseStringArray } from '../_shared'
-import { TripsEnv, guardRequest, handleOptions } from './_helpers'
+import { TripsEnv, guardRequest, handleOptions, removeStoredFiles } from './_helpers'
 
 interface TripRow {
   id: string
@@ -221,7 +221,25 @@ export const onRequestDelete: PagesFunction<TripsEnv> = async ({ request, env, p
 
   const slug = String(params.slug ?? '').trim()
   try {
-    await env.DB!.prepare('DELETE FROM trips WHERE slug = ?').bind(slug).run()
+    const { results: images } = await env.DB!.prepare(`
+      SELECT si.r2_key
+      FROM spot_images si
+      JOIN spots s ON si.spot_id = s.id
+      JOIN regions r ON s.region_id = r.id
+      JOIN trips t ON r.trip_id = t.id
+      WHERE t.slug = ?
+    `)
+      .bind(slug)
+      .all<{ r2_key: string }>()
+
+    const deleted = await env.DB!.prepare('DELETE FROM trips WHERE slug = ? RETURNING id')
+      .bind(slug)
+      .first<{ id: string }>()
+
+    if (!deleted) return errorResponse(404, 'trip not found', corsHeaders)
+
+    await removeStoredFiles(env.IMAGES, images.map((image) => image.r2_key))
+
     return jsonResponse({ ok: true }, 200, corsHeaders)
   } catch (err) {
     logger.error('Failed to delete trip', { slug, error: err instanceof Error ? err.message : 'unknown' })

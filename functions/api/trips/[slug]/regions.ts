@@ -3,6 +3,7 @@ import {
   TripsEnv,
   guardRequest,
   handleOptions,
+  removeStoredFiles,
   slugify,
 } from '../_helpers'
 
@@ -164,11 +165,22 @@ export const onRequestDelete: PagesFunction<TripsEnv> = async ({ request, env, p
   if (!regionId) return errorResponse(400, 'region id is required', corsHeaders)
 
   try {
-    await env.DB!.prepare(
-      'DELETE FROM regions WHERE id = ? AND trip_id IN (SELECT id FROM trips WHERE slug = ?)',
+    const { results: images } = await env.DB!.prepare(
+      'SELECT si.r2_key FROM spot_images si JOIN spots s ON si.spot_id = s.id WHERE s.region_id = ?',
+    )
+      .bind(regionId)
+      .all<{ r2_key: string }>()
+
+    const deleted = await env.DB!.prepare(
+      'DELETE FROM regions WHERE id = ? AND trip_id IN (SELECT id FROM trips WHERE slug = ?) RETURNING id',
     )
       .bind(regionId, tripSlug)
-      .run()
+      .first<{ id: string }>()
+
+    if (!deleted) return errorResponse(404, 'region not found', corsHeaders)
+
+    await removeStoredFiles(env.IMAGES, images.map((image) => image.r2_key))
+
     return jsonResponse({ ok: true }, 200, corsHeaders)
   } catch (err) {
     logger.error('Failed to delete region', { tripSlug, error: err instanceof Error ? err.message : 'unknown' })
