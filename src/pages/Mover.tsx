@@ -5,10 +5,17 @@ import { mover } from '../config/mover'
 import { paths } from '../config/paths'
 
 const steps = [
-  { name: 'scan', detail: 'it lists your photos and videos, biggest first.' },
-  { name: 'pick', detail: 'filter by type or date, or grab the oldest ones. look at each one, and mark what should go.' },
-  { name: 'move', detail: 'it copies them to your drive in small batches, then reads every copy back to check it.' },
-  { name: 'delete', detail: 'it checks the copies again, then your mac asks you first. or keep them in photos too.' },
+  { name: 'library', detail: 'see your photos and videos, biggest first. filter by type or date, look at each one, and stage the ones you want to deal with.' },
+  { name: 'action', detail: 'choose what happens to each one: move, move & delete, or delete.' },
+  { name: 'review', detail: 'a dry run. see exactly what will happen, before anything changes.' },
+  { name: 'progress', detail: 'it works in small batches and reads every copy back to check it. your mac asks you before anything is deleted.' },
+  { name: 'done', detail: 'see what was copied, what was deleted, what wasn’t, and where your copies are.' },
+]
+
+const actions = [
+  { name: 'move', detail: 'copies it to your drive. it stays in photos too, so this doesn’t free up any space.' },
+  { name: 'move & delete', detail: 'copies it to your drive, checks the copy, then deletes it from photos.' },
+  { name: 'delete', detail: 'deletes it from photos without copying it anywhere. imm keeps no copy, so once it leaves recently deleted, it’s gone.' },
 ]
 
 const limits = [
@@ -24,7 +31,7 @@ const firstOpen = [
   'go to system settings, then privacy & security, and scroll down to security.',
   'click open anyway, then type your mac password. the button goes away after about an hour.',
   'if it can’t read your photos, turn it on in privacy & security, under full disk access, then quit and reopen it.',
-  'when you first copy, your mac asks to let imm use photos. say yes to full access.',
+  'the first time you review, your mac asks to let imm use photos. say yes to full access.',
 ]
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -46,7 +53,7 @@ export default function Mover() {
         <div>
           <p><a href={mover.downloadUrl} className="button">download for mac</a></p>
           <p className="mt-3 max-w-sm text-content-secondary">
-            free, {mover.downloadSize}, for macos 13 to 26. made for apple silicon and intel, but only tested on apple silicon with macos 26.{' '}
+            free, {mover.downloadSize}, for macs with apple silicon (m1 or later) and macos 13 to 26. it won’t run on intel macs, and i’ve only tested it on macos 26.{' '}
             <a href={mover.sourceUrl} className="text-link">source code</a>
           </p>
           <p className="mt-3 max-w-sm text-content-secondary">
@@ -55,6 +62,16 @@ export default function Mover() {
         </div>
         <MoverArt />
       </div>
+      <figure className="mt-14">
+        <img
+          src={mover.screenshot.src}
+          width={mover.screenshot.width}
+          height={mover.screenshot.height}
+          alt="the library step in imm: a list of photos with their dates and sizes, some of them staged, next to a preview of one."
+          className="h-auto w-full rounded-xl border border-border"
+        />
+        <figcaption className="mt-2 text-base text-content-secondary">the first step, with made-up photos.</figcaption>
+      </figure>
       <Section title="how it works">
         <ol className="grid gap-x-10 gap-y-6 md:grid-cols-2">
           {steps.map(({ name, detail }, i) => (
@@ -65,6 +82,16 @@ export default function Mover() {
             </li>
           ))}
         </ol>
+      </Section>
+      <Section title="move or delete">
+        <dl className="max-w-prose space-y-4">
+          {actions.map(({ name, detail }) => (
+            <div key={name}>
+              <dt><b>{name}</b></dt>
+              <dd>{detail}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
       <Section title="the first time you open it">
         <p className="mb-4 max-w-prose">apple hasn’t checked this app, so your mac will stop it once.</p>
