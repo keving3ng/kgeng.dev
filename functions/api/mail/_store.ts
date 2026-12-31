@@ -80,7 +80,7 @@ export async function listPendingMailNotes(db: D1Database, since: string | null,
   const { results } = await db
     .prepare(
       `SELECT id, receipt_code, body, name, reply_to, created_at FROM mail_notes
-       WHERE status = 'received' AND created_at > ?
+       WHERE pickup = 'pending' AND created_at > ?
        ORDER BY created_at, id LIMIT ?`,
     )
     .bind(since ?? '', limit)
@@ -93,15 +93,17 @@ export type AckResult = { found: false } | { found: true; status: string; label:
 
 export async function ackMailNote(db: D1Database, id: string, label: MailLabel, now: Date): Promise<AckResult> {
   const delivered = label === 'ok'
+  const pickup = delivered ? 'delivered' : 'picked_up'
   await db
     .prepare(
-      `UPDATE mail_notes SET status = ?, label = ?, delivered_at = ?
-       WHERE id = ? AND status = 'received'`,
+      `UPDATE mail_notes SET pickup = ?, label = ?, delivered_at = ?,
+         status = CASE WHEN status = 'received' THEN ? ELSE status END
+       WHERE id = ? AND pickup = 'pending'`,
     )
-    .bind(delivered ? 'delivered' : 'picked_up', label, delivered ? now.toISOString() : null, id)
+    .bind(pickup, label, delivered ? now.toISOString() : null, pickup, id)
     .run()
   const row = await db
-    .prepare('SELECT status, label, delivered_at FROM mail_notes WHERE id = ?')
+    .prepare('SELECT pickup AS status, label, delivered_at FROM mail_notes WHERE id = ?')
     .bind(id)
     .first<{ status: string; label: MailLabel | null; delivered_at: string | null }>()
   return row ? { found: true, ...row } : { found: false }

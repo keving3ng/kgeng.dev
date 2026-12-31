@@ -55,6 +55,15 @@ describe("kevin's mail inbox (GET /api/cms/inbox, PATCH/DELETE /api/cms/inbox/:i
     expect(res.body.notes?.[0]).not.toHaveProperty('ip_hash')
   })
 
+  it('SITE-103: a note read before pickup is kept 180 days from arrival, or from delivery once delivered', async () => {
+    t.raw.run('DELETE FROM mail_notes')
+    insert('read-179', 'read', 179, null)
+    insert('read-181', 'read', 181, null)
+    insert('archived-181', 'archived', 181, null)
+    insert('delivered-late', 'read', 200, 179)
+    expect(await ids()).toEqual(['read-179', 'delivered-late'])
+  })
+
   it.each([
     ['501 newer notes', 501, 501, true],
     ['500 newer notes', 500, 501, false],

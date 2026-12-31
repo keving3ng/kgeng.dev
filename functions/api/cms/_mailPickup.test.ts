@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestD1, type TestD1 } from '../_testing/sqliteD1'
 import { installFakeCaches } from '../_testing/fakeCaches'
+import { onRequestPatch as patchInbox } from './inbox/[id]'
 import { onRequestGet } from './mail'
 import { onRequestPost as ack } from './mail/[id]/ack'
 
@@ -24,6 +25,13 @@ async function ackNote(id: string, body?: unknown): Promise<{ status: number; bo
   })
   const res = await ack({ request, env: { ...env, DB: t.db }, params: { id } } as never)
   return { status: res.status, body: await res.json() }
+}
+
+async function updateAsKevin(id: string, update: object): Promise<Record<string, unknown>> {
+  const request = new Request(`https://kgeng.dev/api/cms/inbox/${id}`, { method: 'PATCH', headers: auth('admin'), body: JSON.stringify(update) })
+  const res = await patchInbox({ request, env: { ...env, DB: t.db }, params: { id } } as never)
+  expect(res.status).toBe(200)
+  return ((await res.json()) as { note: Record<string, unknown> }).note
 }
 
 describe('bullpen mail pickup (GET /api/cms/mail, POST /api/cms/mail/:id/ack)', () => {
@@ -75,6 +83,22 @@ describe('bullpen mail pickup (GET /api/cms/mail, POST /api/cms/mail/:id/ack)', 
   it('ack with spam takes a note off the poll without marking it delivered', async () => {
     expect((await ackNote('b', { label: 'spam' })).body).toEqual({ id: 'b', status: 'picked_up', label: 'spam', delivered_at: null })
     expect((await poll()).body.notes?.map((n) => n.id)).toEqual(['a', 'c'])
+  })
+
+  it.each([
+    ['read', { read: true }, 'ok', 'delivered'],
+    ['archived', { archived: true }, 'ok', 'delivered'],
+    ['read', { read: true }, 'spam', 'picked_up'],
+  ])('SITE-103: a note %s before pickup (%j) is still listed, and ack %s makes it %s once', async (inboxStatus, update, label, acked) => {
+    expect(await updateAsKevin('a', update)).toMatchObject({ status: inboxStatus })
+    expect((await poll()).body.notes?.map((n) => n.id)).toEqual(['a', 'b', 'c'])
+
+    const deliveredAt = acked === 'delivered' ? expect.any(String) : null
+    const first = await ackNote('a', { label })
+    expect(first).toMatchObject({ status: 200, body: { id: 'a', status: acked, label, delivered_at: deliveredAt } })
+    expect((await ackNote('a', { label: 'abusive' })).body).toEqual(first.body)
+    expect((await poll()).body.notes?.map((n) => n.id)).toEqual(['b', 'c'])
+    expect(await updateAsKevin('a', { starred: true })).toMatchObject({ status: inboxStatus, delivered_at: deliveredAt })
   })
 
   it('ack rejects an unknown id with 404 and a bad label with 400', async () => {
