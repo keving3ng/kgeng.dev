@@ -1,6 +1,6 @@
 import { errorResponse, guardPublicRead, jsonResponse, logger, notionFetch, publicCacheControl, withEdgeCache } from './_shared'
 import { API_CONFIG } from './config'
-import { NotionDatabaseQueryResponse, NotionBlockChildrenResponse, getTitle, getTags, getUrl, getNotes } from './types/notion'
+import { NotionDatabaseQueryResponse, NotionBlockChildrenResponse, NotionPage, getTitle, getTags, getUrl, getNotes } from './types/notion'
 
 interface Env {
   NOTION_API_KEY: string
@@ -14,6 +14,34 @@ function isMeaningfulBlock(block: NotionBlockChildrenResponse['results'][number]
     return (paragraph?.rich_text || []).length > 0
   }
   return true
+}
+
+class RecipeQueryError extends Error {
+  constructor(
+    readonly status: number,
+    readonly detail: string,
+  ) {
+    super('Failed to query recipes')
+  }
+}
+
+async function fetchRecipePages(apiKey: string, databaseId: string): Promise<NotionPage[]> {
+  const pages: NotionPage[] = []
+  let cursor: string | undefined
+
+  do {
+    const response = await notionFetch(apiKey, `databases/${databaseId}/query`, {
+      method: 'POST',
+      body: { page_size: API_CONFIG.NOTION_PAGE_SIZE, start_cursor: cursor },
+    })
+    if (!response.ok) throw new RecipeQueryError(response.status, await response.text())
+
+    const data = (await response.json()) as NotionDatabaseQueryResponse
+    pages.push(...data.results)
+    cursor = data.has_more ? (data.next_cursor ?? undefined) : undefined
+  } while (cursor)
+
+  return pages
 }
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
@@ -38,19 +66,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   return withEdgeCache(context, isLocalDev, async () => {
     try {
-      const response = await notionFetch(NOTION_API_KEY, `databases/${NOTION_RECIPES_DATABASE_ID}/query`, {
-        method: 'POST',
-        body: {},
-      })
-      if (!response.ok) {
-        const errorText = await response.text()
-        logger.error('Notion API error', { endpoint: 'recipes', status: response.status, detail: errorText })
-        return errorResponse(500, 'Failed to fetch recipes', corsHeaders)
-      }
-
-      const data = (await response.json()) as NotionDatabaseQueryResponse
+      const pages = await fetchRecipePages(NOTION_API_KEY, NOTION_RECIPES_DATABASE_ID)
       const recipes = await Promise.all(
-        data.results.map(async (page) => ({
+        pages.map(async (page) => ({
           id: page.id,
           name: getTitle(page, 'Recipe Name'),
           url: getUrl(page),
@@ -62,7 +80,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       const contentUnknown = recipes.some((recipe) => recipe.hasContent === null)
 
       return jsonResponse(
-        recipes.map((recipe) => ({ ...recipe, hasContent: recipe.hasContent === true })),
+        recipes,
         200,
         {
           ...corsHeaders,
@@ -70,6 +88,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         },
       )
     } catch (error) {
+      if (error instanceof RecipeQueryError) {
+        logger.error('Notion API error', { endpoint: 'recipes', status: error.status, detail: error.detail })
+        return errorResponse(500, 'Failed to fetch recipes', corsHeaders)
+      }
       logger.error('Unexpected error', { endpoint: 'recipes', detail: String(error) })
       return errorResponse(500, 'An unexpected error occurred', corsHeaders)
     }

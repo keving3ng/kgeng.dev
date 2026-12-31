@@ -15,7 +15,7 @@ function matches(recipe: Recipe, tag: string, query: string): boolean {
 
 function RecipeName({ recipe }: { recipe: Recipe }) {
   const name = recipe.name.toLowerCase()
-  if (recipe.hasContent) return <Link to={recipePath(recipe.id)} className="text-link">{name}</Link>
+  if (recipe.hasContent !== false) return <Link to={recipePath(recipe.id)} className="text-link">{name}</Link>
   if (recipe.url) return <a href={recipe.url} className="text-link">{name}</a>
   return <b>{name}</b>
 }
@@ -65,6 +65,9 @@ export default function Recipes() {
         {shown.map((recipe) => (
           <li key={recipe.id}>
             <RecipeName recipe={recipe} />
+            {recipe.hasContent === null && (
+              <span className="text-base text-content-muted"> (couldn’t check if it’s written up)</span>
+            )}
             {recipe.notes && <><br />{recipe.notes}</>}
           </li>
         ))}

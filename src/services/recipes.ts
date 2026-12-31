@@ -7,10 +7,10 @@ export interface Recipe {
   url: string | null
   notes: string | null
   tags: string[]
-  hasContent: boolean
+  hasContent: boolean | null
 }
 
-export interface RecipeWithContent extends Recipe {
+export interface RecipeWithContent extends Omit<Recipe, 'hasContent'> {
   blocks: NotionBlock[]
 }
 
