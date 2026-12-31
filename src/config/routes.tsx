@@ -40,7 +40,7 @@ function lazyPage(importPage: () => Promise<{ default: ComponentType }>): Page {
 
 const pages: Record<RoutePattern, Page> = {
   [paths.home]: lazyPage(() => import('../pages/Home')),
-  [paths.mover]: lazyPage(() => import('../pages/Mover')),
+  [paths.imm]: lazyPage(() => import('../pages/Mover')),
   '/work/:slug': lazyPage(() => import('../pages/ProjectDetail')),
   '/post/:slug': lazyPage(() => import('../pages/PostDetail')),
   [paths.cv]: lazyPage(() => import('../pages/CV')),

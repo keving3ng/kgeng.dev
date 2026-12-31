@@ -1,4 +1,4 @@
-const REPOSITORY = 'https://github.com/keving3ng/icloud-media-mover'
+const REPOSITORY = 'https://github.com/keving3ng/imm'
 
 export const mover = {
   downloadUrl: `${REPOSITORY}/releases/latest`,

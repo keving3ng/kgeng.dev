@@ -3,7 +3,7 @@ export const paths = {
   about: '/about',
   cv: '/cv',
   work: '/work',
-  mover: '/work/icloud-mover',
+  imm: '/work/imm',
   writing: '/writing',
   picks: '/picks',
   recipes: '/picks/recipes',

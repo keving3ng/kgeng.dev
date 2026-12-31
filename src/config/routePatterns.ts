@@ -2,7 +2,7 @@ import { paths } from './paths'
 
 export const routePatterns = [
   paths.home,
-  paths.mover,
+  paths.imm,
   '/work/:slug',
   '/post/:slug',
   paths.cv,

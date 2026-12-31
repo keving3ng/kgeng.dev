@@ -21,7 +21,7 @@ export const TOP_LEVEL_META: Record<string, PageMeta> = {
   [paths.about]: page('what i do for work', 'what i do for work: i’m a software engineer at faire, in toronto.'),
   [paths.cv]: page('cv', 'my cv: where i’ve worked, what i’ve built and what i studied.'),
   [paths.work]: page('projects', 'things i’ve built outside work. each one has an agent looking after it in the bakery.'),
-  [paths.mover]: page('icloud mover', 'a mac app that moves big photos and videos off your mac and icloud, onto a drive you own.'),
+  [paths.imm]: page('imm', 'icloud media mover: a mac app that moves big photos and videos off your mac and icloud, onto a drive you own.'),
   [paths.writing]: page('writing', 'things i’ve written.'),
   [paths.picks]: page('things i like', 'things i like, and recipes too.'),
   [paths.recipes]: page('recipes', 'recipes i like to cook.'),

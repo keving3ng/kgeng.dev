@@ -37,8 +37,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export default function Mover() {
   return (
     <article className="text-lg">
-      <PageHeader title="icloud mover" back={{ label: 'projects', to: paths.work }}>
-        a mac app that moves big photos and videos off your mac and icloud, onto a drive you own.
+      <PageHeader title="imm" back={{ label: 'projects', to: paths.work }}>
+        icloud media mover: a mac app that moves big photos and videos off your mac and icloud, onto a drive you own.
       </PageHeader>
       <div className="flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
         <div>
