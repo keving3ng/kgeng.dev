@@ -1,6 +1,7 @@
 const DEG = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const TAP_SLOP = 8, TAP_MS = 350;
+const FIT_STEPS = 24, MAX_FIT = 900, FIT_MARGIN = 1.04;
 
 export class CameraRig {
   constructor(camera, element, { onUserMove, onTap }) {
@@ -21,10 +22,23 @@ export class CameraRig {
     const { top, bottom } = this.inset, shift = (top - bottom) / 2;
     this.camera.setViewOffset(this.w, this.h, 0, -shift, this.w, this.h); this.camera.updateProjectionMatrix();
   }
-  fitFor(radiusX, radiusZ, pitch = this.goalPitch) {
-    const halfV = Math.tan(this.camera.fov * DEG / 2), freeH = Math.max(160, this.h - this.inset.top - this.inset.bottom);
-    const halfV2 = halfV * freeH / this.h, halfW = halfV * this.camera.aspect;
-    return Math.max(radiusX * 1.04 / halfW, (radiusZ * Math.sin(pitch) + 2.4) * 1.04 / halfV2);
+  fitRect({ x, z, rx, rz }, pitch) {
+    const halfV = Math.tan(this.camera.fov * DEG / 2), halfH = halfV * this.camera.aspect;
+    const freeV = halfV * Math.max(160, this.h - this.inset.top - this.inset.bottom) / this.h;
+    const sp = Math.sin(pitch), cp = Math.cos(pitch);
+    const slope = (dist, along) => along * sp / (dist - along * cp);
+    const centred = dist => {
+      let lo = -rz, hi = rz;
+      for (let i = 0; i < FIT_STEPS; i++) { const mid = (lo + hi) / 2; if (slope(dist, rz - mid) > -slope(dist, -rz - mid)) lo = mid; else hi = mid; }
+      return (lo + hi) / 2;
+    };
+    const fits = dist => {
+      const shift = centred(dist), near = rz - shift;
+      return dist > near * cp + this.minDist && slope(dist, near) <= freeV && rx / (dist - near * cp) <= halfH;
+    };
+    let lo = this.minDist, hi = MAX_FIT;
+    for (let i = 0; i < FIT_STEPS; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
+    return { x, z: z + centred(hi), dist: hi * FIT_MARGIN };
   }
   setGoal({ x, z, dist, yaw, pitch }, snap = false) {
     if (x !== undefined) { this.goal.x = x; this.goal.z = z; }

@@ -1,16 +1,19 @@
 import { Raycaster, Vector2, Vector3 } from 'three';
 import { loadModels } from './models.js';
 import { buildWorld, roadPiece, riverPiece } from './design.js';
-import { Scene3D } from './scene.js';
+import { Scene3D, SEA_LEVEL } from './scene.js';
 import { CameraRig } from './camera.js';
 import { toCell, key as cellKey } from './hexgrid.js';
 import { countLabel, dayLabel } from './headline.js';
+import { marksFor } from './marks.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
 const easeOutBack = (x, c = 1.5) => { const t = x - 1; return 1 + (c + 1) * t * t * t + c * t * t; };
 const WEEK = 7;
 const DROP = .55;
+const MARK_SCALE = 1.5;
+const SMALL_ISLAND = 60;
 const LIFT_TODAY = .32, LIFT_PICK = .22;
 const TODAY_GLOW = [.95, .55, .16], PICK_GLOW = [.75, .92, 1], TODAY_BEAM = [1, .72, .3];
 const FAR_BEAM_DIST = 26;
@@ -21,8 +24,7 @@ const LABEL_CLASS = 'absolute left-0 top-0 flex items-baseline gap-1.5 whitespac
 const LABEL_COUNT_CLASS = 'font-normal tabular-nums text-content-muted';
 const PICK_LABEL_CLASS = LABEL_CLASS.replace('bg-surface ', 'bg-content ').replace('text-content ', 'text-surface ');
 const LABEL_GAP = 3;
-const BIG_PLACES = new Set(['workbench', 'bullpen', 'vivisualizer', 'kgeng-dev', 'overpour', 'matchamap']);
-const SMALL_LABEL_DIST = 48;
+const PHONE_WIDTH = 640, PHONE_LABEL_MIN = 40, SMALL_LABEL_DIST = 70;
 
 export async function mountWorld(root, { data, urls, onProject }) {
   const ac = new AbortController();
@@ -57,6 +59,12 @@ export async function mountWorld(root, { data, urls, onProject }) {
   const countAt = list => { let n = 0; while (n < list.length && list[n].t <= t) n++; return n; };
   const tileHeight = tile => { let h = .15; for (const p of tile.props) { const parts = models[p.m]; if (parts) h = Math.max(h, p.y + p.s * p.sy * Math.max(...parts.map(q => q.max ? q.max[1] : 1))); else h = Math.max(h, .3); } return Math.min(h, 9); };
   for (const tile of tiles) tile.height = tileHeight(tile);
+  const marks = marksFor(ships, perDay);
+  for (const [i, mark] of marks) {
+    const tile = tiles[i];
+    tile.props = [{ m: mark.model, x: 0, z: 0, y: 0, rot: 0, s: MARK_SCALE, sy: 1, lx: 1 }];
+    tile.height = mark.model === 'balloon' ? 9 : 5.6;
+  }
   const byKey = new Map(tiles.map(c => [c.key, c]));
   const bounds = $('c').parentElement;
 
@@ -66,15 +74,17 @@ export async function mountWorld(root, { data, urls, onProject }) {
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, n = 0;
     for (const tile of tiles) if (ships[tile.i].t <= t) { n++; x0 = Math.min(x0, tile.x); x1 = Math.max(x1, tile.x); z0 = Math.min(z0, tile.z); z1 = Math.max(z1, tile.z); }
     if (!n) return { x: 0, z: 0, rx: 3, rz: 3 };
-    const pad = portrait() ? -0.4 : 2.4;
+    const pad = portrait() ? -1.5 : 2.4;
     return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, rx: Math.max(3.5, (x1 - x0) / 2 + pad), rz: Math.max(3.5, (z1 - z0) / 2 + pad) };
   }
   function frame(snap = false) {
     const b = landBounds();
     const pitch = portrait() ? 68 * DEG : 52 * DEG;
-    const dist = rig.fitFor(b.rx, b.rz, pitch);
-    rig.setGoal({ x: b.x, z: b.z, dist: Math.max(15, dist), pitch }, snap);
-    rig.maxDist = Math.max(60, rig.fitFor(world.bounds.maxX - world.bounds.minX >> 1, 24, 58 * DEG) * 1.12);
+    const fit = rig.fitRect(b, pitch), w = world.bounds;
+    const whole = rig.fitRect({ x: 0, z: 0, rx: (w.maxX - w.minX) / 2 + 3, rz: (w.maxZ - w.minZ) / 2 + 3 }, pitch);
+    rig.maxDist = Math.max(60, whole.dist) * 1.1;
+    rig.limit = Math.hypot(w.maxX, w.maxZ);
+    rig.setGoal({ x: fit.x, z: fit.z, dist: Math.max(15, fit.dist), pitch }, snap);
   }
   function resize() {
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -127,6 +137,10 @@ export async function mountWorld(root, { data, urls, onProject }) {
         if (p.smoke && a >= 1 && !(tile.shallow)) { const sm = p.smoke, c = Math.cos(p.rot), si = Math.sin(p.rot), ox = (c * sm[0] + si * sm[2]) * p.s, oz = (-si * sm[0] + c * sm[2]) * p.s; for (let m = 0; m < 3; m++) S.writeSmoke(tile.x + p.x + ox, topY + p.y + sm[1] * p.s, tile.z + p.z + oz, ((tile.i * 0.37 + k * 0.21 + m / 3) % 1), 1.0 + p.s * .3); }
       }
     }
+    world.moorings.forEach((spot, p) => {
+      const shipped = spot && projects[p].ships.some(s => s.t <= t && s.day > day - WEEK);
+      if (shipped) S.put('boat', spot.x, SEA_LEVEL - .04, spot.z, (p * 1.3) % 6.28, 1.5, [1, 1, 1], 0);
+    });
     S.end();
     const k = landed.join('');
     if (k !== sdfKey) { sdfKey = k; S.updateSdf(landed); }
@@ -156,7 +170,7 @@ export async function mountWorld(root, { data, urls, onProject }) {
   function hideTile() { pick = null; $('card').hidden = true; dirty = true; }
   function render() {
     if (!pick) return; const P = projects[pick.p], k = countAt(P.ships);
-    $('card').hidden = false; put('what', P.name); put('info', fmt(pick.day)); put('allName', P.name); put('allCount', String(k));
+    $('card').hidden = false; put('what', P.name); put('info', [fmt(pick.day), marks.get(pick.i)?.text].filter(Boolean).join(', ')); put('allName', P.name); put('allCount', String(k));
     put('name', P.name); put('pcount', String(k)); $('list').scrollTop = 0;
     onProject(nameOf(P.p), k);
   }
@@ -168,23 +182,31 @@ export async function mountWorld(root, { data, urls, onProject }) {
   const pickLabel = el('div', '', $('labels'), PICK_LABEL_CLASS); el('b', '', pickLabel); el('i', '', pickLabel, 'font-normal tabular-nums');
   const anchorLift = P => (nameOf(P.p) === 'vivisualizer' ? 1.0 : 1.5);
   const v3 = new Vector3();
-  const overlaps = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + LABEL_GAP;
+  const overlaps = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && a.y - a.h < b.y + LABEL_GAP && b.y - b.h < a.y + LABEL_GAP;
+  const viewDepth = tile => tile.x * Math.sin(rig.yaw) + tile.z * Math.cos(rig.yaw);
+  function panelBoxes() {
+    const box = bounds.getBoundingClientRect();
+    return ['back-link', 'top', 'bar'].map(id => $(id).getBoundingClientRect()).map(r => ({ x: r.left - box.left + r.width / 2, y: r.bottom - box.top, w: r.width, h: r.height }));
+  }
   function placeLabels() {
     const fade = clamp((rig.dist - 22) / 14, 0, 1), candidates = [];
     for (const L of labels) {
       const present = L.P.ships.filter(s => s.t <= t);
       L.count = present.length;
-      const tooFar = !BIG_PLACES.has(nameOf(L.P.p)) && rig.dist > SMALL_LABEL_DIST;
+      const tooFar = VW() < PHONE_WIDTH && L.P.ships.length < PHONE_LABEL_MIN && rig.dist > SMALL_LABEL_DIST;
       const opacity = tooFar ? 0 : pick ? (pick.p === L.P.p ? 0 : .35 * fade) : fade;
       if (!present.length || opacity <= 0) { L.d.style.opacity = 0; continue; }
       const lt = tiles[world.regions[L.P.p].labelTile], near = ships[lt.i].t <= t ? lt : present.map(s => tiles[s.i]).reduce((a, b) => Math.hypot(a.x - lt.x, a.z - lt.z) < Math.hypot(b.x - lt.x, b.z - lt.z) ? a : b);
-      v3.set(near.x, Math.max(0, near.elev) + anchorLift(L.P), near.z).project(S.camera);
+      L.under = present.length < SMALL_ISLAND;
+      if (L.under) { const front = present.map(s => tiles[s.i]).reduce((a, b) => (viewDepth(b) > viewDepth(a) ? b : a)); v3.set(front.x + Math.sin(rig.yaw) * 1.4, SEA_LEVEL, front.z + Math.cos(rig.yaw) * 1.4).project(S.camera); }
+      else v3.set(near.x, Math.max(0, near.elev) + anchorLift(L.P), near.z).project(S.camera);
+      if (Math.abs(v3.x) > 1 || Math.abs(v3.y) > 1) { L.d.style.opacity = 0; continue; }
       L.w = L.d.offsetWidth || 90; L.h = L.d.offsetHeight || 22;
-      L.x = clamp((v3.x * .5 + .5) * VW(), L.w / 2 + 6, VW() - L.w / 2 - 6); L.y = (-v3.y * .5 + .5) * VH(); L.opacity = opacity;
+      L.x = clamp((v3.x * .5 + .5) * VW(), L.w / 2 + 6, VW() - L.w / 2 - 6); L.y = (-v3.y * .5 + .5) * VH() + (L.under ? L.h : 0); L.opacity = opacity;
       const txt = String(L.count); if (L.n.textContent !== txt) L.n.textContent = txt;
       candidates.push(L);
     }
-    const placed = [], step = 22 + LABEL_GAP;
+    const placed = panelBoxes(), step = 22 + LABEL_GAP;
     for (const L of candidates.sort((a, b) => b.count - a.count)) {
       const baseY = L.y; let fits = false;
       for (const shift of [0, -1, 1, -2, 2]) { L.y = baseY + shift * step; if (placed.every(o => !overlaps(L, o))) { fits = true; break; } }

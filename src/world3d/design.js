@@ -1,4 +1,5 @@
 import { STEPS, key, toWorld, edgeBetween } from "./hexgrid.js";
+import { kitFor, terrace } from "./kits.js";
 
 const DEG = Math.PI / 180;
 const SEA_Y = -0.2;
@@ -23,6 +24,19 @@ const hashStr = (s) => {
 	return h >>> 0;
 };
 export const rngFor = (...parts) => mulberry32(hashStr(parts.join("|")));
+const smooth = (t) => t * t * (3 - 2 * t);
+function clump(seed, x, z, wave) {
+	const u = x / wave,
+		v = z / wave,
+		u0 = Math.floor(u),
+		v0 = Math.floor(v),
+		tu = smooth(u - u0),
+		tv = smooth(v - v0);
+	const corner = (a, b) => rngFor(seed, a, b)();
+	const near = corner(u0, v0) * (1 - tu) + corner(u0 + 1, v0) * tu,
+		far = corner(u0, v0 + 1) * (1 - tu) + corner(u0 + 1, v0 + 1) * tu;
+	return near * (1 - tv) + far * tv;
+}
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 const range = (rng, a, b) => a + (b - a) * rng();
 
@@ -149,7 +163,7 @@ const SKIRT_EARTH = srgb("#7a5a3c");
 const SKIRT_ROCK = srgb("#74726e");
 
 const WATER_BOX = { x0: -34, z0: -38, x1: 34, z1: 38 };
-const WATER_MARGIN = 1.5;
+const WATER_MARGIN = 7;
 const SHADOW_HALF = 36;
 const SHADOW_MARGIN = 3.5;
 
@@ -160,6 +174,24 @@ export function waterBox({ minX, maxX, minZ, maxZ }) {
 		z1 = Math.max(WATER_BOX.z1, Math.ceil(maxZ + WATER_MARGIN));
 	const reach = Math.max(-minX, maxX, -minZ, maxZ);
 	return { x0, z0, w: x1 - x0, h: z1 - z0, shadow: Math.max(SHADOW_HALF, Math.ceil(reach + SHADOW_MARGIN)) };
+}
+
+function moorings(regions, cells) {
+	const reach = 3.4;
+	return regions.map((region) => {
+		let best = null;
+		for (const c of region.cells)
+			c.sea.forEach((open, e) => {
+				if (!open) return;
+				const x = c.x + Math.cos(edgeAngle(e)) * reach,
+					z = c.z + Math.sin(edgeAngle(e)) * reach;
+				let room = 9;
+				for (const o of cells) room = Math.min(room, Math.hypot(o.x - x, o.z - z));
+				const score = Math.min(room, 3.2) + Math.abs(Math.cos(edgeAngle(e)));
+				if (!best || score > best.score) best = { x, z, score, room };
+			});
+		return best && best.room > 2.2 ? best : null;
+	});
 }
 
 export function buildWorld(plan, ships, names) {
@@ -418,38 +450,9 @@ export function buildWorld(plan, ships, names) {
 	for (const g of gates) g.gate = true;
 	if (P_HOME >= 0) {
 		const h = R(P_HOME).cells;
-		let best = 0,
-			A = h[0],
-			B = h[1];
-		for (const a of h)
-			for (const b of h) {
-				const d = dist(a, b);
-				if (d > best) {
-					best = d;
-					A = a;
-					B = b;
-				}
-			}
-		const mid = {
-			x: (A.x + B.x) / 2 + (B.z - A.z) * 0.12,
-			z: (A.z + B.z) / 2 - (B.x - A.x) * 0.12,
-		};
-		const segDist = (c, P0, P1) => {
-			const vx = P1.x - P0.x,
-				vz = P1.z - P0.z,
-				t = clamp01(
-					((c.x - P0.x) * vx + (c.z - P0.z) * vz) / (vx * vx + vz * vz),
-				);
-			return [Math.hypot(c.x - (P0.x + vx * t), c.z - (P0.z + vz * t)), t];
-		};
 		for (const c of h) {
-			const [d1, t1] = segDist(c, A, mid),
-				[d2, t2] = segDist(c, mid, B);
-			const d = Math.min(d1, d2),
-				t = d1 <= d2 ? t1 * 0.5 : 0.5 + t2 * 0.5;
-			const wob = Math.sin(c.x * 1.7 + c.z * 0.9) * 0.35;
-			const along = 0.5 + 0.5 * Math.abs(Math.sin(t * Math.PI * 2.4 + 0.5));
-			c.peak = clamp01(1 - (d + wob) / 4.6) * (0.5 + 0.5 * along);
+			const ridge = 1 - Math.abs(2 * clump("ridge", c.x, c.z, 8) - 1);
+			c.peak = clamp01((c.depth - 1.2) / 3.2) * clamp01(1.75 * ridge * ridge - 0.12);
 		}
 		setRole(
 			spread(
@@ -530,6 +533,22 @@ export function buildWorld(plan, ships, names) {
 		"teahouse",
 	);
 
+	const kitRank = new Map();
+	for (const Rg of regions) {
+		if (DESIGNED.has(Rg.p) || !Rg.cells.length) continue;
+		const kit = kitFor(Rg.name);
+		const wanted = Math.min(kit.heroes, 1 + Math.floor(Rg.cells.length / 35));
+		const heroes = spread(Rg.cells, wanted, 8, (c) => c.depth * 2 - dist(c, { x: Rg.cx, z: Rg.cz }) * 0.12);
+		setRole(heroes, "hero");
+		const village = Rg.cells
+			.filter((c) => role.get(c.key) !== "hero")
+			.map((c) => [Math.min(...heroes.map((h) => hexDist(c, h))), c])
+			.filter(([d]) => d > 1 || Rg.cells.length < 20)
+			.sort((a, b) => a[0] - b[0] || a[1].i - b[1].i)
+			.slice(0, 1 + Math.floor(Rg.cells.length / 9));
+		village.forEach(([, c], i) => kitRank.set(c.key, i));
+	}
+
 	const LANDMARKS = new Set([
 		"castle",
 		"church",
@@ -551,6 +570,7 @@ export function buildWorld(plan, ships, names) {
 		"camp",
 		"harbour",
 		"islet",
+		"hero",
 	]);
 	for (const c of cells.values()) {
 		let best = 9;
@@ -564,8 +584,7 @@ export function buildWorld(plan, ships, names) {
 		Math.sin(x * 0.31 + 1.3) * Math.cos(z * 0.27 - 0.4) * 0.5 +
 		Math.sin(x * 0.13 - z * 0.19 + 2.1) * 0.5;
 	function baseElev(c) {
-		const n = noise(c.x, c.z),
-			rim = c.coast ? 0.55 : 1;
+		const n = noise(c.x, c.z);
 		if (c.shallow) return -0.5;
 		switch (c.p) {
 			case P_HOME:
@@ -574,11 +593,12 @@ export function buildWorld(plan, ships, names) {
 					(c.coast && (c.peak ?? 0) < 0.3 ? 0.7 : 1)
 				);
 			case P_WORK:
-				return Math.max(0, 0.12 + 0.1 * c.depth + 0.3 * n) * rim;
+				return 0.14 + 0.62 * Math.min(c.depth, 4) * Math.pow(clump("woods", c.x, c.z, 9), 1.6);
 			case P_BULL:
 				if (role.get(c.key) === "castle") return 0.62;
 				if (role.get(c.key) === "wall") return 0.26;
-				return hexDist(c, castle) <= 2 ? 0.24 : 0.16;
+				if (hexDist(c, castle) <= 3) return 0.24;
+				return 0.16 + 0.5 * Math.min(c.depth, 4) * Math.pow(clump("downs", c.x, c.z, 10), 2);
 			case P_VIVI:
 				return c.islet
 					? 0.1
@@ -588,11 +608,11 @@ export function buildWorld(plan, ships, names) {
 			case P_KG:
 				return 0.14 + 0.05 * n;
 			case P_TEA:
-				return 0.3 + 0.12 * (c.z < R(P_TEA).cz ? 1 : 0);
+				return terrace(c.depth);
 			case P_OVER:
-				return 0.16;
+				return 0.16 + 0.26 * Math.min(c.depth, 5);
 			default:
-				return 0.12 + 0.05 * n;
+				return kitFor(names[c.p]).rise(c.depth, clump(names[c.p], c.x, c.z, 5));
 		}
 	}
 	for (const c of cells.values())
@@ -712,19 +732,6 @@ export function buildWorld(plan, ships, names) {
 	addHubs(hubOf("barn"));
 	addHubs(hubOf("harbour").slice(0, 1));
 	addHubs(gates);
-	for (let p = 0; p < names.length; p++) {
-		if (DESIGNED.has(p)) continue;
-		const cs = R(p).cells;
-		if (cs.length >= 2) {
-			const mid = cs.reduce((a, c) =>
-				dist(c, { x: R(p).cx, z: R(p).cz }) <
-				dist(a, { x: R(p).cx, z: R(p).cz })
-					? c
-					: a,
-			);
-			hubs.push({ c: mid });
-		}
-	}
 	const roadCost = (n) => {
 		if (riverKeys.has(n.key)) return null;
 		const rl = role.get(n.key);
@@ -751,7 +758,11 @@ export function buildWorld(plan, ships, names) {
 	for (const h of rootCell ? hubs : []) {
 		if (network.has(h.c.key)) continue;
 		const path = dijkstra([h.c], (c) => network.has(c.key), roadCost);
-		if (!path) continue;
+		if (!path) {
+			network.add(h.c.key);
+			roadCells.set(h.c.key, h.c);
+			continue;
+		}
 		for (const c of path) {
 			network.add(c.key);
 			roadCells.set(c.key, c);
@@ -763,12 +774,15 @@ export function buildWorld(plan, ships, names) {
 			const n = c.nb[e];
 			if (n && roadCells.has(n.key)) roadLinks.get(c.key).add(e);
 		}
-	for (const c of roadCells.values()) c.roadEdges = roadLinks.get(c.key);
+	for (const c of [...roadCells.values()]) {
+		c.roadEdges = roadLinks.get(c.key);
+		if (!c.roadEdges.size) roadCells.delete(c.key);
+	}
 	for (const c of roadCells.values()) {
 		c.isRoad = true;
-		c.elev = Math.min(c.elev, c.p === P_HOME ? 0.5 : 0.3);
+		c.elev = Math.min(c.elev, c.p === P_BULL ? 0.3 : 0.9);
 	}
-	for (let pass = 0; pass < 3; pass++)
+	for (let pass = 0; pass < 12; pass++)
 		for (const c of roadCells.values())
 			for (const e of c.roadEdges) {
 				const n = c.nb[e];
@@ -777,6 +791,19 @@ export function buildWorld(plan, ships, names) {
 					c.elev = n.elev = Math.round(m * 8) / 8;
 				}
 			}
+	const VALLEY_STEP = 0.35;
+	let slope = [...roadCells.values(), ...riverPath];
+	const settled = new Set(slope.map((c) => c.key));
+	while (slope.length) {
+		const next = new Set();
+		for (const c of slope)
+			for (const n of c.nb)
+				if (n && !settled.has(n.key) && n.p !== P_HOME && n.elev > c.elev + VALLEY_STEP) {
+					n.elev = c.elev + VALLEY_STEP;
+					next.add(n);
+				}
+		slope = [...next];
+	}
 	for (const c of wallRing) c.elev = 0.26;
 
 	const tiles = ships.map(() => null);
@@ -818,7 +845,9 @@ export function buildWorld(plan, ships, names) {
 			: ["trees_B_large", "trees_B_medium"];
 		const t = rng();
 		const out = [];
-		const quietBias = c.heroD <= 1 ? 0.45 : c.heroD >= 3 ? 0 : 0.12;
+		const cover = clump("forest", c.x, c.z, 6);
+		if (cover < 0.3) return rng() < 0.3 ? [stone(rng, 1.9)] : [];
+		const quietBias = c.heroD <= 1 ? 0.45 : cover < 0.42 ? 0.6 : 0;
 		if (t < quietBias) {
 			out.push(
 				P(
@@ -837,7 +866,7 @@ export function buildWorld(plan, ships, names) {
 				P(pick(rng, grove), 0, 0, {
 					rot: sixth(rng),
 					tint: treeCol(rng),
-					s: range(rng, 1.0, 1.12),
+					s: range(rng, 1.0, 1.12) + 0.35 * clamp01((cover - 0.55) * 3),
 				}),
 			);
 		else if (u < 0.72) {
@@ -956,10 +985,10 @@ export function buildWorld(plan, ships, names) {
 				out.push(
 					P("building_castle_red", 0, -0.02, {
 						rot: faceEdge(1 + Math.floor(rng() * 2)),
-						s: 1.55,
+						s: 2.3,
 					}),
 				);
-				out.push(P("flag_red", 0.8, 0.7, { s: 2.4 }));
+				out.push(P("flag_red", 1.2, 1, { s: 3 }));
 				out.push(P("barrel", -0.8, 0.8, { s: 1.6 }));
 				return out;
 			case "church":
@@ -1041,36 +1070,25 @@ export function buildWorld(plan, ships, names) {
 					}
 					return out;
 				}
-				if (t < 0.4) {
-					out.push(h(range(rng, -0.1, 0.1), -0.05, { s: 1.0 }));
-					out.push(P("tree_single_B", -0.62, 0.5, { s: 1.3 }));
-					if (rng() < 0.5) out.push(P("barrel", 0.55, 0.5, { s: 1.6 }));
-				} else if (t < 0.62) {
-					for (const [x, z] of ring(3, 0.52, rng() * 6))
-						out.push(
-							P("tree_single_B", x, z, {
-								s: range(rng, 1.2, 1.5),
-								tint: [1.05, 1.0, 0.8],
-								rot: rng() * 6,
-							}),
-						);
-				} else if (t < 0.8) {
+				const cover = clump("country", c.x, c.z, 6);
+				if (cover > 0.6) {
 					out.push(
-						P("trees_B_small", 0, 0, {
+						P(cover > 0.7 ? "trees_B_large" : "trees_B_medium", 0, 0, {
 							rot: sixth(rng),
-							tint: [1.0, 1.0, 0.85],
+							tint: treeCol(rng),
+							s: range(rng, 1, 1.2),
 						}),
 					);
-					out.push(stone(rng, 1.6));
-				} else {
-					out.push(
-						P("hill_single_" + pick(rng, "ABC"), 0, 0, {
-							s: 1.5,
-							tint: [0.7, 0.9, 0.6],
-						}),
-					);
-					out.push(P("tree_single_A", 0.1, -0.1, { y: 0.3, s: 1.2 }));
+					return out;
 				}
+				if (cover < 0.3) {
+					const [a, b] = ring(2, 0.5, rng() * 6);
+					out.push(h(a[0], a[1]));
+					if (t < 0.6) out.push(h(b[0], b[1]));
+					return out;
+				}
+				if (t < 0.12) out.push(P("tree_single_B", range(rng, -0.5, 0.5), range(rng, -0.5, 0.5), { s: 1.5 }));
+				else if (t < 0.2) out.push(stone(rng, 2));
 				return out;
 			}
 		}
@@ -1175,6 +1193,10 @@ export function buildWorld(plan, ships, names) {
 			return out;
 		}
 		const t = rng();
+		const cover = clump("foothills", c.x, c.z, 6);
+		if (cover > 0.55)
+			return [P(cover > 0.66 ? "trees_A_large" : "trees_A_medium", 0, 0, { rot: sixth(rng), tint: [0.75, 0.95, 0.85], s: range(rng, 1, 1.3) })];
+		if (cover < 0.4) return rng() < 0.15 ? [stone(rng, 2.6)] : [];
 		if (t < 0.45) {
 			out.push(P("rock_single_A", -0.4, 0.1, { s: 2.8 }));
 			out.push(P("rock_single_D", 0.35, -0.3, { s: 2.6 }));
@@ -1364,7 +1386,7 @@ export function buildWorld(plan, ships, names) {
 			out.push(
 				P("building_windmill_yellow", 0, 0, {
 					rot: faceEdge(Math.floor(rng() * 6)),
-					s: 1.75,
+					s: 2.2,
 					spin: 1,
 				}),
 			);
@@ -1399,7 +1421,7 @@ export function buildWorld(plan, ships, names) {
 			return out;
 		}
 		const kind = c.fieldKind;
-		const rot = (Math.floor(rng() * 3) * Math.PI) / 3;
+		const rot = (Math.floor(clump("furrow", c.x, c.z, 7) * 9) * Math.PI) / 3;
 		if (kind === "wheat")
 			out.push(
 				P("wheat_rows", 0, 0, { rot, s: 1, tint: shade(rng, [1, 1, 1], 0.05) }),
@@ -1424,7 +1446,7 @@ export function buildWorld(plan, ships, names) {
 			out.push(
 				P("building_tavern_yellow", 0, -0.02, {
 					rot,
-					s: 1.55,
+					s: 2,
 					smoke: [0.15, 1.2, 0.0],
 				}),
 			);
@@ -1434,7 +1456,12 @@ export function buildWorld(plan, ships, names) {
 			out.push(P("flag_yellow", 0.78, -0.55, { s: 2.6 }));
 			return out;
 		}
-		const i = c.i % 4;
+		const cover = clump("vines", c.x, c.z, 5);
+		if (c.heroD <= 1) return [];
+		if (cover > 0.58)
+			return [P("young_rows", 0, 0, { rot: Math.PI / 3, tint: shade(rng, [0.8, 0.9, 0.7], 0.08) })];
+		if (cover < 0.32) return rng() < 0.4 ? [P("tree_single_B", 0, 0, { s: range(rng, 1.4, 1.9) })] : [];
+		const i = Math.floor(rng() * 4);
 		if (i === 0) {
 			out.push(
 				P("building_home_A_yellow", 0, 0, {
@@ -1495,157 +1522,40 @@ export function buildWorld(plan, ships, names) {
 		return out;
 	}
 
-	function hamletProps(c, rng) {
-		const name = names[c.p],
-			out = [],
-			rot = facing(c, rng);
-		const hero =
-			(c.depth === 0 && R(c.p).cells.length <= 2) ||
-			c.key ===
-				R(c.p).cells.reduce((a, b) =>
-					dist(a, { x: R(c.p).cx, z: R(c.p).cz }) <=
-					dist(b, { x: R(c.p).cx, z: R(c.p).cz })
-						? a
-						: b,
-				).key;
-		const idx = R(c.p).cells.indexOf(c);
-		switch (name) {
-			case "icloud-mover":
-				if (hero) {
-					out.push(P("building_market_red", 0, 0, { rot, s: 1.25 }));
-					out.push(P("crate_A_big", -0.65, 0.6, { s: 1.7 }));
-					out.push(P("crate_B_big", 0.65, 0.65, { s: 1.7, rot: 0.6 }));
-					out.push(P("barrel", 0.65, -0.6, { s: 1.6 }));
-				} else if (idx % 3 === 0) {
-					out.push(P("crate_A_big", -0.4, 0.1, { s: 1.9 }));
-					out.push(P("crate_long_A", 0.3, 0.5, { s: 1.8, rot: 0.5 }));
-					out.push(P("pallet", 0.4, -0.3, { s: 2.1 }));
-					out.push(P("barrel", 0.65, 0.25, { s: 1.7 }));
-				} else if (idx % 3 === 1) {
-					out.push(P("wheelbarrow", -0.3, 0.2, { s: 2, rot: 1 }));
-					out.push(P("crate_open", 0.35, 0.4, { s: 2.1 }));
-					out.push(
-						P("building_home_B_blue", 0.0, -0.5, {
-							rot: faceEdge(1),
-							s: 0.8,
-							smoke: [0.3, 1.18, -0.1],
-						}),
-					);
-				} else {
-					out.push(P("building_well_blue", 0.1, 0.0, { s: 1.6 }));
-					out.push(P("crate_long_B", -0.5, 0.5, { s: 1.7, rot: 0.9 }));
-					out.push(P("sack", 0.5, 0.5, { s: 2.3 }));
-				}
-				return out;
-			case "vball-tracker":
-				if (hero) {
-					out.push(P("tent", -0.25, -0.1, { s: 1.9, rot: 0.4 }));
-					out.push(P("tent", 0.45, 0.2, { s: 1.6, rot: 2.4 }));
-					out.push(P("flag_red", -0.6, 0.55, { s: 2.6 }));
-					out.push(P("flag_blue", 0.7, -0.5, { s: 2.6 }));
-					out.push(P("barrel", 0.0, 0.62, { s: 1.6 }));
-				} else if (idx % 2) {
-					out.push(P("target", -0.3, 0.1, { s: 2.4, rot: 0.4 }));
-					out.push(P("target", 0.35, -0.1, { s: 2.4, rot: 3.5 }));
-					out.push(P("weaponrack", 0.0, 0.6, { s: 2 }));
-				} else {
-					out.push(P("tent", -0.2, 0.0, { s: 1.6, rot: 1 }));
-					out.push(P("flag_yellow", 0.55, 0.45, { s: 2.6 }));
-					out.push(P("crate_long_C", 0.2, -0.55, { s: 1.6, rot: 0.3 }));
-				}
-				return out;
-			case "kwant":
-				if (hero) {
-					out.push(P("hill_single_C", 0, 0, { s: 1.7 }));
-					out.push(
-						P("building_tower_catapult_blue", 0, 0, { s: 1.1, y: 0.55 }),
-					);
-					out.push(P("rock_single_B", 0.65, 0.55, { s: 2.2 }));
-				} else if (idx === 1) {
-					out.push(P("building_tower_B_blue", 0, 0, { s: 0.95 }));
-					out.push(P("weaponrack", 0.65, 0.55, { s: 1.9 }));
-				} else {
-					out.push(P("rock_single_A", -0.3, 0.2, { s: 3 }));
-					out.push(P("rock_single_C", 0.35, -0.2, { s: 2.8 }));
-					out.push(P("target", 0.45, 0.55, { s: 2.2 }));
-				}
-				return out;
-			case "kegrun":
-				if (idx === 0) {
-					out.push(
-						P("building_home_A_green", 0, 0, {
-							rot,
-							s: 1.25,
-							smoke: [0.2, 0.9, -0.22],
-						}),
-					);
-					out.push(P("tree_single_B", -0.65, 0.6, { s: 1.3 }));
-					out.push(P("barrel", 0.6, 0.55, { s: 1.6 }));
-				} else if (idx === 1) {
-					out.push(P("building_well_blue", 0, 0, { s: 1.6 }));
-					out.push(P("bucket_water", 0.5, 0.4, { s: 1.9 }));
-					out.push(P("tree_single_A", -0.6, -0.4, { s: 1.3 }));
-				} else {
-					out.push(
-						P("building_home_B_red", 0, 0, {
-							rot,
-							s: 1.1,
-							smoke: [0.3, 1.18, -0.1],
-						}),
-					);
-					out.push(P("sack", 0.6, 0.55, { s: 2.1 }));
-				}
-				return out;
-			case "keg-discord":
-				out.push(
-					P("tent", idx ? 0.3 : -0.3, 0.0, { s: 1.8, rot: idx ? 1 : 0 }),
-				);
-				out.push(P("flag_red", idx ? -0.55 : 0.55, 0.55, { s: 2.7 }));
-				out.push(P("barrel", 0, 0.65, { s: 1.6 }));
-				out.push(P("rock_single_C", idx ? 0.65 : -0.65, -0.6, { s: 1.9 }));
-				return out;
-			case "vivoot":
-				out.push(P("tent", idx ? 0.35 : -0.35, 0.1, { s: 1.6, rot: 2 }));
-				out.push(P("bucket_water", 0, 0.65, { s: 1.9 }));
-				out.push(
-					P("crate_long_C", idx ? -0.55 : 0.55, -0.4, { s: 1.6, rot: 1 }),
-				);
-				out.push(P("waterplant_C", 0.0, -0.8, { s: 3.6 }));
-				out.push(P("tree_single_B", idx ? 0.7 : -0.7, 0.55, { s: 1.2 }));
-				return out;
-			case "kegclaude":
-				out.push(P("hill_single_C", 0, 0, { s: 1.8 }));
-				out.push(P("building_tower_A_red", 0, 0, { s: 1.3, y: 0.55 }));
-				out.push(P("rock_single_A", 0.7, 0.55, { s: 2.4 }));
-				out.push(P("rock_single_D", -0.65, 0.65, { s: 2.1 }));
-				return out;
-			case "partiful-api":
-				out.push(P("tent", 0, 0, { s: 2.2 }));
-				out.push(P("flag_yellow", -0.6, 0.55, { s: 2.7 }));
-				out.push(P("flag_red", 0.6, 0.55, { s: 2.7 }));
-				out.push(P("flag_blue", 0, -0.75, { s: 2.7 }));
-				out.push(P("barrel", 0.55, -0.3, { s: 1.7 }));
-				out.push(P("barrel", -0.6, -0.25, { s: 1.6 }));
-				return out;
-			default:
-				out.push(P("tent", idx % 2 ? 0.3 : -0.3, 0.0, { s: 1.8, rot: idx }));
-				out.push(P(pick(rng, ["flag_red", "flag_blue", "flag_yellow"]), idx % 2 ? -0.55 : 0.55, 0.55, { s: 2.7 }));
-				out.push(P("barrel", 0, -0.65, { s: 1.6 }));
-				return out;
+	function kitProps(c, rng, rl) {
+		const kit = kitFor(names[c.p]);
+		const build = (list) => list.map(({ m, x, z, ...o }) => P(m, x, z, o));
+		if (rl === "hero") return build(kit.hero);
+		if (kitRank.has(c.key)) {
+			const turn = rng() * 6;
+			return build(kit.village[kitRank.get(c.key) % kit.village.length]).map((p) => ({
+				...p,
+				x: p.x * Math.cos(turn) + p.z * Math.sin(turn),
+				z: p.z * Math.cos(turn) - p.x * Math.sin(turn),
+				rot: p.rot + turn,
+			}));
 		}
+		if (c.heroD <= 1) return [];
+		const cover = clump("kit" + names[c.p], c.x, c.z, 4);
+		if (cover > 0.62)
+			return ring(3, 0.5, rng() * 6).map(([x, z]) =>
+				P(kit.tree, x, z, { s: range(rng, 1.2, 1.7), rot: rng() * 6, tint: treeCol(rng) }),
+			);
+		if (cover < 0.3 && rng() < 0.6) return [stone(rng, range(rng, 1.8, 2.8))];
+		return [];
 	}
 
 	for (const c of cellsOf(P_KG)) {
-		const r = rngFor("field", c.key)();
+		const r = clump("field", c.x, c.z, 5);
 		c.fieldKind =
-			r < 0.5 ? "wheat" : r < 0.7 ? "young" : r < 0.88 ? "furrow" : "hay";
+			r < 0.4 ? "wheat" : r < 0.55 ? "young" : r < 0.68 ? "furrow" : r < 0.76 ? "hay" : "wheat";
 	}
 
 	function propsFor(c) {
 		const rng = rngFor("tile", c.key);
 		const rl = role.get(c.key) || "";
 		if (c.shallow) return lakeProps(c, rng, rl);
-		if (c.isRoad && rl !== "castle") {
+		if (c.isRoad && !LANDMARKS.has(rl)) {
 			if (rl === "wall")
 				return [...roadSideProps(c, rng).slice(0, 0), ...wallProps(c)];
 			return roadSideProps(c, rng);
@@ -1708,7 +1618,7 @@ export function buildWorld(plan, ships, names) {
 			case P_TEA:
 				return teaProps(c, rng, rl);
 			default:
-				return hamletProps(c, rng);
+				return kitProps(c, rng, rl);
 		}
 	}
 	function riverMouthProps(c, rng) {
@@ -1771,6 +1681,7 @@ export function buildWorld(plan, ships, names) {
 		else hex = small || GROUND.bullpen;
 		if (rl === "windmill" || rl === "barn" || rl === "orchard")
 			hex = GROUND.kgengYard;
+		if (c.coast && c.elev < 0.4 && rl !== "harbour" && clump("beach", c.x, c.z, 7) > 0.42) hex = GROUND.sand;
 		return srgb(hex);
 	}
 
@@ -1806,7 +1717,7 @@ export function buildWorld(plan, ships, names) {
 		const props = [...propsFor(c), ...(c.lakeDecor || [])];
 		const rng = rngFor("tint", c.key);
 		c.props = props;
-		c.ground = c.river ? "river" : c.isRoad ? "road" : "grass";
+		c.ground = c.river ? "river" : c.isRoad && !LANDMARKS.has(role.get(c.key)) ? "road" : "grass";
 		c.tint = shade(rng, groundOf(c), 0.05);
 		const pk = c.peak ?? 0;
 		c.skirt = c.p === P_HOME && pk > 0.1 ? SKIRT_ROCK : SKIRT_EARTH;
@@ -1838,6 +1749,7 @@ export function buildWorld(plan, ships, names) {
 		cells,
 		lake,
 		regions,
+		moorings: moorings(regions, all),
 		center: { x: cx, z: cz },
 		bounds: { minX, maxX, minZ, maxZ },
 		water: waterBox({ minX, maxX, minZ, maxZ }),

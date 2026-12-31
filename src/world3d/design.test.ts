@@ -30,7 +30,7 @@ function design(world: PublicWorld) {
 }
 
 describe('buildWorld', () => {
-  it('keeps every tile on its saved cell', () => {
+  it('keeps every tile on the cell the island map gave it', () => {
     const { data, built } = design(worldFrom(PROJECTS))
     expect(built.tiles.map((tile) => [tile.q, tile.r])).toEqual(data.cells)
   })
@@ -45,9 +45,9 @@ describe('buildWorld', () => {
     expect(design(world).built.tiles).toHaveLength(world.tiles.length)
   })
 
-  it('SITE-90: keeps the old water and shadow box for a map that fits it, and widens it for land past the edge', () => {
-    expect(waterBox({ minX: -32.01, maxX: 32.01, minZ: -27.72, maxZ: 27.72 })).toEqual({ x0: -34, z0: -38, w: 68, h: 76, shadow: 36 })
+  it('SITE-90: keeps the smallest water and shadow box for a map that fits it, and widens it for land past the edge', () => {
+    expect(waterBox({ minX: -27, maxX: 27, minZ: -27.72, maxZ: 27.72 })).toEqual({ x0: -34, z0: -38, w: 68, h: 76, shadow: 36 })
     const grown = waterBox({ minX: -40, maxX: 38, minZ: -30, maxZ: 41 })
-    expect(grown).toEqual({ x0: -42, z0: -38, w: 82, h: 81, shadow: 45 })
+    expect(grown).toEqual({ x0: -47, z0: -38, w: 92, h: 86, shadow: 45 })
   })
 })

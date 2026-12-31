@@ -5,7 +5,7 @@ export function dayLabel(first, d) {
   return DAY_FORMAT.format(new Date(y, m - 1, day + d, 12)).toLowerCase().replace('.', '');
 }
 
-export const countLabel = n => n + ' changes shipped';
+export const countLabel = n => n + (n === 1 ? ' change shipped' : ' changes shipped');
 
 export function openingHeadline(data) {
   const d = Math.max(0, data.days - 1);

@@ -34,10 +34,12 @@ import {
 	ClampToEdgeWrapping,
 } from "three";
 import { toCell, CIRCUM } from "./hexgrid.js";
+import { landmarkGeometries } from "./landmarks.js";
 
 const DEG = Math.PI / 180;
 export const SEA_LEVEL = -0.2;
-const SDF_RES = 0.16;
+const FINEST_SDF_RES = 0.16;
+const SDF_TEXELS = 520000;
 const SDF_MAX = 6;
 
 
@@ -423,7 +425,7 @@ export class Scene3D {
 		this.fogColor = new Color(0xd9e4e2);
 		this.scene.fog = new Fog(this.fogColor, 90, 230);
 		this.scene.background = this.makeSky();
-		this.camera = new PerspectiveCamera(34, 1, 2, 500);
+		this.camera = new PerspectiveCamera(34, 1, 2, 1400);
 		this.time = 0;
 		this.material = makeMaterial(atlas);
 		this.shadowDirty = true;
@@ -476,6 +478,8 @@ export class Scene3D {
 
 	addWater() {
 		const { x0, z0, w, h } = this.world.water;
+		const SDF_RES = Math.max(FINEST_SDF_RES, Math.sqrt((w * h) / SDF_TEXELS));
+		this.sdfRes = SDF_RES;
 		this.sdfCols = Math.ceil(w / SDF_RES);
 		this.sdfRows = Math.ceil(h / SDF_RES);
 		this.sdfData = new Uint8Array(this.sdfCols * this.sdfRows * 4);
@@ -652,7 +656,7 @@ export class Scene3D {
 		for (let j = 0; j < rows; j++) { seed(j * cols); seed(j * cols + cols - 1); }
 		while (sp) { const k = stack[--sp], i = k % cols, j = (k - i) / cols; if (i > 0) seed(k - 1); if (i < cols - 1) seed(k + 1); if (j > 0) seed(k - cols); if (j < rows - 1) seed(k + cols); }
 		for (let k = 0; k < f.length; k++) {
-			const d = Math.sqrt(f[k]) * SDF_RES, water = f[k] > 0, o = this.texOwner[k];
+			const d = Math.sqrt(f[k]) * this.sdfRes, water = f[k] > 0, o = this.texOwner[k];
 			this.sdfData[k * 4] = d >= SDF_MAX ? 255 : Math.round((d / SDF_MAX) * 255);
 			this.sdfData[k * 4 + 1] = water && !reach[k] ? 255 : 0;
 			this.sdfData[k * 4 + 2] = o >= 0 && present[o] && this.shallowOf[o] ? 255 : 0;
@@ -692,7 +696,13 @@ export class Scene3D {
 		need("building_stage_B", 80);
 		this.batches = new Map();
 		this.spinBatches = [];
+		const landmarks = landmarkGeometries({ box: boxGeometry, merge: mergeGeometries, cellUV });
+		need("obelisk", 20);
+		need("stone_circle", 1);
+		need("balloon", 1);
+		need("boat", this.world.regions.length);
 		const proc = {
+			...landmarks,
 			pond: pondGeometry(),
 			tea_rows: teaRowsGeometry(),
 			banner: bannerGeometry(),
@@ -863,7 +873,7 @@ void main(){
 		for (const [i, rad, h, s, a] of layout)
 			this.clouds.push({
 				big: i % 2 === 0,
-				rad,
+				rad: rad * (this.world.water.shadow / 40),
 				h,
 				s,
 				a,
@@ -887,7 +897,7 @@ void main(){
 			pos.set(x, c.h, z);
 			q.setFromAxisAngle(yAxis, -a);
 			const pr = pos.clone().project(this.camera);
-			const hide = pr.y < -0.35 || pr.z > 1 || Math.hypot(x, z) < 30;
+			const hide = pr.y < -0.35 || pr.z > 1 ;
 			sc.setScalar(hide ? 0.001 : c.s * 1.7);
 			m.compose(pos, q, sc);
 			const b = c.big ? this.cloudBatch : this.cloudSmall;

@@ -8,7 +8,7 @@ function world(tiles: PublicWorld['tiles']): PublicWorld {
 }
 
 describe('toEngineData', () => {
-  it('replays tiles by day, keeps each tile on its saved cell, gives unnamed land its own region and opens on the last day (SITE-55)', () => {
+  it('replays tiles by day, keeps tiles on their own project island, gives unnamed land its own region and opens on the last day (SITE-55)', () => {
     const data = toEngineData(
       world([
         { id: 3, project: 'kwant', day: '2026-12-02', q: 5, r: 5 },
@@ -18,8 +18,8 @@ describe('toEngineData', () => {
     )
     expect(data.first).toBe('2026-12-01')
     expect(data.days).toBe(2)
-    expect(data.cells).toEqual([[1, 2], [3, 4], [5, 5]])
+    expect(new Set(data.cells.map(String)).size).toBe(3)
     expect(data.ships.map(([day, p]) => [day, data.names[p]])).toEqual([[0, 'unnamed'], [0, 'bullpen'], [1, 'kwant']])
-    expect(openingHeadline(data)).toEqual({ date: 'dec 2', count: '1 changes shipped' })
+    expect(openingHeadline(data)).toEqual({ date: 'dec 2', count: '1 change shipped' })
   })
 })

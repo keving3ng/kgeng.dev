@@ -129,7 +129,7 @@ function World() {
 
       <div data-w="hud" className="pointer-events-none absolute inset-x-0 top-0 p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-5">
         <div className="pointer-events-auto flex max-w-xl items-stretch gap-2">
-          <Link to={paths.bullpen} className={`${PANEL} flex items-center px-3 text-sm text-content-secondary hover:text-content`}>bullpen</Link>
+          <Link data-w="back-link" to={paths.bullpen} className={`${PANEL} flex items-center px-3 text-sm text-content-secondary hover:text-content`}>bullpen</Link>
           <button data-w="top" aria-expanded="false" className={`${PANEL} group flex min-h-11 flex-1 items-center gap-3 px-4 text-left text-base font-bold tabular-nums md:text-xl`}>
             <span data-w="date" className="whitespace-nowrap">{headline?.date}</span>
             <span data-w="count" className="ml-auto whitespace-nowrap text-[13px] font-semibold sm:text-sm md:text-base">{headline?.count}</span>
